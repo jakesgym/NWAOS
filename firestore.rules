@@ -141,7 +141,8 @@ service cloud.firestore {
         && request.resource.data.by == request.auth.uid
         && (isAdmin()
             || (request.resource.data.badge == 'gd-voice' && request.auth.uid == 'KdFwcEPy3RadC3UzGCALIWHLUP53')
-            || (request.resource.data.badge == 'p2763-voice' && request.auth.uid == 'Jw8Q90FYWfWETAzSNZtvkHYNrya2'));
+            || (request.resource.data.badge == 'p2763-voice' && request.auth.uid == 'Jw8Q90FYWfWETAzSNZtvkHYNrya2')
+            || (request.resource.data.badge == 'piece2763-char' && request.auth.uid in ['Jw8Q90FYWfWETAzSNZtvkHYNrya2', 'KdFwcEPy3RadC3UzGCALIWHLUP53', 'N99i05HNtSRNY9kIa4NCbnxCgku1']));
       allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
     }
 
