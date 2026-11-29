@@ -534,6 +534,12 @@ dialog.wide{width:min(94vw,620px)}
 .reply-form[hidden]{display:none}
 .reply-form textarea{min-height:70px}
 .reply-form .btn{justify-self:start}
+.reply-pic{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-title);font-weight:700;font-size:.7rem;cursor:pointer;justify-self:start}
+.reply-pic input{font-size:.75rem;max-width:220px}
+.reply-preview{max-width:160px;border:2px solid var(--ink);border-radius:8px}
+.reply-preview[hidden]{display:none}
+.reply .post-img{max-width:260px}
+.reply-badge-note:empty{display:none}
 .fanart-grid{display:grid;gap:24px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));align-items:start}
 .fanart-card{margin:0;padding:12px}
 .fanart-card img{width:100%;height:auto;display:block;border:3px solid var(--ink);border-radius:8px;background:#fff}
@@ -2044,14 +2050,18 @@ function renderComments() {
         ${c.image && c.imageStatus === 'approved' ? `<button class="btn small blue admin-only" data-fanart="${c.id}">${c.fanart ? 'REMOVE FROM FAN ART' : '🎨 ADD TO FAN ART'}</button>` : ''}
         <button class="btn small red admin-only" data-del-comment="${c.id}">DELETE</button>
       </div>
-      ${c.replies.length ? `<div class="replies">${c.replies.map(r => `
+      ${c.replies.length ? `<div class="replies">${c.replies.map(r => { const rp = r.pic && (DB.picsMine[r.id] || DB.picsApproved[r.id]); return `
         <div class="reply">
-          <div class="comment-head">↳ ${avatarHtml(r.uid, '')}<span class="comment-name">${esc(r.name)}</span>${r.creator ? '<span class="badge creator">★ CREATOR</span>' : ''}<span class="comment-time">${timeAgo(r.time)}</span>
+          <div class="comment-head">↳ ${avatarHtml(r.uid, r.pfp || '')}<span class="comment-name">${esc(r.name)}</span>${r.creator ? '<span class="badge creator">★ CREATOR</span>' : ''}${postBadgesHtml(r, holders)}<span class="comment-time">${timeAgo(r.time)}</span>
             <button class="linkish admin-only reply-del" data-del-reply="${c.id}|${esc(r.id)}">delete</button></div>
           <p class="comment-text">${emojify(esc(r.text))}</p>
-        </div>`).join('')}</div>` : ''}
+          ${rp ? commentImage({ id: r.id, image: rp.image, imageStatus: rp.status, name: r.name, uid: r.uid }) : ''}
+        </div>`; }).join('')}</div>` : ''}
       <form class="reply-form" data-reply-to="${c.id}" hidden>
         <textarea class="reply-text" maxlength="300" placeholder="Write a reply... :snail:" aria-label="Your reply"></textarea>
+        <label class="reply-pic"><span>📷 ADD A PICTURE</span><input type="file" accept="image/*" class="reply-image"></label>
+        <img class="reply-preview" alt="Your picture" hidden>
+        <p class="form-note reply-badge-note">${ME && store.get('postBadges', []).filter(b => badgesOf(ME.uid).includes(b)).length ? 'Your post badges show on your reply too.' : ''}</p>
         <button class="btn small blue" type="submit">POST REPLY</button>
         <p class="msg reply-msg" role="status"></p>
       </form>
@@ -2135,17 +2145,40 @@ $('#commentForm').addEventListener('submit', async e => {
   flash(msg, image && !ME.admin ? 'Posted! 🐌 Your picture shows up once Eli approves it.' : 'Posted! 🐌');
   if (firstPost && !findFound().includes('floating-text')) toast('Wait... did something just pop up next to your post?');
 });
-$('#commentList').addEventListener('submit', e => {
+// replies can have a picture too (hidden until Eli approves it, like posts) and show your post badges
+$('#commentList').addEventListener('change', async e => {
+  const inp = e.target.closest('.reply-image'); if (!inp) return;
+  const f = inp.closest('.reply-form'), prev = f.querySelector('.reply-preview'), file = inp.files[0];
+  if (!file) { prev.hidden = true; return; }
+  try { prev.src = await shrinkImage(file); prev.hidden = false; } catch { prev.hidden = true; flash(f.querySelector('.reply-msg'), "Couldn't open that picture.", 'err'); }
+});
+$('#commentList').addEventListener('submit', async e => {
   const f = e.target.closest('.reply-form'); if (!f) return;
   e.preventDefault();
-  if (!needAccount(() => f.requestSubmit())) return;
-  const text = f.querySelector('.reply-text').value.trim();
+  if (f.dataset.busy || !needAccount(() => f.requestSubmit())) return;
+  const msg = f.querySelector('.reply-msg'), text = f.querySelector('.reply-text').value.trim();
   const problem = postProblem(text);
-  if (problem) return flash(f.querySelector('.reply-msg'), problem, 'err');
-  commentDoc(f.dataset.replyTo).update({
-    replies: FV().arrayUnion({ id: 'r-' + uid(), uid: ME.uid, name: ME.username, text, time: Date.now(), creator: !!ME.admin }),
-  }).then(() => { store.set('lastPost', Date.now()); toast('Reply posted! 🐌'); })
-    .catch(err => { console.warn(err); flash(f.querySelector('.reply-msg'), 'Couldn\'t post that reply. Try again!', 'err'); });
+  if (problem) return flash(msg, problem, 'err');
+  const file = f.querySelector('.reply-image').files[0];
+  let image = '';
+  if (file) {
+    try { image = await shrinkImage(file); if (image.length > 850000) image = await shrinkImage(file, 600); }
+    catch { return flash(msg, "Couldn't open that picture.", 'err'); }
+  }
+  const id = 'r-' + uid(), reply = { id, uid: ME.uid, name: ME.username, text, time: Date.now(), creator: !!ME.admin, pfp: myPfp(),
+    badges: store.get('postBadges', []).filter(b => badgesOf(ME.uid).includes(b)).slice(0, 3) };
+  if (image) reply.pic = true;
+  f.dataset.busy = '1'; flash(msg, 'Posting...');
+  try {
+    if (image) await db.collection('pics').doc(id).set({ uid: ME.uid, image, status: ME.admin ? 'approved' : 'pending', time: Date.now() });
+    await commentDoc(f.dataset.replyTo).update({ replies: FV().arrayUnion(reply) });
+  } catch (err) {
+    console.warn(err); delete f.dataset.busy;
+    return flash(msg, 'Couldn\'t post that reply. Try again! (If there\'s a picture, try a smaller one.)', 'err');
+  }
+  delete f.dataset.busy;
+  store.set('lastPost', Date.now());
+  toast(image && !ME.admin ? 'Reply posted! 🐌 Your picture shows up once Eli approves it.' : 'Reply posted! 🐌');
 });
 $('#commentList').addEventListener('click', async e => {
   const open = e.target.closest('[data-reply-open]');
@@ -2170,14 +2203,18 @@ $('#commentList').addEventListener('click', async e => {
   if (dr) {
     const [cid, rid] = dr.dataset.delReply.split('|');
     if (!(await ask('Delete this reply?'))) return;
-    const c = find(cid); commentDoc(cid).update({ replies: c.replies.filter(r => r.id !== rid) }).catch(oops());
+    const c = find(cid), r = c.replies.find(x => x.id === rid);
+    commentDoc(cid).update({ replies: c.replies.filter(x => x.id !== rid) }).then(() => r && r.pic && db.collection('pics').doc(rid).delete()).catch(oops());
   }
   if (appr) db.collection('pics').doc(appr.dataset.approve).update({ status: 'approved' }).catch(oops());
   if (rej && await ask('Reject this picture? The comment stays, the picture is removed.')) {
-    db.collection('pics').doc(rej.dataset.reject).delete().then(() => commentDoc(rej.dataset.reject).update({ pic: false })).catch(oops());
+    const rid = rej.dataset.reject;
+    db.collection('pics').doc(rid).delete().then(() => rid.startsWith('r-') ? null : commentDoc(rid).update({ pic: false })).catch(oops());
   }
   if (del && await ask('Delete this comment?')) {
-    commentDoc(del.dataset.delComment).delete().then(() => db.collection('pics').doc(del.dataset.delComment).delete()).catch(oops());
+    const c = find(del.dataset.delComment);
+    commentDoc(del.dataset.delComment).delete().then(() => Promise.all([db.collection('pics').doc(del.dataset.delComment).delete(),
+      ...((c && c.replies) || []).filter(r => r.pic).map(r => db.collection('pics').doc(r.id).delete())])).catch(oops());
   }
 });
 $('#emojiPicker').innerHTML = Object.entries(CONFIG.emojis).map(([k, src]) =>
