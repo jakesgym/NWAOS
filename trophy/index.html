@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Get the Trophy</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f3; font-family: Fredoka, system-ui, sans-serif; color: #1f2937; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+
+  .home-btn {
+    position: fixed; top: 14px; left: 14px; z-index: 5;
+    font: inherit; font-weight: 600; font-size: 16px;
+    background: #fff; color: #1f2937; border: 3px solid #1f2937; border-radius: 14px;
+    padding: 8px 14px; cursor: pointer; box-shadow: 0 4px 0 #1f2937;
+  }
+  .home-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1f2937; }
+  .count {
+    position: fixed; top: 18px; right: 16px; z-index: 5; font-weight: 600; font-size: 16px;
+    background: rgba(255,255,255,.85); padding: 6px 12px; border-radius: 999px; border: 2px solid #1f2937;
+  }
+  .game-title {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 4;
+    font-weight: 700; font-size: 22px; color: #1f2937; text-shadow: 0 2px 0 #fff; white-space: nowrap;
+  }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+    background: rgba(15,23,42,.55); padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .panel {
+    background: #fff; border: 3px solid #1f2937; border-radius: 20px; box-shadow: 0 6px 0 #1f2937;
+    width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; padding: 22px;
+  }
+  .panel h2 { margin: 0 0 4px; font-size: 26px; }
+  .panel .sub { margin: 0 0 16px; color: #6b7280; }
+
+  .ending-row { border: 2px solid #e5e7eb; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .ending-row.got { border-color: #1f2937; background: #fffbea; }
+  .row-top { display: flex; align-items: center; gap: 10px; }
+  .row-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+  .row-name { font-weight: 700; font-size: 18px; flex: 1; }
+  .diff { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: #fff; }
+  .hint-btn {
+    font: inherit; font-size: 13px; font-weight: 600; margin-top: 8px; background: #eef2ff; color: #3730a3;
+    border: 0; border-radius: 10px; padding: 5px 10px; cursor: pointer;
+  }
+  .hint { margin-top: 8px; font-size: 14px; color: #374151; display: none; }
+  .hint.show { display: block; }
+
+  .legend { display: flex; gap: 14px; justify-content: center; margin: 4px 0 14px; flex-wrap: wrap; }
+  .legend div { display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 600; color: #6b7280; }
+
+  .btn {
+    font: inherit; font-weight: 700; font-size: 18px; width: 100%; margin-top: 8px;
+    background: #facc15; color: #1f2937; border: 3px solid #1f2937; border-radius: 14px;
+    padding: 12px; cursor: pointer; box-shadow: 0 4px 0 #1f2937;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1f2937; }
+  .btn.plain { background: #fff; font-size: 15px; padding: 8px; }
+
+  .end-panel { text-align: center; }
+  .end-icon { display: flex; justify-content: center; margin-bottom: 4px; }
+  .end-label { font-size: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #6b7280; }
+  .end-name { font-size: 34px; font-weight: 700; margin: 2px 0 8px; }
+  .new-tag { display: inline-block; background: #22c55e; color: #fff; font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; }
+
+  .touch { position: fixed; bottom: 18px; z-index: 5; display: none; gap: 12px; }
+  .touch.left { left: 18px; }
+  .touch.right { right: 18px; }
+  body.is-touch .touch { display: flex; }
+  .tbtn {
+    width: 72px; height: 72px; border-radius: 50%; border: 3px solid #1f2937; background: rgba(255,255,255,.9);
+    font-size: 30px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 0 #1f2937; touch-action: none; color: #1f2937;
+  }
+  .tbtn.jump { width: 88px; height: 88px; font-size: 18px; background: #facc15; }
+  .tbtn.down { transform: translateY(3px); box-shadow: 0 1px 0 #1f2937; }
+
+  .help {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 4;
+    font-size: 14px; color: #475569; background: rgba(255,255,255,.75); padding: 6px 12px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  body.is-touch .help { display: none; }
+  .note {
+    position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 6; display: none;
+    width: min(420px, 90vw); background: #fdf6e3; color: #3f2d16; border: 3px solid #3f2d16; border-radius: 6px;
+    padding: 16px 18px; font-size: 16px; line-height: 1.5; box-shadow: 0 6px 0 rgba(0,0,0,.4);
+    transform: translateX(-50%) rotate(-1.5deg);
+  }
+  .note.show { display: block; }
+  .toast {
+    position: fixed; left: 50%; bottom: 120px; transform: translate(-50%, 20px); z-index: 20; opacity: 0; pointer-events: none;
+    background: #1f2937; color: #fff; font-weight: 600; padding: 10px 16px; border-radius: 999px; transition: .3s;
+    white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+  }
+  .choice { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 9; display: none; gap: 12px; width: min(380px, 90vw); }
+  .choice.show { display: flex; }
+  .choice .btn { margin: 0; }
+  .choice .btn.plain { font-size: 18px; padding: 12px; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    flex: 1; font: inherit; font-weight: 700; font-size: 15px; padding: 8px; border-radius: 12px; cursor: pointer;
+    background: #f3f4f6; color: #6b7280; border: 2px solid #e5e7eb;
+  }
+  .tab.active { background: #fff; color: #1f2937; border-color: #1f2937; }
+  .story-entry { border: 2px solid #1f2937; background: #faf5ff; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .story-entry.locked { border-color: #e5e7eb; background: #fff; color: #9ca3af; }
+  .story-title { font-weight: 700; font-size: 17px; margin-bottom: 2px; }
+  .story-from { font-size: 12px; font-weight: 600; color: #7c3aed; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+  .story-entry.locked .story-from { color: #9ca3af; }
+  .story-text { font-size: 15px; line-height: 1.5; color: #374151; }
+  .note-title { font-weight: 700; margin-bottom: 6px; }
+  @media (max-width: 560px) { .game-title { top: 70px; font-size: 18px; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<button class="home-btn" id="homeBtn">🏠 Home</button>
+<div class="game-title">Get the Trophy</div>
+<div class="count" id="count">Endings: 0 / 0</div>
+<div class="note" id="note"></div>
+<div class="toast" id="toast"></div>
+<div class="choice" id="choice">
+  <button class="btn" id="acceptBtn">✅ Accept</button>
+  <button class="btn plain" id="declineBtn">❌ Decline</button>
+</div>
+<div class="help">Move: ← → or A D &nbsp;·&nbsp; Jump: Space, ↑ or W</div>
+
+<div class="touch left">
+  <div class="tbtn" data-key="left">◀</div>
+  <div class="tbtn" data-key="right">▶</div>
+</div>
+<div class="touch right">
+  <div class="tbtn jump" data-key="jump">JUMP</div>
+</div>
+
+<!-- Home menu -->
+<div class="overlay" id="homeOverlay">
+  <div class="panel">
+    <h2>🏠 Get the Trophy</h2>
+    <p class="sub" id="homeSub"></p>
+    <div class="tabs">
+      <button class="tab active" id="tabEndings">🏆 Endings</button>
+      <button class="tab" id="tabStory">📖 Story</button>
+    </div>
+    <div id="endingsTab">
+      <div class="legend" id="legend"></div>
+      <div id="endingList"></div>
+    </div>
+    <div id="storyTab" style="display:none"></div>
+    <button class="btn" id="resumeBtn">Back to game</button>
+    <button class="btn plain" id="resetBtn">Reset all endings &amp; story</button>
+  </div>
+</div>
+
+<!-- Ending screen -->
+<div class="overlay" id="endOverlay">
+  <div class="panel end-panel">
+    <div class="end-icon" id="endIcon"></div>
+    <div class="end-label">Ending</div>
+    <div class="end-name" id="endName"></div>
+    <div id="endNew"></div>
+    <div><span class="diff" id="endDiff"></span></div>
+    <p class="sub" id="endText" style="margin-top:12px"></p>
+    <button class="btn" id="againBtn">Play again</button>
+    <button class="btn plain" id="endHomeBtn">🏠 See all endings</button>
+  </div>
+</div>
+
+<script>
+// ============ ENDINGS (add new ones here) ============
+const DIFFICULTY_COLORS = {
+  Easy: "#22c55e", Medium: "#f59e0b", Hard: "#ef4444", "Super Hard": "#059669", Ultimate: "#0284c7"
+};
+
+const ENDINGS = [
+  {
+    id: "fell", name: "Fell", difficulty: "Easy",
+    text: "You jumped off the platform and fell into the void. Whoops.",
+    hint: "What happens if you just... jump off the edge?"
+  },
+  {
+    id: "trophy", name: "Trophy", difficulty: "Easy",
+    text: "You steered through the air and landed right next to the trophy!",
+    hint: "Something shiny is waiting below. Jump off and keep steering while you fall."
+  },
+  {
+    id: "superwin", name: "Super Win", difficulty: "Medium",
+    text: "Glowing with coin power, you reached the trophy. SUPER WIN!",
+    hint: "Not every secret is in front of you. Try jumping the other way..."
+  },
+  {
+    id: "voidwin", name: "Void Win", difficulty: "Hard",
+    text: "You flew right past the trophy and fell deep into the void... where the Void Trophy was waiting. VOID WIN!",
+    hint: "The coin makes you jump really far. What if you jump TOO far?"
+  },
+  {
+    id: "voidsmashed", name: "Void Smashed", difficulty: "Hard",
+    text: "You walked right into the void blob. It sprouted tentacles and... SMASH. You got smashed by a void monster.",
+    hint: "Something in the void is guarding the way back. Try walking up and saying hi."
+  },
+  {
+    id: "trapped", name: "Trapped", difficulty: "Super Hard",
+    text: "The Void King caged you, just like your friend. The note tried to warn you not to fall for his tricks...",
+    hint: "Squish what's guarding the void wall. Read the note, then climb all the way back up and go home."
+  },
+  {
+    id: "silly", name: "Silly Trophy", difficulty: "Hard",
+    text: "You chased down the runaway trophy and caught it. It's a little silly, but it's yours!",
+    hint: "Hop 3 times, then get the trophy. Next time, hop 3 times, then fall. Then see what happens..."
+  },
+  {
+    id: "soclose", name: "So Close", difficulty: "Super Hard",
+    text: "You were SO close to beating the Void King... but he got you in the end.",
+    hint: "When the Void King grabs for you, don't just stand there. Jump! But watch your step..."
+  },
+  {
+    id: "betrayal", name: "Betrayal", difficulty: "Ultimate",
+    text: "Ha ha ha... It was never your friend. The Void King wore your friend's face, led you underground, and destroyed you.",
+    hint: "Beat the Void King. Then... would you trust a friend who walks out of a broken cage?"
+  },
+  {
+    id: "good", name: "Good Ending", difficulty: "Ultimate", trophy: "good",
+    text: "Your real friend broke free and punched the Void King to dust. Together, you saved the world from the void.",
+    hint: "Decline the friend from the cage. Read what's left behind... then face the Void King one more time."
+  },
+  {
+    id: "doublevoid", name: "Double Void", difficulty: "Hard",
+    text: "You fell into the void... and then fell into the void AGAIN. Just how deep does this go?",
+    hint: "The void floor doesn't go on forever. Try going past the end of it... either end."
+  },
+  {
+    id: "disintegrated", name: "Disintegrated", difficulty: "Super Hard",
+    text: "Zapped by a laser or dunked in void acid... you crumbled into dust. Disintegrated.",
+    hint: "In the final battle, the lasers and the rising void don't just knock you out..."
+  }
+];
+
+// ============ STORY (unlocked by notes and endings) ============
+const STORY = [
+  {
+    id: "void", title: "The Void", from: "Found by exploring",
+    text: "I found the void. I don't know what this place is... or what could be down here."
+  },
+  {
+    id: "friend", title: "A Note From Your Friend", from: "Found in a note",
+    text: "Someone left a note behind the void wall. They say they're your friend, and that the Void King, who took over the world, locked them in a cage. They warned you not to fall for his tricks... and said you probably don't remember them after what happened."
+  },
+  {
+    id: "monsters", title: "Void Monsters", from: "Unlocked by an ending",
+    text: "The void isn't empty. Blobs of living void lurk down there, guarding things they don't want found. Get too close and they sprout tentacles, and they hit HARD."
+  },
+  {
+    id: "king", title: "The Void King", from: "Unlocked by an ending",
+    text: "A giant void monster is here. He calls himself the Void King, and he trapped your friend. You don't remember what happened... but he seems to remember you."
+  },
+  {
+    id: "disguise", title: "The Disguise", from: "Unlocked by an ending",
+    text: "The friend who walked out of the broken cage wasn't your friend at all. It was the Void King in disguise. Your real friend is still trapped somewhere out there."
+  },
+  {
+    id: "realnote", title: "That Wasn't Me", from: "Found in a note",
+    text: "Back on your platform, you found another note in your friend's handwriting: \"That wasn't me.\" The friend from the cage was a fake. Your real friend is still out there."
+  },
+  {
+    id: "you", title: "Why You Woke Up Here", from: "Unlocked by the Good Ending",
+    text: "The Void King destroyed the planet and locked all of humanity in cages. A few strays escaped, and you were one of them. You fought him, lost, got a concussion, and woke up on a lonely gray platform with no memory of any of it. The platforms, the coin, the trophies... maybe it was all a trick to lure you back to him."
+  }
+];
+STORY.push({
+  id: "full", title: "📜 The Whole Story", from: "Unlocked by the Good Ending",
+  text: `<b>The invasion.</b> A giant void monster, the Void King, came to the planet. He destroyed it and locked all of humanity away in cages. A few strays escaped, and he hunted them one by one.<br><br>
+<b>Your friend.</b> He finally caught one of the strays: your friend. Before he was caged, your friend hid a key in your pocket, and left notes for you to find.<br><br>
+<b>You.</b> You fought the Void King once and lost. You got a concussion and woke up on a lonely gray platform with no memory of any of it. That's why you didn't remember your friend.<br><br>
+<b>The trap.</b> The platforms, the trophies, the shiny coin: it was all bait, put there to lure you back to him.<br><br>
+<b>The coin</b> was a scrap of void power. It made you glow and jump higher, but it faded the moment the King came near.<br>
+<b>The void</b> is what's left of the world he swallowed. <b>Void monsters</b> like the blob guard it for him.<br>
+<b>The disguise.</b> The "friend" in the broken cage was the Void King wearing your friend's face. Your real friend wrote "That wasn't me."<br><br>
+<b>The end?</b> You saw through the trick, climbed out of the void, and threw the key. Your friend broke free and punched the Void King to dust. Together, you saved the world from the void.`
+});
+const ENDING_STORY = { voidsmashed: ["monsters"], trapped: ["king"], soclose: ["king"], betrayal: ["disguise"], good: STORY.map(x => x.id) };
+
+// ============ TROPHY DESIGNS (one per difficulty) ============
+// Easy = battered & dented, Medium = cracked, Hard = clean & shiny
+let svgId = 0;
+function trophySVG(diff, size = 40, dim = false) {
+  const gid = "gold" + (++svgId), eid = "emerald" + svgId, did = "diamond" + svgId;
+  if (diff === "good") {   // GOOD ENDING: half void, half turning back into a normal world
+    const cid = "gclip" + svgId, st = dim ? "filter:grayscale(1);opacity:.3" : "";
+    const cupPath = "M16 10 H48 V22 C48 34 40 40 32 40 C24 40 16 34 16 22 Z";
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${st}">
+      <defs><clipPath id="${cid}"><path d="${cupPath}"/><rect x="28" y="40" width="8" height="8"/><rect x="20" y="48" width="24" height="6" rx="2"/></clipPath></defs>
+      <g stroke-linejoin="round" stroke-linecap="round">
+        <path d="M16 14 C6 14 6 28 18 30" fill="none" stroke="#4c1d95" stroke-width="3"/>
+        <path d="M48 14 C58 14 58 28 46 30" fill="none" stroke="#15803d" stroke-width="3"/>
+        <g clip-path="url(#${cid})">
+          <rect x="0" y="0" width="33" height="64" fill="#1e0b3a"/>
+          <path d="M18 18 q5 -4 8 1 q2 5 -4 6" fill="none" stroke="#7e22ce" stroke-width="1.5"/>
+          <circle cx="21" cy="30" r="1" fill="#e9d5ff"/><circle cx="27" cy="14" r="1" fill="#e9d5ff"/><circle cx="24" cy="36" r="1" fill="#c084fc"/><circle cx="18" cy="24" r=".8" fill="#c084fc"/>
+          <rect x="33" y="0" width="31" height="64" fill="#7dd3fc"/>
+          <circle cx="44" cy="16" r="4" fill="#fde047"/>
+          <path d="M31 31 Q40 26 48 30 T66 29 V64 H31Z" fill="#22c55e"/>
+          <rect x="40" y="21" width="2" height="9" fill="#92400e"/><circle cx="41" cy="20" r="4" fill="#15803d"/>
+          <path d="M33 8 L30 14 L35 20 L30 27 L35 33 L31 40 L34 47 L31 54" fill="none" stroke="#fff" stroke-width="1.6"/>
+        </g>
+        <path d="${cupPath}" fill="none" stroke="#1f2937" stroke-width="2.5"/>
+        <rect x="28" y="40" width="8" height="8" fill="none" stroke="#1f2937" stroke-width="2"/>
+        <rect x="20" y="48" width="24" height="6" rx="2" fill="none" stroke="#1f2937" stroke-width="2"/>
+        <rect x="16" y="54" width="32" height="6" rx="2" fill="#4b5563" stroke="#1f2937" stroke-width="2"/>
+        <path d="M54 6 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2-3 -3-1.2 3-1.2z" fill="#fff"/>
+      </g>
+    </svg>`;
+  }   // unique ids so every picture keeps its colors
+  const style = dim ? "filter:grayscale(1);opacity:.3" : "";
+  let fill, stroke, cup, extras = "", handles, tilt = "";
+  const handleL = `<path d="M16 14 C6 14 6 28 18 30" fill="none" stroke-width="3"/>`;
+  const handleR = `<path d="M48 14 C58 14 58 28 46 30" fill="none" stroke-width="3"/>`;
+  const smoothCup = "M16 10 H48 V22 C48 34 40 40 32 40 C24 40 16 34 16 22 Z";
+
+  if (diff === "Easy") {
+    fill = "#9c7a4b"; stroke = "#5c4426";
+    tilt = 'transform="rotate(-10 32 34)"';
+    cup = "M16 10 H24 L29 16 L34 10 H48 V22 C48 30 44 37 36 39 L33 36 L30 40 C22 39 16 34 16 22 Z"; // dents
+    handles = `<path d="M16 14 C12 14 10 16 10 19" fill="none" stroke-width="3"/>` + handleR;          // snapped handle
+    extras = `<path d="M21 20 L26 24 M38 17 L42 22 M24 31 L28 29" stroke-width="1.5" fill="none" opacity=".7"/>
+              <rect x="34" y="23" width="9" height="4" rx="1" fill="#f1e3c8" stroke="#b49a6a" stroke-width="1" transform="rotate(25 38 25)"/>`;
+  } else if (diff === "Medium") {
+    fill = "#d9b44a"; stroke = "#8a6d1a";
+    cup = "M16 10 H41 L44 14 L48 12 V22 C48 34 40 40 32 40 C24 40 16 34 16 22 Z";                     // chipped rim
+    handles = handleL + handleR;
+    extras = `<path d="M30 10 L27 18 L32 23 L28 31" stroke-width="1.6" fill="none"/>
+              <path d="M44 18 L40 22 L42 26" stroke-width="1.4" fill="none"/>`;
+  } else if (diff === "Ultimate") {   // pure diamond: spiky and shiny
+    fill = `url(#${did})`; stroke = "#0369a1";
+    cup = "M14 12 L17 3 L22 11 L27 1 L32 10 L37 1 L42 11 L47 3 L50 12 V22 C50 34 41 40 32 40 C23 40 14 34 14 22 Z";
+    handles = `<path d="M14 15 L3 11 L8 20 L2 27 L16 29" fill="url(#${did})" stroke-width="2"/>
+               <path d="M50 15 L61 11 L56 20 L62 27 L48 29" fill="url(#${did})" stroke-width="2"/>`;
+    extras = `<path d="M14 12 L32 40 L50 12 M22 11 L32 27 L42 11 M27 1 L32 10 L37 1" stroke="#e0f2fe" stroke-width="1.2" fill="none" opacity=".9"/>
+              <path d="M20 46 L16 48 M44 46 L48 48 M28 54 L24 58 M36 54 L40 58" stroke="#0369a1" stroke-width="1.5"/>
+              <path d="M8 4 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2-3 -3-1.2 3-1.2z" fill="#fff" stroke="none"/>
+              <path d="M54 34 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1-2.4 -2.4-1 2.4-1z" fill="#fff" stroke="none"/>
+              <path d="M30 30 l.8 2 2 .8 -2 .8 -.8 2 -.8-2 -2-.8 2-.8z" fill="#fff" stroke="none"/>`;
+  } else if (diff === "Super Hard") {   // emerald trophy with a diamond on it
+    fill = `url(#${eid})`; stroke = "#065f46";
+    cup = smoothCup;
+    handles = handleL + handleR;
+    extras = `<ellipse cx="22" cy="19" rx="2.5" ry="6" fill="#fff" opacity=".55" stroke="none"/>
+              <path d="M32 15 L39 21 L32 32 L25 21 Z" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="1.5"/>
+              <path d="M25 21 H39 M29 15.8 L32 21 L35 15.8 M32 21 V32" stroke="#7dd3fc" stroke-width="1" fill="none"/>
+              <path d="M50 6 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2-3 -3-1.2 3-1.2z" fill="#fff" stroke="none"/>`;
+  } else {
+    fill = `url(#${gid})`; stroke = "#a16207";
+    cup = smoothCup;
+    handles = handleL + handleR;
+    extras = `<ellipse cx="24" cy="20" rx="3" ry="7" fill="#fff" opacity=".6" stroke="none"/>
+              <path d="M32 18 l2 4 4.5 .6 -3.3 3 .8 4.4 -4-2.2 -4 2.2 .8-4.4 -3.3-3 4.5-.6z" fill="#fff8d6" stroke="none"/>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${style}">
+    <defs><linearGradient id="${gid}" x1="0" x2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#facc15"/><stop offset="1" stop-color="#eab308"/></linearGradient>
+      <linearGradient id="${did}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#e0f2fe"/><stop offset=".6" stop-color="#7dd3fc"/><stop offset=".8" stop-color="#f0f9ff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+      <linearGradient id="${eid}" x1="0" x2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset=".5" stop-color="#10b981"/><stop offset="1" stop-color="#047857"/></linearGradient></defs>
+    <g ${tilt} stroke="${stroke}" stroke-linejoin="round" stroke-linecap="round">
+      <g stroke-width="3">${handles}</g>
+      <path d="${cup}" fill="${fill}" stroke-width="2.5"/>
+      <rect x="28" y="40" width="8" height="8" fill="${fill}" stroke-width="2"/>
+      <rect x="20" y="48" width="24" height="6" rx="2" fill="${fill}" stroke-width="2"/>
+      <rect x="16" y="54" width="32" height="6" rx="2" fill="#4b5563" stroke="#1f2937" stroke-width="2"/>
+      ${extras}
+    </g>
+  </svg>`;
+}
+
+// ============ SAVE DATA ============
+let declined = false;   // you declined the fake friend: the real friend left a note, the final chapter is open
+try { declined = localStorage.getItem("stickman_declined") === "1"; } catch (e) {}
+function saveDeclined() { try { localStorage.setItem("stickman_declined", declined ? "1" : "0"); } catch (e) {} }
+let found = new Set();
+try { found = new Set(JSON.parse(localStorage.getItem("stickman_endings") || "[]")); } catch (e) {}
+let lore = new Set();
+try { lore = new Set(JSON.parse(localStorage.getItem("stickman_story") || "[]")); } catch (e) {}
+function save() {
+  try {
+    localStorage.setItem("stickman_endings", JSON.stringify([...found]));
+    localStorage.setItem("stickman_story", JSON.stringify([...lore]));
+  } catch (e) {}
+}
+function unlockStory(id, quiet = false) {
+  if (lore.has(id)) return;
+  lore.add(id); save();
+  const st = STORY.find(x => x.id === id);
+  if (!quiet) toast(`📖 New story unlocked: ${st.title}`);
+}
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+// Secret combo: hop 3x then trophy -> hop 3x then fall -> SILLY MODE next round
+let combo = 0, silly = false, runner = null;
+
+// ============ WORLD ============
+const platforms = [
+  { x: 60,   y: 220, w: 260, h: 22, color: "#9ca3af" },                  // starting gray platform
+  { x: 500,  y: 470, w: 130, h: 22, color: "#9ca3af", trophy: true },    // trophy platform
+  { x: -270, y: 400, w: 210, h: 22, color: "#9ca3af", hidden: true },    // secret platform (left)
+  { x: -200, y: 2400, w: 1400, h: 40, color: "#2e1a47", void: true }     // void floor: ends just past the ladder (left) and the Void Trophy (right)
+];
+// The void
+const VOID_TOP = 700;              // glowing + past the trophy platform + below this = into the void
+const VOID_WALL_X = 160;           // the wall on the left side of the void
+const VOID_TROPHY_X = 1150;        // the void trophy on the right
+const VOID_RIGHT = 1480;
+const NOTE_X = 40;                       // the note behind the void wall
+const LADDER_X = -120, LADDER_TOP = 400;  // ladder from the void floor up to the coin platform
+const CLIMB = 520;
+const BLOB_X = 360, BLOB_W = 70, BLOB_H = 44;   // the void blob guarding the way back
+const TROPHY_X = 590, TROPHY_Y = 470, TROPHY_REACH = 42;   // touch the trophy itself (big hitbox)
+const START = { x: 160, y: 220 };
+const WORLD_LEFT = -480, WORLD_RIGHT = 790;
+
+const GRAVITY = 1800, SPEED = 230, SUPER_SPEED = 300, JUMP = 680, SUPER_JUMP = 1100;
+const NORMAL_CAM = { cx: 400, cy: 300, vw: 800 };
+const WIDE_CAM   = { cx: 155, cy: 330, vw: 1330 };
+
+let curDark = 0, p, coin, blob, king, state, zoomed, inVoid, cut, shake = 0, popups = [], t = 0;
+let cam = { ...NORMAL_CAM };
+
+function reset() {
+  p = { x: START.x, y: START.y, vx: 0, vy: 0, onGround: true, face: 1, walk: 0, glow: false, on: platforms[0], hops: 0 };
+  coin = { x: -175, y: 368, taken: false };
+  blob = { dead: false, squish: 0 };
+  king = null;
+  $("choice").classList.remove("show");
+  platforms[0].y = 220; platforms[0].x = 60; platforms[0].w = 260;
+  for (let i = platforms.length - 1; i >= 0; i--) if (platforms[i].pole) platforms.splice(i, 1);
+  platforms[1].x = 500; platforms[1].w = 130;
+  silly = combo === 2;
+  runner = null;
+  if (silly) {        // SILLY MODE: platform grows, coin vanishes, trophy runs away
+    combo = 0;
+    coin.taken = true;
+    runner = { x: 590, y: 470, vx: 0, vy: 0, face: -1, onGround: true, hopCool: 0, legs: 0 };
+    popups.push({ text: "Something silly is happening...", x: 480, y: 380, life: 3 });
+  }
+  cut = 0; shake = 0; if (!silly) popups = []; else popups = popups.slice(-1);
+  zoomed = false;
+  inVoid = false;
+  cam = { ...NORMAL_CAM };
+  state = "play";
+}
+
+// ============ INPUT ============
+const keys = { left: false, right: false, jump: false };
+const KEYMAP = {
+  ArrowLeft: "left", KeyA: "left",
+  ArrowRight: "right", KeyD: "right",
+  Space: "jump", ArrowUp: "jump", KeyW: "jump"
+};
+addEventListener("keydown", e => {
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
+  if (e.code === "Enter" && state === "ended") { closeAll(); reset(); }
+});
+addEventListener("keyup", e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
+
+if (matchMedia("(pointer: coarse)").matches || "ontouchstart" in window) document.body.classList.add("is-touch");
+document.querySelectorAll(".tbtn").forEach(b => {
+  const k = b.dataset.key;
+  const on = e => { e.preventDefault(); keys[k] = true; b.classList.add("down"); };
+  const off = e => { e.preventDefault(); keys[k] = false; b.classList.remove("down"); };
+  b.addEventListener("pointerdown", on);
+  b.addEventListener("pointerup", off);
+  b.addEventListener("pointercancel", off);
+  b.addEventListener("pointerleave", off);
+});
+
+// ============ UPDATE ============
+function update(dt) {
+  // camera zooms out when you go backwards (left), back in when you return
+  if (p.x < 45) zoomed = true;
+  else if (p.x > 170) zoomed = false;
+  let target = zoomed ? WIDE_CAM : NORMAL_CAM;
+  let k = 1 - Math.exp(-4 * dt);
+  if (inVoid) {   // camera follows you down into the void
+    target = { cx: Math.max(blob.dead ? -100 : 400, Math.min(1250, p.x)), cy: p.y > 2460 ? p.y - 60 : Math.min(p.y - 60, 2240), vw: 800 };
+    k = 1 - Math.exp(-8 * dt);
+  }
+  if (king) {      // camera rises with the flying platform
+    target = king.cam ? king.cam : king.inBunker ? { cx: BUNKER_X + 400, cy: BUNKER_Y - 220, vw: 800 } : { cx: 340, cy: platforms[0].y - 70, vw: 900 };
+    k = 1 - Math.exp(-5 * dt);
+  }
+  cam.cx += (target.cx - cam.cx) * k;
+  cam.cy += (target.cy - cam.cy) * k;
+  cam.vw += (target.vw - cam.vw) * k;
+
+  shake = Math.max(0, shake - dt * 2);
+  if (state === "cutscene") return updateCutscene(dt);
+  if (state === "king") return updateKing(dt);
+  if (blob.dead) blob.squish = Math.min(1, blob.squish + dt * 6);
+  if (state !== "play") return;
+  let dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (p.voidFall) dir = 0;   // no steering during the long fall into the void
+  p.vx = dir * (p.glow ? SUPER_SPEED : SPEED);
+  if (dir) p.face = dir;
+
+  // ladder (behind the void wall): hold jump/up to climb
+  const nearLadder = inVoid && blob.dead && Math.abs(p.x - LADDER_X) < 22 && p.y > LADDER_TOP;
+  if (nearLadder && keys.jump && !p.climbing) { p.climbing = true; p.vy = 0; }
+  if (p.climbing) {
+    if (dir !== 0 && !keys.jump) { p.climbing = false; }
+    else {
+      p.x = LADDER_X; p.vy = 0; p.onGround = false;
+      if (keys.jump) { p.y -= CLIMB * dt; p.walk += dt * 10; }
+      if (p.y <= LADDER_TOP) {   // made it back up to the coin platform
+        p.y = LADDER_TOP; p.climbing = false; p.onGround = true;
+        inVoid = false; p.returned = true; p.jumpLock = true;
+        popups.push({ text: "Back up top...", x: LADDER_X, y: LADDER_TOP - 80, life: 2 });
+      }
+      return;
+    }
+  }
+
+  if (!keys.jump) p.jumpLock = false;   // let go of jump after the ladder before you can jump again
+  if (keys.jump && p.onGround && !p.jumpLock) {
+    p.vy = -(p.glow ? SUPER_JUMP : JUMP); p.onGround = false;
+    p.hopping = p.on === platforms[0];
+  }
+
+  const prevY = p.y, prevX = p.x;
+  p.vy += GRAVITY * dt;
+  if (inVoid) p.vy = Math.min(p.vy, 1100);       // long, steady fall into the void
+  p.x += p.vx * dt;
+  p.y += p.vy * dt;
+  if (inVoid) { if (!blob.dead) p.x = Math.max(VOID_WALL_X + 12, p.x); }   // void wall (opens when blob is squished); the floor's ends are open drops
+  else p.x = Math.max(WORLD_LEFT, Math.min(WORLD_RIGHT, p.x));
+
+  // land on platforms (checks where you were AND where you are, with a little extra room at the edges)
+  p.onGround = false;
+  if (p.vy >= 0) {
+    for (const pl of platforms) {
+      const over = x => x > pl.x - 12 && x < pl.x + pl.w + 12;
+      // over(prevX) only counts if you were coming down from above, so you can still walk off edges
+      if ((over(p.x) || (over(prevX) && prevY < pl.y - 0.5)) && prevY <= pl.y + 1 && p.y >= pl.y) {
+        if (!over(p.x)) p.x = prevX;
+        p.voidFall = false;
+        if (pl === platforms[0] && p.returned && !king) { declined ? startConfront() : startKing(); return; }
+        p.y = pl.y; p.vy = 0; p.onGround = true;
+        if (p.hopping && pl === platforms[0]) p.hops++;   // a hop = jump that lands back on the start platform
+        p.hopping = false; p.on = pl;
+        if (pl.void) unlockStory("void");
+        break;
+      }
+    }
+  }
+
+  if (king) return updateFight(dt);
+
+  // glowing + flew past the trophy platform = fall into the void
+  if (!inVoid && p.glow && p.x > 640 && p.y > VOID_TOP) { inVoid = true; p.voidFall = true; }
+
+  // walk into the void trophy
+  if (inVoid && p.onGround && Math.abs(p.x - VOID_TROPHY_X) < 24) return triggerEnding("voidwin");
+
+  if (silly) return updateRunner(dt);
+
+  // touch the trophy (not just the platform)
+  if (!inVoid && Math.abs(p.x - TROPHY_X) < TROPHY_REACH && p.y > TROPHY_Y - 70 && p.y - 50 < TROPHY_Y)
+    return triggerEnding(p.glow ? "superwin" : "trophy");
+
+  // the void blob: land on top = squish, walk into it = smashed
+  if (inVoid && !blob.dead) {
+    const dx = Math.abs(p.x - BLOB_X);
+    const top = 2400 - BLOB_H;
+    if (p.vy > 0 && dx < BLOB_W / 2 + 6 && prevY <= top + 8 && p.y >= top) {
+      blob.dead = true; p.vy = -650; p.y = top; p.onGround = false;
+      burst(BLOB_X, top, "168,85,247");
+      popups.push({ text: "SQUISH!", x: BLOB_X, y: top - 30, life: 1.2 });
+      popups.push({ text: "The wall is gone...", x: BLOB_X - 120, y: top - 110, life: 2.5 });
+    } else if (dx < BLOB_W / 2 + 8 && p.y > top + 4) {
+      state = "cutscene"; cut = 0; p.vx = 0;
+      p.x = p.x < BLOB_X ? BLOB_X - BLOB_W / 2 - 14 : BLOB_X + BLOB_W / 2 + 14;
+      p.y = 2400; p.onGround = true; p.walk = 0;
+      return;
+    }
+  }
+
+  // coin pickup
+  if (!coin.taken && Math.hypot(p.x - coin.x, (p.y - 25) - coin.y) < 28) {
+    coin.taken = true; p.glow = true;
+    burst(coin.x, coin.y);
+  }
+
+  if (p.onGround && dir) p.walk += dt * 12; else if (p.onGround) p.walk = 0;
+
+  if (!inVoid && p.y > 980) triggerEnding("fell");
+  // fell off the void floor: into the void... again
+  if (inVoid && p.y > 2480 && !p.doubleFall) { p.doubleFall = true; popups.push({ text: "Falling... AGAIN?!", x: p.x, y: p.y - 60, life: 2 }); }
+  if (inVoid && p.y > 3500) triggerEnding("doublevoid");
+}
+
+// ============ VOID SMASH CUTSCENE ============
+// 0-0.7s blob swells · 0.7-1.5s tentacles sprout · 1.5-2.0s big tentacle rises · 2.0-2.15s SMASH · 3.0s ending
+function updateCutscene(dt) {
+  const before = cut;
+  cut += dt;
+  if (before < 2.0 && cut >= 2.0) { shake = 1; p.squashed = true; burst(p.x, 2395, "168,85,247"); }
+  if (cut >= 3.0) { state = "play"; triggerEnding("voidsmashed"); }
+}
+
+// ============ SILLY MODE: the runaway trophy ============
+function updateRunner(dt) {
+  const pl = platforms[1], r = runner;
+  // the platform grows
+  pl.x += (360 - pl.x) * Math.min(1, dt * 2);
+  pl.w += (420 - pl.w) * Math.min(1, dt * 2);
+  const left = pl.x + 14, right = pl.x + pl.w - 14;
+  r.hopCool -= dt;
+
+  const dx = p.x - r.x;
+  const near = Math.abs(dx) < 230 && p.y > r.y - 200 && p.y < r.y + 120;
+  if (r.onGround) {
+    if (near) {
+      const away = dx > 0 ? -1 : 1;
+      const cornered = (away < 0 && r.x < left + 40) || (away > 0 && r.x > right - 40);
+      if (cornered && r.hopCool <= 0 && Math.abs(dx) < 140) {   // leap over you!
+        r.vy = -640; r.vx = -away * 280; r.onGround = false; r.hopCool = 1.3;
+      } else r.vx = away * 175;
+    } else {
+      r.vx = Math.sin(t * 1.3) * 70;   // wander around
+    }
+  }
+  r.vy += GRAVITY * dt;
+  r.x += r.vx * dt; r.y += r.vy * dt;
+  if (r.y >= pl.y) { r.y = pl.y; r.vy = 0; r.onGround = true; }
+  r.x = Math.max(left, Math.min(right, r.x));
+  if (Math.abs(r.vx) > 5) { r.face = Math.sign(r.vx); r.legs += dt * (r.onGround ? 18 : 4); }
+
+  // catch it!
+  if (Math.hypot(p.x - r.x, (p.y - 25) - (r.y - 22)) < 34) triggerEnding("silly");
+}
+
+function drawRunner() {
+  const r = runner, x = r.x, y = r.y;
+  ctx.save();
+  ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  // little running legs
+  const s = Math.sin(r.legs);
+  ctx.beginPath();
+  ctx.moveTo(x - 4, y - 10); ctx.lineTo(x - 4 + s * 8, y);
+  ctx.moveTo(x + 4, y - 10); ctx.lineTo(x + 4 - s * 8, y);
+  ctx.stroke();
+  ctx.translate(x, y - 10);
+  ctx.rotate(Math.sin(r.legs) * .08);
+  // trophy body
+  ctx.fillStyle = "#eab308"; ctx.strokeStyle = "#a16207"; ctx.lineWidth = 2;
+  ctx.fillRect(-10, -4, 20, 4);
+  ctx.fillRect(-3, -14, 6, 10);
+  ctx.beginPath(); ctx.moveTo(-14, -40); ctx.lineTo(14, -40); ctx.lineTo(9, -16); ctx.lineTo(-9, -16); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  // waving handle-arms
+  ctx.strokeStyle = "#a16207"; ctx.lineWidth = 3;
+  const wave = Math.sin(t * 14) * 6;
+  ctx.beginPath(); ctx.moveTo(-13, -32); ctx.lineTo(-24, -40 + wave); ctx.moveTo(13, -32); ctx.lineTo(24, -40 - wave); ctx.stroke();
+  // googly eyes
+  for (const ex of [-6, 6]) {
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(ex, -31, 5, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1f2937";
+    ctx.beginPath(); ctx.arc(ex + r.face * 2 + Math.sin(t * 9 + ex) * 1, -31 + Math.cos(t * 7 + ex) * 1.5, 2.2, 0, 7); ctx.fill();
+  }
+  // tongue
+  ctx.fillStyle = "#f472b6"; ctx.beginPath(); ctx.ellipse(r.face * 3, -21, 3, 4, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+// ============ VOID KING: CUTSCENE + BOSS FIGHT ============
+// intro: 0-2.5 platform flies up, coin power fades · 2.5-3.5 king descends · 3.5-7.5 he talks
+// fight: he swipes his hand across the platform 3 times (jump over it!) · then he gets angry + distracted: jump into him!
+// grabbed = Trapped · fall off = So Close · hit him = he explodes, "more coming soon"
+const CAGE_DX = 170, CAGE_DY = -150;
+const SWIPE_SPEEDS = [560, 680, 800];
+function startKing() {
+  state = "king";
+  king = { t: 0, dark: 0, phase: "intro", ox: 0, oy: 0 };
+  p.vx = 0; p.vy = 0; p.walk = 0; p.onGround = true; p.face = 1;
+}
+function handRest() { const k = kingPos(); return { x: k.x - 90, y: k.y + 30 }; }
+
+function updateKing(dt) {          // the parts where you can't move
+  const before = king.t;
+  king.t += dt;
+  const pl = platforms[0];
+  if (king.phase === "confront") return updateConfront(dt);
+  if (king.phase === "finale") return updateFinale(dt);
+  if (king.phase === "intro") {
+    const kt = king.t;
+    king.dark = Math.min(kt / 2.5, 1) * .85;
+    if (kt < 2.5) pl.y = 220 - 520 * easeInOut(kt / 2.5);
+    if (before < .6 && kt >= .6 && p.glow) {
+      p.glow = false; burst(p.x, p.y - 30);
+      popups.push({ text: "Your coin power faded...", x: p.x + 60, y: p.y - 90, life: 2.2 });
+    }
+    p.x = Math.min(p.x, pl.x + pl.w - 10); p.y = pl.y; p.onGround = true;
+    king.hand = handRest();
+    if (kt >= 7.5) {               // FIGHT!
+      king.phase = "fight";
+      king.atk = { n: 0, stage: "windup", st: 0 };
+      state = "play";
+      toast("⚠️ Jump over his hand!");
+    }
+  } else if (king.phase === "grab") {
+    king.gt += dt;
+    const g = king.gt;
+    const cage = { x: pl.x + pl.w + CAGE_DX - 100, y: pl.y + CAGE_DY };
+    if (g < .35) {                 // hand closes on you
+      const r = easeInOut(g / .35);
+      king.hand = { x: king.hand.x + (p.x + 8 - king.hand.x) * r, y: king.hand.y + (p.y - 30 - king.hand.y) * r };
+    } else if (g < 1.05) {         // carry you to the cage
+      if (!king.from) king.from = { x: p.x + 8, y: p.y - 30 };
+      const r = easeInOut((g - .35) / .7), f = king.from;
+      king.hand = { x: f.x + (cage.x - f.x) * r, y: f.y + (cage.y - f.y) * r - Math.sin(r * Math.PI) * 60 };
+      p.x = king.hand.x - 8; p.y = king.hand.y + 30; p.onGround = false;
+    } else {
+      p.x = cage.x - 8; p.y = cage.y + 30; p.onGround = true;
+      king.hand = { x: handRest().x + 40, y: handRest().y };
+      if (!king.cage) { shake = .6; king.cage = true; king.cageT = 0; }
+      king.cageT += dt;
+    }
+    if (g >= 2.25) { state = "play"; triggerEnding("trapped"); }
+  } else if (king.phase === "dead") {        // you fall back onto the platform... a broken cage... someone walks out
+    king.deadT += dt;
+    const d = king.deadT;
+    const r = easeInOut(Math.min(d / .9, 1)), kp = king.killPos;
+    p.x = kp.x + (270 - kp.x) * r; p.y = kp.y + (pl.y - kp.y) * r - Math.sin(r * Math.PI) * 90;
+    p.onGround = r >= 1; p.face = -1;
+    if (d > 1.1 && !king.friend) {
+      king.friend = { x: BROKEN_CAGE_X, y: pl.y, face: 1, walk: 0, alpha: 1 };
+      shake = .4;
+    }
+    if (king.friend && d > 2.0 && d < 3.0) walkFriend(dt, 195);
+    if (king.friend) king.friend.y = pl.y;
+    if (d > 3.0) { king.say = "Come with me. I need to show you something."; }
+    if (d > 3.4) { king.phase = "choice"; $("choice").classList.add("show"); }
+  } else if (king.phase === "decline") {     // he walks away
+    king.pt += dt;
+    king.say = king.pt < 1.6 ? "...Fine. Suit yourself." : "";
+    if (king.pt > 1.2) { walkFriend(dt, -200); king.friend.alpha = Math.max(0, 1 - (king.pt - 1.8)); }
+    king.fade = Math.min(1, Math.max(0, (king.pt - 2.6) / .8));
+    if (king.pt > 3.0) king.fadeText = "You head back to your platform...";
+    if (king.pt > 4.6) {
+      declined = true; saveDeclined();
+      reset();
+      popups.push({ text: "Wait... there's a new note here.", x: NOTE2_X, y: 120, life: 3 });
+    }
+  } else if (king.phase === "accept") {      // follow him... fade to black... somewhere underground
+    king.pt += dt;
+    king.say = king.pt < 1 ? "Good. Follow me." : "";
+    if (king.pt > .4 && king.pt < 1.4) walkFriend(dt, -100);
+    king.fade = Math.min(1, Math.max(0, (king.pt - .8) / .8));
+    if (king.pt > 1.6 && !king.inBunker) {
+      king.inBunker = true;
+      p.x = BUNKER_X + 170; p.y = BUNKER_Y; p.face = 1; p.onGround = true;
+      king.friend.x = BUNKER_X + 430; king.friend.y = BUNKER_Y; king.friend.face = -1; king.friend.alpha = 1;
+      cam = { cx: BUNKER_X + 400, cy: BUNKER_Y - 220, vw: 800 };
+    }
+    if (king.pt > 1.6) king.fadeText = "He leads you deep underground, into an old bunker...";
+    if (king.pt > 3.4) { king.fade = Math.max(0, 1 - (king.pt - 3.4) / .8); king.fadeText = ""; }
+    if (king.pt > 4.2) { king.phase = "bunker"; king.bt = 0; king.fade = 0; }
+  } else if (king.phase === "bunker") {      // the betrayal
+    king.bt += dt;
+    const b = king.bt, f = king.friend;
+    king.say = b > .4 && b < 2 ? "Ha... ha ha ha..." : b >= 2 && b < 3.8 ? "You think you defeated me?" : "";
+    if (b > 3.8 && !king.reveal) {             // he transforms into the Void King
+      king.reveal = true; shake = 1; f.alpha = 0;
+      burst(f.x, f.y - 30, "168,85,247"); burst(f.x, f.y - 30, "0,0,0");
+      king.gone = false; king.scale = .2;
+      king.override = { x: f.x + 60, y: BUNKER_Y - 190 };
+      king.phase2 = true;
+    }
+    if (king.reveal) king.scale = Math.min(1, king.scale + dt * 1.6);
+    if (king.reveal && b < 6) king.hand = handRest();
+    if (b > 4.6 && b < 6) king.say2 = "Your friend is MINE.";
+    else king.say2 = "";
+    if (b > 6 && b < 6.6) {                    // hand winds up, then blasts you
+      const ov = king.override;
+      king.warn = true; king.hand = { x: ov.x - 120, y: BUNKER_Y - 120 };
+    }
+    if (b > 6.6 && !p.gone) {
+      p.gone = true; king.warn = false; king.beam = .5; shake = 1.5;
+      for (let i = 0; i < 3; i++) burst(p.x, p.y - 25, i ? "168,85,247" : "233,213,255");
+    }
+    if (king.beam) king.beam = Math.max(0, king.beam - dt);
+    if (b > 8.2) { state = "play"; triggerEnding("betrayal"); }
+  }
+}
+
+const BROKEN_CAGE_X = 110;
+const NOTE2_X = 250;   // the real friend's note on the main platform (after you decline)
+let shownNote = "";
+const NOTE_TEXT = {
+  friend: `<div class="note-title">📜 A note...</div>Hey, it's me, your friend. The Void King, who took over the world, trapped me in a cage.
+    Whatever you do, don't fall for his tricks.<br><br>And I know that you probably don't remember me after what happened, though...`,
+  realnote: `<div class="note-title">📜 Another note...</div><div style="font-size:24px;font-weight:700;margin:6px 0 10px">That wasn't me.</div>— your friend`
+};
+const BUNKER_X = 3000, BUNKER_Y = 600;
+function walkFriend(dt, targetX) {
+  const f = king.friend, dx = targetX - f.x;
+  if (Math.abs(dx) < 3) { f.walk = 0; return; }
+  f.face = Math.sign(dx);
+  f.x += Math.sign(dx) * Math.min(Math.abs(dx), 110 * dt);
+  f.walk += dt * 10;
+}
+function choose(accept) {
+  if (!king || king.phase !== "choice") return;
+  $("choice").classList.remove("show");
+  king.phase = accept ? "accept" : "decline"; king.pt = 0; king.say = "";
+}
+document.getElementById("acceptBtn").onclick = () => choose(true);
+document.getElementById("declineBtn").onclick = () => choose(false);
+
+// =====================================================================
+// FINAL CHAPTER: confrontation -> 3-wave boss fight -> finale (Good Ending)
+// =====================================================================
+function startConfront() {
+  state = "king";
+  king = { t: 0, dark: 0, phase: "confront", confront: true, gone: true, ox: 0, oy: 0 };
+  king.friend = { x: 100, y: platforms[0].y, face: 1, walk: 0, alpha: 1 };
+  p.vx = 0; p.vy = 0; p.walk = 0; p.onGround = true;
+}
+
+// world position of a point on the (possibly shrunk) king; dx/dy are relative to his center
+function kingPt(dx, dy) {
+  const k = kingPos(), s = king.scale || 1, py = k.y + 190;
+  return { x: k.x + dx * s, y: py + (dy - 190) * s };
+}
+function toKingLocal(wx, wy) {
+  const k = kingPos(), s = king.scale || 1, py = k.y + 190;
+  return { x: k.x + (wx - k.x) / s, y: py + (wy - py) / s };
+}
+function moveKingTo(tx, ty, dt, speed = 2.5) {
+  const o = king.override;
+  o.x += (tx - o.x) * Math.min(1, dt * speed); o.y += (ty - o.y) * Math.min(1, dt * speed);
+}
+
+function updateConfront(dt) {
+  const c = king.t, pl = platforms[0], f = king.friend;
+  king.dark = Math.min(c / 2.5, 1) * .85;
+  if (c < 2.5) pl.y = 220 - 520 * easeInOut(c / 2.5);
+  if (c > .6 && p.glow) { p.glow = false; burst(p.x, p.y - 30); popups.push({ text: "Your coin power faded...", x: p.x + 60, y: p.y - 90, life: 2 }); }
+  p.x = Math.max(220, Math.min(p.x, 300)); p.y = pl.y; p.onGround = true; p.face = -1;
+  f.y = pl.y;
+  king.cam = { cx: 340, cy: pl.y - 70, vw: 900 };
+  king.youSay = c > 2.6 && c < 4.2 ? "I know who you are." : c >= 4.2 && c < 6 ? "I didn't defeat you originally." :
+                c >= 8.4 && c < 10.2 ? "Your friend left me THIS!" : "";
+  king.say = c >= 6 && c < 7.2 ? "Oh, really?" : c >= 7.2 && c < 8.4 ? "Prove it." : c >= 10.2 && c < 11 ? "GRRRR..." : "";
+  king.showNote = c >= 8.4 && c < 10.4;
+  if (c >= 10) { f.evil = true; f.shake = true; }
+  if (c >= 11 && !king.revealed) {            // he expands into the Void King
+    king.revealed = true; f.alpha = 0; shake = 1.2;
+    burst(f.x, f.y - 30, "168,85,247"); burst(f.x, f.y - 30, "0,0,0"); burst(f.x, f.y - 30, "168,85,247");
+    king.gone = false; king.bg = true; king.scale = .15; king.phase2 = true;
+    king.override = { x: 330, y: pl.y - 280 };
+  }
+  if (king.revealed) king.scale = Math.min(.75, king.scale + dt * 1.1);
+  king.kSay = c >= 11.8 && c < 13.4 ? "Then I'll destroy you MYSELF!" : "";
+  if (c >= 13.6) {                            // FINAL BATTLE
+    king.phase = "final"; state = "play";
+    king.F = { wave: 1, queue: waveQueue(1), cur: null, dizzy: false };
+    toast("⚔️ FINAL BATTLE · Wave 1");
+  }
+}
+
+function waveQueue(w) {
+  if (w === 1) return [{ type: "orb", dir: 1 }, { type: "half", side: 0 }, { type: "half", side: 1 }, { type: "orb", dir: -1 }];
+  if (w === 2) return Array.from({ length: 10 }, (_, i) => ({ type: "zap", i }));
+  return [];
+}
+
+function finalDie(kind = "soclose") {
+  const F = king.F;
+  if (F.dying) return;
+  F.cur = null;
+  if (kind === "disintegrated") {           // crumble into dust first
+    F.dying = { t: 0 };
+    p.gone = true; shake = .7;
+    burst(p.x, p.y - 25, "233,213,255"); burst(p.x, p.y - 25, "168,85,247"); burst(p.x, p.y - 25, "120,113,108");
+    popups.push({ text: "Disintegrated...", x: p.x, y: p.y - 80, life: 1.5 });
+    return;
+  }
+  triggerEnding(kind);
+}
+
+function updateFinal(dt) {
+  const pl = platforms[0], F = king.F;
+  if (F.dying) { p.vx = 0; p.vy = 0; F.dying.t += dt; if (F.dying.t > 1.1) triggerEnding("disintegrated"); return; }
+  // the platform widens into an arena
+  pl.x += (40 - pl.x) * Math.min(1, dt * 3); pl.w += (560 - pl.w) * Math.min(1, dt * 3);
+  if (F.wave < 3) king.cam = { cx: 320, cy: pl.y - 150, vw: 900 };
+  if (king.kSayT > 0) { king.kSayT -= dt; if (king.kSayT <= 0) { king.kSay = ""; king.kSayT = 0; } }
+
+  if (F.wave < 3 && p.y > pl.y + 350) return finalDie();
+
+  // ---- dizzy: he floats into the middle, jump on his head! ----
+  if (F.dizzy) {
+    moveKingTo(320, pl.y - 81, dt, 3);
+    const head = kingPt(0, -95);
+    if (Math.hypot(p.x - head.x, (p.y - 30) - head.y) < 48 * king.scale + 16) {
+      F.dizzy = false; king.dizzy = false; shake = .8;
+      burst(head.x, head.y, "250,204,21"); burst(head.x, head.y, "168,85,247");
+      popups.push({ text: `HIT! ${F.wave}/3`, x: head.x, y: head.y - 50, life: 1.5 });
+      p.vy = -520; p.onGround = false;
+      F.wave++;
+      if (F.wave === 2) { F.queue = waveQueue(2); F.pause = 1.4; toast("⚔️ Wave 2 · Watch for the red flashes!"); }
+      else { F.w3 = { t: 0 }; toast("⚔️ Wave 3 · CLIMB!"); }
+    }
+    return;
+  }
+  if (F.wave < 3) moveKingTo(330, pl.y - 280, dt);
+
+  if (F.wave === 3) return updateWave3(dt);
+  if (F.pause > 0) { F.pause -= dt; return; }
+
+  // ---- next attack ----
+  if (!F.cur) {
+    if (!F.queue.length) {                    // wave finished: he gets dizzy
+      F.dizzy = true; king.dizzy = true;
+      king.kSay = "Ugh... my head..."; king.kSayT = 1.5;
+      toast("💫 He's dizzy! Jump on his head!");
+      return;
+    }
+    F.cur = { ...F.queue.shift(), st: 0 };
+    const a = F.cur;
+    if (a.type === "zap") a.x = Math.max(pl.x + 30, Math.min(pl.x + pl.w - 30, Math.random() < .6 ? p.x + (Math.random() - .5) * 200 : pl.x + Math.random() * pl.w));
+  }
+  const a = F.cur;
+  a.st += dt;
+  const bodyHit = (cx, cy, r) => Math.hypot(p.x - cx, (p.y - 25) - cy) < r + 14;
+
+  if (a.type === "orb") {                     // a rolling orb you jump over
+    if (a.st < .8) { a.warn = true; return; }
+    a.warn = false;
+    if (a.ox === undefined) a.ox = a.dir > 0 ? pl.x - 20 : pl.x + pl.w + 20;
+    a.ox += a.dir * 310 * dt; a.oy = pl.y - 16;
+    if (bodyHit(a.ox, a.oy, 15)) return finalDie();
+    if ((a.dir > 0 && a.ox > pl.x + pl.w + 30) || (a.dir < 0 && a.ox < pl.x - 30)) { F.cur = null; F.pause = .4; }
+  } else if (a.type === "half") {             // giant laser on half the platform: stand on the other side
+    const mid = pl.x + pl.w / 2;
+    a.x1 = a.side === 0 ? pl.x - 20 : mid; a.x2 = a.side === 0 ? mid : pl.x + pl.w + 20;
+    if (a.st < 1.3) { a.warn = true; return; }
+    a.warn = false; a.fire = true;
+    if (p.x > a.x1 - 6 && p.x < a.x2 + 6 && p.y > pl.y - 600) return finalDie("disintegrated");
+    if (a.st > 2.1) { F.cur = null; F.pause = .5; }
+  } else if (a.type === "zap") {              // random laser: red flash first, then ZAP
+    const warnT = a.i < 4 ? .8 : .6;
+    if (a.st < warnT) { a.warn = true; return; }
+    a.warn = false; a.fire = true;
+    if (Math.abs(p.x - a.x) < 41 && p.y > pl.y - 600) return finalDie("disintegrated");
+    if (a.st > warnT + .3) { F.cur = null; F.pause = .15; }
+  }
+}
+
+function updateWave3(dt) {
+  const pl = platforms[0], F = king.F, w = F.w3;
+  w.t += dt;
+  if (!w.top) moveKingTo(330, pl.y - 280, dt);
+  if (w.t < 3) { king.kSay = "I think it's time I destroy the rest of this place."; shake = Math.max(shake, .25); }
+  else king.kSay = "";
+  if (w.t > 2 && !w.poles) {                  // poles rise out of the ground
+    w.poles = true;
+    const xs = [470, 360, 250, 140, 230, 340, 450, 350, 250];
+    xs.forEach((cx, i) => platforms.push({ x: cx - 28, y: pl.y - 90 * (i + 1) + 800, ty: pl.y - 90 * (i + 1), w: 56, h: 14, pole: true, delay: i * .08 }));
+    w.top = { x: 190, y: pl.y - 900 + 800, ty: pl.y - 900, w: 260, h: 14, pole: true, delay: .8 };
+    platforms.push(w.top);
+    F.voidY = pl.y + 260;
+    popups.push({ text: "*RUMBLE*", x: 320, y: pl.y - 200, life: 2 });
+  }
+  if (w.poles) {
+    for (const q of platforms) if (q.pole && q.ty !== undefined) {
+      if (w.t - 2 > q.delay) q.y += (q.ty - q.y) * Math.min(1, dt * 4);
+      if (Math.abs(q.y - q.ty) < .5) q.y = q.ty;
+    }
+  }
+  if (w.t > 3.2) F.voidY -= 40 * dt;           // the void fills the place
+  if (F.voidY !== undefined) shake = Math.max(shake, .08);
+  if (F.voidY !== undefined && p.y - 15 > F.voidY) return finalDie("disintegrated");
+  if (p.y > pl.y + 700) return finalDie();
+  // the king waits at the top
+  if (w.top) {
+    king.bg = false;
+    king.scale += (.55 - king.scale) * Math.min(1, dt * 2);
+    moveKingTo(320, w.top.y - 190, dt, 2);
+    const head = kingPt(0, -95);
+    if (w.t > 4 && Math.hypot(p.x - head.x, (p.y - 30) - head.y) < 48 * king.scale + 14) {
+      king.phase = "finale"; king.et = 0; state = "king"; p.vx = 0; p.vy = 0;
+      return;
+    }
+  }
+  king.cam = { cx: 320, cy: Math.min(pl.y - 150, p.y - 150), vw: 1040 };   // zoomed out a bit so you can see the poles above
+}
+
+function updateFinale(dt) {
+  king.et += dt;
+  const e = king.et, F = king.F, top = F.w3.top;
+  king.cam = { cx: 320, cy: top.y - 150, vw: 900 };
+  const k = kingPos();
+  if (!king.cracked) {
+    king.cracked = true; shake = 1; F.voidStop = true;
+    burst(kingPt(0, -95).x, kingPt(0, -95).y, "245,243,255");
+    popups.push({ text: "CRACK!", x: k.x, y: top.y - 260, life: 1.4 });
+  }
+  if (e > 11.4) F.voidY += 260 * dt;          // the void drains away
+  king.kSay = e < .9 ? "Grrr... YOU..." : e >= 2.1 && e < 3.9 ? "You're gone... and now no one can stop me!" : e >= 6.1 && e < 7.1 ? "Goodbye." : "";
+  king.youSay = e >= 3.9 && e < 5.3 ? "Huh? Something's in my pocket... a key?" : e >= 5.3 && e < 6.1 ? "Here goes nothing!" : "";
+  king.warn = e >= 6.1 && e < 9;
+  const rest = kingPt(-90, 30), lift = { x: k.x - 80, y: top.y - 150 };
+  if (!king.gone) {
+    if (e < .9) king.hand = toKingLocal(rest.x, rest.y);
+    else if (e < 1.5) { const r = easeInOut((e - .9) / .6); king.hand = toKingLocal(rest.x + (p.x + 8 - rest.x) * r, rest.y + (p.y - 30 - rest.y) * r); if (!king.grabFrom) king.grabFrom = { x: p.x, y: p.y }; }
+    else if (e < 2.1) { const r = easeInOut((e - 1.5) / .6), g = king.grabFrom; const hx = g.x + 8 + (lift.x - g.x - 8) * r, hy = g.y - 30 + (lift.y - g.y + 30) * r; king.hand = toKingLocal(hx, hy); p.x = hx - 8; p.y = hy + 30; p.onGround = false; }
+    else if (e < 9) { king.hand = toKingLocal(lift.x, lift.y); p.x = lift.x - 8; p.y = lift.y + 30; }
+  }
+  // the key
+  if (e >= 4.4 && e < 5.3) king.key = { x: p.x + 16, y: p.y - 26, rot: 0 };
+  if (e >= 5.3 && e < 6.4) { const r = (e - 5.3) / 1.1; king.key = { x: p.x + 16 - 520 * r, y: p.y - 26 - Math.sin(r * Math.PI) * 160 + r * 120, rot: r * 14 }; }
+  if (e >= 6.4) king.key = null;
+  if (e >= 7.1 && !king.click) { king.click = true; popups.push({ text: "*click* ...something unlocked", x: 320, y: top.y - 330, life: 2.2 }); }
+  if (e >= 7.7 && !king.steps) { king.steps = true; popups.push({ text: "*footsteps*", x: 160, y: top.y - 60, life: 1.8 }); }
+  // the REAL friend runs in and punches him
+  if (e >= 8.0 && !king.friend2) { king.friend2 = true; king.friend = { x: k.x - 470, y: top.y, face: 1, walk: 0, alpha: 1, real: true }; }
+  if (king.friend2 && e < 9) {
+    const f = king.friend, r = Math.min((e - 8) / 1, 1);
+    f.x = (k.x - 470) + 400 * r; f.walk += dt * 16;
+    f.y = top.y - (r > .7 ? Math.sin((r - .7) / .3 * Math.PI / 2) * 120 : 0);
+  }
+  if (e >= 9 && !king.gone) {                 // POW! he turns to dust
+    king.gone = true; shake = 1.6; king.warn = false;
+    for (let i = 0; i < 6; i++) burst(k.x + (Math.random() - .5) * 120, top.y - 40 - Math.random() * 200, i % 2 ? "168,85,247" : "120,113,108");
+    popups.push({ text: "POW!", x: k.x - 30, y: top.y - 200, life: 1.6 });
+    king.dropFrom = { x: p.x, y: p.y };
+  }
+  if (king.gone && e < 9.7) { const r = easeInOut((e - 9) / .6), d = king.dropFrom; p.x = d.x + (250 - d.x) * r; p.y = d.y + (top.y - d.y) * r; p.face = -1; }
+  if (e >= 9.7) { p.y = top.y; p.onGround = true; }
+  if (king.friend2 && e >= 9) { const f = king.friend; f.y += (top.y - f.y) * Math.min(1, dt * 8); f.x += (320 - f.x) * Math.min(1, dt * 3); f.face = -1; f.walk = 0; }
+  king.say = e >= 9.8 && e < 11.6 ? "Glad you didn't fall for his trick." : e >= 11.6 && e < 13.8 ? "Now we've saved the world from the void!" : "";
+  if (e >= 11.4) king.dark = Math.max(0, king.dark - dt * .5);
+  if (e >= 14.4) { state = "play"; triggerEnding("good"); }
+}
+
+function drawFinalFx() {
+  if (!king) return;
+  const pl = platforms[0];
+  // the rising void
+  if (king.F && king.F.voidY !== undefined) {
+    const vy = king.F.voidY;
+    ctx.fillStyle = "rgba(46,16,101,.92)";
+    ctx.beginPath(); ctx.moveTo(-400, vy);
+    for (let x = -400; x <= 1100; x += 40) ctx.lineTo(x, vy + Math.sin(x * .03 + t * 3) * 8);
+    ctx.lineTo(1100, vy + 3000); ctx.lineTo(-400, vy + 3000); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 3; ctx.stroke();
+  }
+  // attacks
+  const a = king.F && king.F.cur;
+  if (a && !king.gone) {
+    const eye = kingPt(0, -98);
+    if (a.type === "orb") {
+      if (a.warn) {   // orb charges up at his eyes + arrow showing where it'll come from
+        ctx.fillStyle = "rgba(232,121,249,.85)"; ctx.beginPath(); ctx.arc(eye.x, eye.y, 6 + a.st * 14, 0, 7); ctx.fill();
+        const ex = a.dir > 0 ? pl.x + 10 : pl.x + pl.w - 10;
+        if (Math.floor(t * 8) % 2) { ctx.fillStyle = "#ef4444"; ctx.font = "bold 36px Fredoka"; ctx.textAlign = "center"; ctx.fillText(a.dir > 0 ? "➜" : "⬅", ex, pl.y - 40); }
+      } else if (a.ox !== undefined) {
+        const g = ctx.createRadialGradient(a.ox, a.oy, 2, a.ox, a.oy, 30);
+        g.addColorStop(0, "rgba(250,232,255,1)"); g.addColorStop(.4, "rgba(192,38,211,.9)"); g.addColorStop(1, "rgba(192,38,211,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(a.ox, a.oy, 30, 0, 7); ctx.fill();
+      }
+    } else if (a.type === "half" || a.type === "zap") {
+      const x1 = a.type === "half" ? a.x1 : a.x - 35, x2 = a.type === "half" ? a.x2 : a.x + 35;
+      if (a.warn && Math.floor(t * 10) % 2) {
+        ctx.fillStyle = "rgba(239,68,68,.35)"; ctx.fillRect(x1, pl.y - 700, x2 - x1, 700);
+        ctx.fillStyle = "#ef4444"; ctx.font = "bold 40px Fredoka"; ctx.textAlign = "center"; ctx.fillText("!", (x1 + x2) / 2, pl.y - 40);
+      }
+      if (a.fire) {
+        ctx.fillStyle = "rgba(244,114,182,.55)";
+        ctx.beginPath(); ctx.moveTo(eye.x - 10, eye.y); ctx.lineTo(eye.x + 10, eye.y); ctx.lineTo(x2, pl.y); ctx.lineTo(x1, pl.y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(x1 + (x2 - x1) * .3, pl.y - 700, (x2 - x1) * .4, 700);
+        ctx.fillStyle = "rgba(244,114,182,.5)"; ctx.fillRect(x1, pl.y - 700, x2 - x1, 700);
+      }
+    }
+  }
+  // the key
+  if (king.key) {
+    const kk = king.key;
+    ctx.save(); ctx.translate(kk.x, kk.y); ctx.rotate(kk.rot);
+    ctx.strokeStyle = "#eab308"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(-6, 0, 5, 0, 7); ctx.moveTo(-1, 0); ctx.lineTo(12, 0); ctx.moveTo(8, 0); ctx.lineTo(8, 5); ctx.moveTo(12, 0); ctx.lineTo(12, 5); ctx.stroke();
+    ctx.restore();
+  }
+  // the note you show him
+  if (king.showNote) {
+    ctx.save(); ctx.translate(p.x + 18, p.y - 58); ctx.rotate(-.1);
+    ctx.fillStyle = "#fdf6e3"; ctx.strokeStyle = "#3f2d16"; ctx.lineWidth = 2;
+    ctx.fillRect(-14, -18, 28, 32); ctx.strokeRect(-14, -18, 28, 32);
+    ctx.restore();
+  }
+  // speech
+  if (king.youSay) bubble(p.x + 30, p.y - 90, king.youSay);
+  if (king.kSay && !king.gone) {   // keep his bubble on screen
+    const h = kingPt(0, -180);
+    const sc = Math.min(innerWidth / cam.vw, innerHeight / (cam.vw * 0.75));
+    const viewTop = cam.cy - innerHeight / 2 / sc;
+    bubble(h.x - 40, Math.max(h.y - 20, viewTop + 110 / sc), king.kSay, "king");
+  }
+}
+
+function drawFriend() {
+  const f = king && king.friend;
+  if (!f || f.alpha <= 0) return;
+  const x = f.x + (f.shake ? Math.sin(t * 50) * 2 : 0), y = f.y, s = Math.sin(f.walk);
+  ctx.save(); ctx.globalAlpha = f.alpha;
+  ctx.strokeStyle = "#bae6fd"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x, y - 40); ctx.lineTo(x, y - 20);
+  ctx.moveTo(x, y - 20); ctx.lineTo(x + s * 10, y);
+  ctx.moveTo(x, y - 20); ctx.lineTo(x - s * 10, y);
+  ctx.moveTo(x, y - 36); ctx.lineTo(x - s * 10, y - 18);
+  ctx.moveTo(x, y - 36); ctx.lineTo(x + s * 10, y - 18);
+  ctx.stroke();
+  ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.arc(x, y - 50, 10, 0, 7); ctx.fill(); ctx.stroke();
+  // red beanie + scarf
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath(); ctx.arc(x, y - 53, 10.5, Math.PI, 0); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y - 65, 3.5, 0, 7); ctx.fill();
+  ctx.fillRect(x - 7, y - 41, 14, 4); ctx.fillRect(x - f.face * 6, y - 39, 4, 11);
+  // eyes... (do they flicker purple sometimes?)
+  const flicker = f.evil || (!f.real && (t % 3.3) < .12);
+  ctx.fillStyle = flicker ? "#e879f9" : "#bae6fd";
+  ctx.beginPath(); ctx.arc(x + f.face * 4, y - 50, 1.8, 0, 7); ctx.fill();
+  ctx.restore();
+  if (king.say) bubble(x + 40, y - 80, king.say, "friend");
+}
+
+function drawBrokenCage() {
+  if (!king || !king.friend || king.confront) return;
+  const pl = platforms[0], x = BROKEN_CAGE_X, y = pl.y;
+  ctx.save();
+  ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  const bars = [[-32, -10], [-16, -4], [0, 0], [16, 22], [32, 30]];   // last two bars bent open
+  for (const [bx, bend] of bars) {
+    ctx.beginPath(); ctx.moveTo(x + bx, y - 4); ctx.quadraticCurveTo(x + bx + bend, y - 50, x + bx + bend * 1.4, y - 82); ctx.stroke();
+  }
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(x - 40, y - 3); ctx.lineTo(x + 40, y - 3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 46, y - 82); ctx.quadraticCurveTo(x - 10, y - 115, x + 10, y - 98); ctx.stroke();
+  // snapped door lying on the platform
+  ctx.lineWidth = 3; ctx.strokeRect(x + 48, y - 10, 34, 8);
+  ctx.restore();
+}
+
+function drawBunker() {
+  if (!king || !king.inBunker) return;
+  const X = BUNKER_X, Y = BUNKER_Y;
+  ctx.save();
+  ctx.fillStyle = "#1f1b24"; ctx.fillRect(X - 200, Y - 460, 1200, 600);          // back wall
+  ctx.strokeStyle = "#2c2733"; ctx.lineWidth = 2;
+  for (let by = Y - 440; by < Y; by += 40)                                          // concrete blocks
+    for (let bx = X - 200 + ((by / 40) % 2) * 40; bx < X + 1000; bx += 80) ctx.strokeRect(bx, by, 80, 40);
+  ctx.fillStyle = "#3f3a46"; ctx.fillRect(X - 200, Y, 1200, 60);                    // floor
+  ctx.fillStyle = "#4b5563"; ctx.fillRect(X - 200, Y, 1200, 4);
+  ctx.fillStyle = "#0f0d12"; ctx.fillRect(X + 30, Y - 150, 80, 150);               // doorway you came in
+  // crates
+  ctx.fillStyle = "#5b4636"; ctx.strokeStyle = "#3b2d22"; ctx.lineWidth = 3;
+  for (const [cx, sz] of [[X + 650, 70], [X + 710, 50]]) { ctx.fillRect(cx, Y - sz, sz, sz); ctx.strokeRect(cx, Y - sz, sz, sz); }
+  // swinging lamp
+  const sw = Math.sin(t * 1.6) * .25, lx = X + 330, ly = Y - 440;
+  const bx = lx + Math.sin(sw) * 110, byy = ly + Math.cos(sw) * 110;
+  ctx.strokeStyle = "#6b7280"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(bx, byy); ctx.stroke();
+  const glow = ctx.createRadialGradient(bx, byy, 4, bx, byy, 260);
+  glow.addColorStop(0, "rgba(253,230,138,.35)"); glow.addColorStop(1, "rgba(253,230,138,0)");
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(bx, byy, 260, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(bx, byy, 8, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+function drawFade() {
+  if (!king || !king.fade) return;
+  ctx.fillStyle = `rgba(0,0,0,${king.fade})`; ctx.fillRect(0, 0, innerWidth, innerHeight);
+  if (king.fadeText) {
+    ctx.fillStyle = `rgba(233,213,255,${king.fade})`; ctx.font = "bold 24px Fredoka, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(king.fadeText, innerWidth / 2, innerHeight / 2);
+  }
+}
+
+function updateFight(dt) {         // you can move! (runs inside the normal game update)
+  king.t += dt;
+  if (king.phase === "final") return updateFinal(dt);
+  const pl = platforms[0], k = kingPos();
+
+  // fell off the flying platform
+  if (p.y > pl.y + 350) return triggerEnding("soclose");
+
+  if (king.phase === "fight") {
+    const a = king.atk, handY = pl.y - 20;
+    a.st += dt;
+    if (a.stage === "windup") {    // hand pulls back and glows red... get ready
+      const r = Math.min(a.st / .9, 1);
+      const rest = handRest();
+      king.hand = { x: rest.x + (k.x - 40 - rest.x) * r + Math.sin(t * 40) * 3 * r, y: rest.y + (handY - rest.y) * r };
+      king.warn = true;
+      if (a.st > .9) { a.stage = "swipe"; a.st = 0; a.hx = k.x - 40; }
+    } else if (a.stage === "swipe") {
+      king.warn = false;
+      a.hx -= SWIPE_SPEEDS[a.n] * dt;
+      king.hand = { x: a.hx, y: handY };
+      if (Math.abs(p.x - a.hx) < 30 && p.y > handY - 24 && p.y - 50 < handY + 22) {   // caught you!
+        king.phase = "grab"; king.gt = 0; state = "king"; p.vx = 0; p.vy = 0;
+        return;
+      }
+      if (a.hx < pl.x - 70) {
+        a.n++; a.stage = "return"; a.st = 0; a.from = { ...king.hand };
+        popups.push({ text: `Dodged! ${a.n}/3`, x: p.x, y: p.y - 80, life: 1.4 });
+      }
+    } else if (a.stage === "return") {
+      const r = easeInOut(Math.min(a.st / .7, 1)), rest = handRest();
+      king.hand = { x: a.from.x + (rest.x - a.from.x) * r, y: a.from.y + (rest.y - a.from.y) * r - Math.sin(r * Math.PI) * 140 };
+      if (a.st > .7) {
+        if (a.n >= 3) {            // he's FURIOUS... and distracted
+          king.phase = "angry"; king.angryT = 0; shake = .8;
+          toast("⚔️ Attack him while he's distracted!");
+        } else { a.stage = "windup"; a.st = 0; }
+      }
+    }
+  } else if (king.phase === "angry") {
+    king.angryT += dt;
+    king.ox += (-170 - king.ox) * Math.min(1, dt * 2);   // stomps closer, slumps down
+    king.oy += (50 - king.oy) * Math.min(1, dt * 2);
+    king.hand = handRest();
+    // jump into him!
+    if (Math.abs(p.x - k.x) < 85 && p.y > k.y - 150 && p.y - 50 < k.y + 190) {
+      king.phase = "dead"; king.deadT = 0; king.gone = true; state = "king";
+      king.killPos = { x: p.x, y: p.y };
+      shake = 1.4;
+      for (let i = 0; i < 4; i++) burst(k.x + (Math.random() - .5) * 120, k.y - 60 + (Math.random() - .5) * 160, "168,85,247");
+      burst(k.x, k.y - 95, "250,204,21");
+      popups.push({ text: "BOOM!", x: k.x, y: k.y - 120, life: 1.6 });
+      p.vx = 0; p.vy = 0;
+    }
+  }
+}
+
+function showComingSoon(icon = "💥", title = "Void King defeated?!", text = "You blew up the Void King! But is he really gone? And where is your friend? The story continues soon...") {
+  $("endIcon").innerHTML = `<div style="font-size:72px">${icon}</div>`;
+  $("endName").textContent = "More coming soon...";
+  $("endNew").innerHTML = "";
+  $("endDiff").textContent = title;
+  $("endDiff").style.background = "#7c3aed";
+  $("endText").textContent = text;
+  $("endOverlay").classList.add("show");
+}
+function easeInOut(x) { x = Math.max(0, Math.min(1, x)); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+function kingPos() {
+  if (king.override) return { x: king.override.x, y: king.override.y + Math.sin(t * 1.5) * 4 };
+  const pl = platforms[0];
+  const d = king.t < 2.5 ? 0 : easeInOut((king.t - 2.5) / 1);
+  const angry = king.phase === "angry";
+  return { x: 690 + king.ox + (angry ? Math.sin(t * 30) * 3 : 0), y: pl.y - 40 + king.oy - (1 - d) * 700 + Math.sin(t * 1.5) * 6 };
+}
+function drawKing(bgPass = false) {
+  if (!king || king.t < 2.5 || king.gone) return;
+  if (!!king.bg !== bgPass) return;
+  const angry = king.phase === "angry" || king.phase2;
+  const k = kingPos(), x = k.x, y = k.y;
+  ctx.save();
+  if (king.scale && king.scale < 1) { ctx.translate(x, y + 190); ctx.scale(king.scale, king.scale); ctx.translate(-x, -(y + 190)); }
+  // aura
+  const rg = ctx.createRadialGradient(x, y, 20, x, y, 230);
+  rg.addColorStop(0, "rgba(147,51,234,.45)"); rg.addColorStop(1, "rgba(147,51,234,0)");
+  ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, 230, 0, 7); ctx.fill();
+  // robe / cape
+  ctx.fillStyle = "#14051f"; ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x - 45, y - 50); ctx.lineTo(x + 45, y - 50);
+  ctx.quadraticCurveTo(x + 110, y + 100, x + 90 + Math.sin(t * 3) * 8, y + 190);
+  ctx.lineTo(x - 90 + Math.sin(t * 3 + 1) * 8, y + 190);
+  ctx.quadraticCurveTo(x - 110, y + 100, x - 45, y - 50);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // arm to hand
+  const h = king.hand || { x: x - 90, y: y + 30 };
+  ctx.strokeStyle = "#14051f"; ctx.lineWidth = 20; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x - 35, y - 20); ctx.quadraticCurveTo((x + h.x) / 2, y - 40, h.x, h.y); ctx.stroke();
+  ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 2; ctx.stroke();
+  // hand with claws
+  ctx.fillStyle = king.warn ? "#991b1b" : "#2e1065";
+  if (king.warn) { ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 20; }
+  ctx.beginPath(); ctx.arc(h.x, h.y, 22, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#e9d5ff"; ctx.lineWidth = 4;
+  for (const a of [-.9, -.3, .3]) {
+    ctx.beginPath(); ctx.moveTo(h.x + Math.cos(Math.PI + a) * 18, h.y + Math.sin(Math.PI + a) * 18);
+    ctx.lineTo(h.x + Math.cos(Math.PI + a) * 34, h.y + Math.sin(Math.PI + a) * 34); ctx.stroke();
+  }
+  // head
+  ctx.fillStyle = "#2e1065"; ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y - 95, 48, 0, 7); ctx.fill(); ctx.stroke();
+  // glowing eyes
+  ctx.fillStyle = angry ? "#ef4444" : "#f0abfc"; ctx.shadowColor = angry ? "#ef4444" : "#e879f9"; ctx.shadowBlur = 16;
+  ctx.beginPath(); ctx.ellipse(x - 18, y - 98, 10, 4, .3, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + 18, y - 98, 10, 4, -.3, 0, 7); ctx.fill();
+  ctx.shadowBlur = 0;
+  // grin
+  ctx.strokeStyle = "#f0abfc"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y - 82, 20, .2 * Math.PI, .8 * Math.PI); ctx.stroke();
+  // crown
+  ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#a16207"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 38, y - 130);
+  [[-38,-168],[-19,-145],[0,-178],[19,-145],[38,-168],[38,-130]].forEach(([dx, dy]) => ctx.lineTo(x + dx, y + dy));
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.arc(x, y - 148, 5, 0, 7); ctx.fill();
+  // speech
+  const kt = king.t;
+  if (!king.confront && kt > 3.5 && kt < 5.5) bubble(x - 90, y - 210, "I trapped your friend...", "king");
+  if (!king.confront && kt > 5.5 && kt < 7.5) bubble(x - 90, y - 210, "...and now I'll trap YOU too!", "king");
+  if (king.cracked) {   // cracks all over him
+    ctx.strokeStyle = "#f5f3ff"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - 10, y - 140); ctx.lineTo(x + 6, y - 112); ctx.lineTo(x - 8, y - 92); ctx.lineTo(x + 12, y - 62);
+    ctx.moveTo(x + 6, y - 112); ctx.lineTo(x + 30, y - 104);
+    ctx.moveTo(x - 20, y - 20); ctx.lineTo(x + 5, y + 30); ctx.lineTo(x - 15, y + 80); ctx.lineTo(x + 10, y + 140);
+    ctx.moveTo(x + 5, y + 30); ctx.lineTo(x + 40, y + 50);
+    ctx.stroke();
+  }
+  if (king.say2) bubble(x - 60, y - 210, king.say2, "king");
+  if (king.beam) {   // the blast
+    const h2 = king.hand;
+    ctx.strokeStyle = `rgba(232,121,249,${king.beam * 2})`; ctx.lineWidth = 30 * king.beam * 2;
+    ctx.beginPath(); ctx.moveTo(h2.x, h2.y); ctx.lineTo(p.x, p.y - 25); ctx.stroke();
+  }
+  if (king.phase === "angry" && king.angryT < 1.6) bubble(x - 60, y - 210, "GRAAAAH!!", "king");
+  if ((king.phase === "angry" && king.angryT >= 1.6) || king.dizzy) {   // dizzy stars = distracted
+    ctx.fillStyle = "#fde047"; ctx.font = "bold 22px Fredoka, sans-serif"; ctx.textAlign = "center";
+    for (let i = 0; i < 3; i++) { const a = t * 3 + i * 2.1; ctx.fillText("★", x + Math.cos(a) * 55, y - 185 + Math.sin(a) * 12); }
+  }
+  ctx.restore();
+}
+function drawCage() {
+  if (!king || !king.cage) return;
+  const pl = platforms[0];
+  const cx = pl.x + pl.w + CAGE_DX - 100 - 8, cy = pl.y + CAGE_DY + 30;   // feet position of caged player
+  const drop = Math.min(king.cageT / .15, 1);
+  const top = cy - 85 - (1 - drop) * 200;
+  ctx.save();
+  ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 4;
+  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(cx + i * 16, top + 10); ctx.lineTo(cx + i * 16, top + 95); ctx.stroke(); }
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(cx - 40, top + 95); ctx.lineTo(cx + 40, top + 95); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 40, top + 12); ctx.quadraticCurveTo(cx, top - 25, cx + 40, top + 12); ctx.lineTo(cx - 40, top + 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, top - 8); ctx.lineTo(cx, top - 40); ctx.stroke();   // chain
+  ctx.restore();
+}
+// who = "you" (white), "king" (purple), "friend" (yellow)
+const BUBBLE = {
+  you:    { fill: "#ffffff", stroke: "#1f2937", text: "#1f2937" },
+  king:   { fill: "#6b21a8", stroke: "#e9d5ff", text: "#ffffff" },
+  friend: { fill: "#fde047", stroke: "#854d0e", text: "#422006" }
+};
+function bubble(x, y, text, who = "you") {
+  const c = BUBBLE[who] || BUBBLE.you;
+  ctx.font = "bold 22px Fredoka, sans-serif";
+  const w = ctx.measureText(text).width + 30, h = 44;
+  ctx.fillStyle = c.fill; ctx.strokeStyle = c.stroke; ctx.lineWidth = 3;
+  roundRect(x - w / 2, y - h, w, h, 12); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 10, y - 1); ctx.lineTo(x + 30, y + 18); ctx.lineTo(x + 30, y - 1); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = c.text; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, x, y - h / 2 + 1);
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawBlob() {
+  const x = BLOB_X, base = 2400;
+  ctx.save();
+  if (blob.dead) {   // squished puddle
+    const f = blob.squish;
+    ctx.fillStyle = "#6b21a8";
+    ctx.beginPath(); ctx.ellipse(x, base - 4, BLOB_W / 2 + 18 * f, 8 - 3 * f, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 10px Fredoka"; ctx.textAlign = "center";
+    ctx.fillText("x  x", x, base - 3);
+    ctx.restore(); return;
+  }
+  const swell = state === "cutscene" ? 1 + Math.min(cut / .7, 1) * .5 : 1;
+  const wob = Math.sin(t * 4) * 3;
+  const w = (BLOB_W / 2) * swell + wob, h = BLOB_H * swell - wob;
+
+  // tentacles
+  if (state === "cutscene" && cut > .7) {
+    const g = Math.min((cut - .7) / .8, 1);
+    ctx.strokeStyle = "#581c87"; ctx.lineCap = "round";
+    for (let i = 0; i < 4; i++) {
+      const side = i < 2 ? -1 : 1, spread = (i % 2 ? 1.6 : 1);
+      const len = 70 * g * spread;
+      const sway = Math.sin(t * 5 + i) * 15;
+      ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(x + side * w * .5, base - h * .6);
+      ctx.quadraticCurveTo(x + side * (w + len * .4), base - h - len * .5 + sway,
+                           x + side * (w + len * .7) + sway, base - h - len);
+      ctx.stroke();
+    }
+    // the big smashing tentacle
+    if (cut > 1.5) {
+      const startX = x, startY = base - h + 6;
+      let tipX, tipY;
+      if (cut < 2.0) {   // rising up and over the player
+        const r = (cut - 1.5) / .5;
+        tipX = startX + (p.x - startX) * r; tipY = base - h - 60 - 180 * r;
+      } else {           // SLAM
+        const r = Math.min((cut - 2.0) / .15, 1);
+        tipX = p.x; tipY = (base - h - 240) + (240 + h - 6) * r;
+      }
+      ctx.lineWidth = 22; ctx.strokeStyle = "#3b0764";
+      ctx.beginPath(); ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo((startX + tipX) / 2, Math.min(startY, tipY) - 120, tipX, tipY); ctx.stroke();
+      ctx.lineWidth = 14; ctx.strokeStyle = "#7e22ce"; ctx.stroke();
+      ctx.fillStyle = "#3b0764"; ctx.beginPath(); ctx.arc(tipX, tipY, 16, 0, 7); ctx.fill();
+    }
+  }
+
+  // body
+  const rg = ctx.createRadialGradient(x, base - h * .6, 4, x, base - h * .5, w + 10);
+  rg.addColorStop(0, "#a855f7"); rg.addColorStop(1, "#4c1d95");
+  ctx.fillStyle = rg; ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - w, base);
+  ctx.bezierCurveTo(x - w, base - h * 1.2, x + w, base - h * 1.2, x + w, base);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // eyes look at the player
+  const look = Math.max(-1, Math.min(1, (p.x - x) / 120)) * 4;
+  const angry = state === "cutscene";
+  for (const ex of [-12, 12]) {
+    ctx.fillStyle = angry ? "#fca5a5" : "#fff";
+    ctx.beginPath(); ctx.arc(x + ex * swell, base - h * .6, 7 * swell, 0, 7); ctx.fill();
+    ctx.fillStyle = "#1a0b2e";
+    ctx.beginPath(); ctx.arc(x + ex * swell + look, base - h * .6, 3.2 * swell, 0, 7); ctx.fill();
+  }
+  if (angry) {   // angry eyebrows
+    ctx.strokeStyle = "#1a0b2e"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - 20 * swell, base - h * .8); ctx.lineTo(x - 5 * swell, base - h * .7);
+    ctx.moveTo(x + 20 * swell, base - h * .8); ctx.lineTo(x + 5 * swell, base - h * .7);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// sparkle particles
+let sparks = [];
+function burst(x, y, rgb = "250,204,21") {
+  for (let i = 0; i < 24; i++) {
+    const a = Math.random() * Math.PI * 2, s = 120 + Math.random() * 200;
+    sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .7, rgb });
+  }
+}
+
+// ============ DRAW ============
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", resize);
+
+function draw(dt) {
+  // the deeper you fall into the void, the darker it gets
+  const dark = inVoid ? Math.max(0, Math.min(1, (cam.cy - 500) / 1300)) : (king ? king.dark : 0);
+  curDark = dark;
+  const deeper = inVoid ? Math.max(0, Math.min(1, (cam.cy - 2400) / 900)) : 0;
+  const g = ctx.createLinearGradient(0, 0, 0, innerHeight);
+  g.addColorStop(0, mix("#bfdbfe", "#05020c", dark)); g.addColorStop(1, mix("#eef4fb", "#1a0b2e", dark));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, innerWidth, innerHeight);
+  if (dark > 0) {   // drifting void specks
+    for (let i = 0; i < 60; i++) {
+      const sx = (i * 137.5 + t * 6 * (i % 3 + 1)) % innerWidth;
+      const sy = (i * 89.3 - t * 14 * (i % 4 + 1) % innerHeight + innerHeight * 4) % innerHeight;
+      ctx.fillStyle = `rgba(192,132,252,${dark * (.25 + (i % 5) * .1)})`;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+  }
+
+  const scale = Math.min(innerWidth / cam.vw, innerHeight / (cam.vw * 0.75));
+  ctx.save();
+  ctx.translate(innerWidth / 2, innerHeight / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-cam.cx + (Math.random() - .5) * 24 * shake, -cam.cy + (Math.random() - .5) * 24 * shake);
+
+  // how far zoomed out we are (0 = normal, 1 = fully zoomed): secret stuff fades in
+  const reveal = Math.max(0, Math.min(1, (cam.vw - NORMAL_CAM.vw) / (WIDE_CAM.vw - NORMAL_CAM.vw)));
+
+  ctx.fillStyle = `rgba(255,255,255,${.8 * (1 - dark)})`;
+  cloud(120 + Math.sin(t * .1) * 20, 90); cloud(560 + Math.sin(t * .08 + 2) * 25, 140); cloud(380, 60);
+  cloud(-300 + Math.sin(t * .09 + 1) * 20, 120);
+
+  // void wall + void trophy
+  if (inVoid && !blob.dead) {
+    ctx.fillStyle = "#1e1033"; ctx.fillRect(VOID_WALL_X - 40, 1700, 40, 740);
+    ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 3; ctx.strokeRect(VOID_WALL_X - 40, 1700, 40, 740);
+    for (let y = 1740; y < 2400; y += 50) { ctx.beginPath(); ctx.moveTo(VOID_WALL_X - 40, y); ctx.lineTo(VOID_WALL_X, y); ctx.stroke(); }
+  }
+  if (inVoid) {
+    drawVoidTrophy(VOID_TROPHY_X, 2400);
+    drawBlob();
+    if (blob.dead) drawNote(NOTE_X, 2400);
+  }
+
+  if (king && king.bg) drawKing(true);
+  for (const pl of platforms) if (pl.pole) {   // pillar columns (drawn first, faint, behind everything)
+    const cw = Math.min(pl.w - 24, 22);
+    ctx.fillStyle = "rgba(74,61,102,.55)"; ctx.fillRect(pl.x + pl.w / 2 - cw / 2, pl.y + 10, cw, 900);
+  }
+  for (const pl of platforms) if (pl.pole) {   // bright pole tops on top of every column, easy to see
+    ctx.fillStyle = "rgba(196,181,253,.25)"; roundRect(pl.x - 4, pl.y - 4, pl.w + 8, 22, 6); ctx.fill();
+    ctx.fillStyle = "#c4b5fd"; ctx.strokeStyle = "#f5f3ff"; ctx.lineWidth = 2;
+    roundRect(pl.x, pl.y, pl.w, 14, 4); ctx.fill(); ctx.stroke();
+  }
+  for (const pl of platforms) {
+    if (pl.pole) continue;
+    if (pl.void) {
+      ctx.fillStyle = "#2e1a47"; roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill();
+      ctx.fillStyle = "#a855f7"; ctx.fillRect(pl.x, pl.y, pl.w, 3);
+      continue;
+    }
+    ctx.globalAlpha = pl.hidden ? Math.max(reveal, blob.dead ? 1 : 0) : 1;
+    ctx.fillStyle = pl.color;
+    roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(pl.x + 4, pl.y + pl.h - 6, pl.w - 8, 4);
+    if (pl.trophy && !silly) drawTrophy(pl.x + pl.w / 2 + 25, pl.y);
+  }
+  ctx.globalAlpha = reveal;
+  if (!coin.taken) drawCoin(coin.x, coin.y);
+  ctx.globalAlpha = 1;
+
+  // sparks
+  sparks = sparks.filter(s => (s.life -= dt) > 0);
+  for (const s of sparks) {
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    ctx.fillStyle = `rgba(${s.rgb},${s.life / .7})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, 7); ctx.fill();
+  }
+
+  if (blob.dead) drawLadder();
+  if (declined && !king) drawNote(NOTE2_X, platforms[0].y);
+  if (silly && runner) drawRunner();
+  drawBunker();
+  drawBrokenCage();
+  drawKing();
+  drawFriend();
+  if (!p.gone) drawStickman();
+  drawFinalFx();
+  drawCage();
+
+  // floating text
+  popups = popups.filter(q => (q.life -= dt) > 0);
+  for (const q of popups) {
+    q.y -= 30 * dt;
+    ctx.fillStyle = `rgba(233,213,255,${Math.min(1, q.life)})`; ctx.font = "bold 24px Fredoka"; ctx.textAlign = "center";
+    ctx.fillText(q.text, q.x, q.y);
+  }
+  ctx.restore();
+  drawFade();
+  if (deeper > 0) { ctx.fillStyle = `rgba(0,0,0,${deeper * .85})`; ctx.fillRect(0, 0, innerWidth, innerHeight); }
+}
+
+function cloud(x, y) {
+  ctx.beginPath();
+  ctx.arc(x, y, 22, 0, 7); ctx.arc(x + 25, y - 10, 26, 0, 7); ctx.arc(x + 52, y, 20, 0, 7);
+  ctx.fill();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function mix(a, b, f) {
+  const pa = [1, 3, 5].map(i => parseInt(a.substr(i, 2), 16));
+  const pb = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16));
+  return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * f)).join(",")})`;
+}
+
+function drawVoidTrophy(x, y) {
+  const bob = Math.sin(t * 2) * 4;
+  ctx.save(); ctx.translate(x, y - 10 + bob);
+  const rg = ctx.createRadialGradient(0, -30, 4, 0, -30, 60);
+  rg.addColorStop(0, "rgba(168,85,247,.6)"); rg.addColorStop(1, "rgba(168,85,247,0)");
+  ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, -30, 60, 0, 7); ctx.fill();
+  ctx.scale(1.4, 1.4);
+  ctx.fillStyle = "#14051f"; ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 2;
+  ctx.fillRect(-10, -4, 20, 4); ctx.strokeRect(-10, -4, 20, 4);
+  ctx.fillRect(-3, -14, 6, 10);
+  ctx.beginPath(); ctx.moveTo(-12, -34); ctx.lineTo(12, -34); ctx.lineTo(8, -16); ctx.lineTo(-8, -16); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-12, -28, 5, Math.PI * .5, Math.PI * 1.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(12, -28, 5, -Math.PI * .5, Math.PI * .5); ctx.stroke();
+  ctx.fillStyle = "#e9d5ff"; ctx.beginPath(); ctx.arc(0, -26, 2.5, 0, 7); ctx.fill();   // void eye
+  ctx.restore();
+}
+
+function drawNote(x, y) {
+  ctx.save();
+  ctx.fillStyle = "#4c1d95"; ctx.fillRect(x - 2, y - 40, 4, 40);                    // little post
+  ctx.translate(x, y - 52); ctx.rotate(-.08 + Math.sin(t * 2) * .03);
+  ctx.fillStyle = "#fdf6e3"; ctx.strokeStyle = "#3f2d16"; ctx.lineWidth = 2;
+  ctx.fillRect(-16, -20, 32, 36); ctx.strokeRect(-16, -20, 32, 36);
+  ctx.strokeStyle = "#a8a29e"; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-10, -12 + i * 7); ctx.lineTo(10, -12 + i * 7); ctx.stroke(); }
+  ctx.restore();
+  if (Math.abs(p.x - x) > 40) {
+    ctx.fillStyle = `rgba(233,213,255,${.5 + Math.sin(t * 4) * .3})`; ctx.font = "bold 16px Fredoka"; ctx.textAlign = "center";
+    ctx.fillText("read me", x, y - 85);
+  }
+}
+
+function drawLadder() {
+  ctx.save();
+  ctx.strokeStyle = "#7c5c3b"; ctx.lineWidth = 5;
+  const l = LADDER_X - 16, r = LADDER_X + 16;
+  ctx.beginPath(); ctx.moveTo(l, LADDER_TOP); ctx.lineTo(l, 2400); ctx.moveTo(r, LADDER_TOP); ctx.lineTo(r, 2400); ctx.stroke();
+  ctx.lineWidth = 4;
+  for (let y = LADDER_TOP + 20; y < 2400; y += 28) { ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawCoin(x, y) {
+  const bob = Math.sin(t * 3) * 3;
+  const spin = Math.abs(Math.cos(t * 3));
+  ctx.save(); ctx.translate(x, y + bob);
+  ctx.fillStyle = "rgba(250,204,21,.3)"; ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.fill();
+  ctx.scale(Math.max(spin, .15), 1);
+  ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#a16207"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#a16207"; ctx.font = "bold 16px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("★", 0, 1);
+  ctx.restore();
+}
+
+function drawTrophy(x, y) {
+  const bob = Math.sin(t * 3) * 2;
+  ctx.save(); ctx.translate(x, y + bob);
+  ctx.fillStyle = "rgba(250,204,21,.25)"; ctx.beginPath(); ctx.arc(0, -22, 22, 0, 7); ctx.fill();
+  ctx.fillStyle = "#eab308"; ctx.strokeStyle = "#a16207"; ctx.lineWidth = 2;
+  ctx.fillRect(-10, -4, 20, 4);
+  ctx.fillRect(-3, -14, 6, 10);
+  ctx.beginPath(); ctx.moveTo(-12, -34); ctx.lineTo(12, -34); ctx.lineTo(8, -16); ctx.lineTo(-8, -16); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-12, -28, 5, Math.PI * .5, Math.PI * 1.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(12, -28, 5, -Math.PI * .5, Math.PI * .5); ctx.stroke();
+  ctx.restore();
+}
+
+function drawStickman() {
+  const x = p.x, y = p.y;
+  if (p.squashed) {   // flattened by a tentacle
+    ctx.save(); ctx.translate(x, y); ctx.scale(1.8, .18); ctx.translate(-x, -y);
+    ctx.strokeStyle = "#e9d5ff"; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(x, y - 40); ctx.lineTo(x, y);
+    ctx.moveTo(x - 10, y); ctx.lineTo(x + 10, y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y - 50, 10, 0, 7); ctx.stroke();
+    ctx.restore(); return;
+  }
+  const hipY = y - 20, neckY = y - 40, headY = y - 50;
+
+  if (p.glow) {
+    const pulse = 1 + Math.sin(t * 6) * .12;
+    const rg = ctx.createRadialGradient(x, y - 28, 4, x, y - 28, 48 * pulse);
+    rg.addColorStop(0, "rgba(253,224,71,.7)"); rg.addColorStop(1, "rgba(253,224,71,0)");
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y - 28, 48 * pulse, 0, 7); ctx.fill();
+    ctx.shadowColor = "#facc15"; ctx.shadowBlur = 18;
+  }
+
+  ctx.strokeStyle = p.glow ? "#92400e" : (curDark > .3 ? "#e9d5ff" : "#1f2937");
+  ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const s = Math.sin(p.walk);
+  let legA, legB, armA, armB;
+  if (!p.onGround) {
+    legA = [x - 8, y - 4]; legB = [x + 8, y - 6];
+    armA = [x - 14, neckY - 8]; armB = [x + 14, neckY - 8];
+  } else {
+    legA = [x + s * 10, y]; legB = [x - s * 10, y];
+    armA = [x - s * 10, hipY + 2]; armB = [x + s * 10, hipY + 2];
+  }
+  ctx.beginPath();
+  ctx.moveTo(x, neckY); ctx.lineTo(x, hipY);
+  ctx.moveTo(x, hipY); ctx.lineTo(...legA);
+  ctx.moveTo(x, hipY); ctx.lineTo(...legB);
+  ctx.moveTo(x, neckY + 4); ctx.lineTo(...armA);
+  ctx.moveTo(x, neckY + 4); ctx.lineTo(...armB);
+  ctx.stroke();
+  ctx.fillStyle = p.glow ? "#fef9c3" : (curDark > .3 ? "#2e1065" : "#fff");
+  ctx.beginPath(); ctx.arc(x, headY, 10, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(x + p.face * 4, headY - 1, 1.8, 0, 7); ctx.fill();
+}
+
+// ============ ENDINGS / MENUS ============
+const $ = id => document.getElementById(id);
+const diffColor = d => DIFFICULTY_COLORS[d] || "#6b7280";
+
+function triggerEnding(id) {
+  if (state !== "play") return;
+  state = "ended";
+  const e = ENDINGS.find(x => x.id === id);
+  const isNew = !found.has(id);
+  found.add(id); save(); updateCount();
+  // secret combo tracking
+  if ((id === "trophy" || id === "superwin") && p.hops === 3) combo = 1;
+  else if (id === "fell" && p.hops === 3 && combo === 1) combo = 2;
+  else combo = 0;
+  if (id === "good") {          // the true ending: whole story unlocked, the note goes away
+    STORY.forEach(st => unlockStory(st.id, true));
+    toast("📖 You unlocked the WHOLE story!");
+    declined = false; saveDeclined();
+  } else (ENDING_STORY[id] || []).forEach(x => unlockStory(x));
+  $("endIcon").innerHTML = trophySVG(e.trophy || e.difficulty, 96);
+  $("endName").textContent = e.name;
+  $("endNew").innerHTML = isNew ? '<span class="new-tag">NEW ENDING!</span>' : "";
+  $("endDiff").textContent = e.difficulty;
+  $("endDiff").style.background = diffColor(e.difficulty);
+  $("endText").textContent = e.text;
+  if (id === "good") $("endText").innerHTML += `<div style="margin-top:12px;padding:10px;border-radius:12px;background:#ecfdf5;color:#065f46;font-weight:600">
+    📖 You unlocked the whole story! Check the Story tab in 🏠 Home.<br>🎉 Now go back and find all the fun endings!</div>`;
+  setTimeout(() => { if (state === "ended") $("endOverlay").classList.add("show"); }, id === "fell" ? 0 : 400);
+}
+
+function updateCount() { $("count").textContent = `Endings: ${found.size} / ${ENDINGS.length}`; }
+
+let stateBeforeHome = "play";
+function openHome() {
+  if (state !== "home") stateBeforeHome = state;
+  state = "home";
+  $("endOverlay").classList.remove("show");
+  $("homeSub").textContent = `You've found ${found.size} of ${ENDINGS.length} endings.`;
+  $("legend").innerHTML = Object.keys(DIFFICULTY_COLORS).map(d =>
+    `<div>${trophySVG(d, 36)}<span>${d}</span></div>`).join("");
+  $("endingList").innerHTML = ENDINGS.map(e => {
+    const got = found.has(e.id);
+    return `<div class="ending-row ${got ? "got" : ""}">
+      <div class="row-top">
+        <span class="row-icon">${trophySVG(e.trophy || e.difficulty, 40, !got)}</span>
+        <span class="row-name">${got ? e.name : "???"}</span>
+        <span class="diff" style="background:${diffColor(e.difficulty)}">${e.difficulty}</span>
+      </div>
+      <button class="hint-btn" data-hint="${e.id}">💡 Hint</button>
+      <div class="hint" id="hint-${e.id}">${e.hint}</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".hint-btn").forEach(b =>
+    b.onclick = () => $("hint-" + b.dataset.hint).classList.toggle("show"));
+  $("storyTab").innerHTML = STORY.map(st => lore.has(st.id)
+    ? `<div class="story-entry"><div class="story-title">${st.title}</div><div class="story-from">${st.from}</div><div class="story-text">${st.text}</div></div>`
+    : `<div class="story-entry locked"><div class="story-title">🔒 ???</div><div class="story-from">${st.from}</div><div class="story-text">Keep exploring to unlock this part of the story.</div></div>`
+  ).join("");
+  $("tabStory").textContent = `📖 Story ${lore.size}/${STORY.length}`;
+  $("homeOverlay").classList.add("show");
+}
+function showTab(which) {
+  $("tabEndings").classList.toggle("active", which === "endings");
+  $("tabStory").classList.toggle("active", which === "story");
+  $("endingsTab").style.display = which === "endings" ? "" : "none";
+  $("storyTab").style.display = which === "story" ? "" : "none";
+}
+$("tabEndings").onclick = () => showTab("endings");
+$("tabStory").onclick = () => showTab("story");
+
+function closeAll() { $("homeOverlay").classList.remove("show"); $("endOverlay").classList.remove("show"); }
+
+$("homeBtn").onclick = openHome;
+$("endHomeBtn").onclick = openHome;
+$("resumeBtn").onclick = () => {
+  closeAll();
+  if (stateBeforeHome === "ended") reset(); else state = "play";
+};
+$("againBtn").onclick = () => { closeAll(); reset(); };
+$("resetBtn").onclick = () => { found.clear(); lore.clear(); combo = 0; declined = false; saveDeclined(); save(); updateCount(); openHome(); };
+
+// ============ LOOP ============
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 1 / 30);
+  last = now; t += dt;
+  update(dt); draw(dt);
+  const readingNote = inVoid && blob.dead && state === "play" && Math.abs(p.x - NOTE_X) < 40 && p.y > 2300;
+  const readingNote2 = declined && !king && state === "play" && !inVoid && Math.abs(p.x - NOTE2_X) < 40 && Math.abs(p.y - platforms[0].y) < 4;
+  const which = readingNote ? "friend" : readingNote2 ? "realnote" : "";
+  if (which !== shownNote) { $("note").innerHTML = which ? NOTE_TEXT[which] : ""; shownNote = which; }
+  $("note").classList.toggle("show", !!which);
+  if (which) unlockStory(which);
+  requestAnimationFrame(loop);
+}
+
+resize(); reset(); updateCount();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
