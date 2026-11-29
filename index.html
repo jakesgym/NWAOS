@@ -624,6 +624,11 @@ body.ttt-full{overflow:hidden}
 .lava-stats .note{grid-column:1/-1;font-family:var(--font-body);font-weight:400;font-size:.8rem;color:var(--muted);max-width:330px}
 .lava-popmode{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 236px);z-index:3}
 .lava-popmode.on{background:var(--yellow)}
+.lava-field{top:calc(env(safe-area-inset-top) + 280px)}
+.lava-mode{display:flex;justify-content:center;gap:8px;margin:0 0 14px}
+.lava-mode button{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:8px 16px;font-family:var(--font-title);font-weight:900;cursor:pointer}
+.lava-mode button[aria-pressed="true"]{background:var(--yellow)}
+.lava-mode-note{margin:-6px 0 12px}
 .lava-vote{margin-top:8px}
 .lava-test-tag{display:inline-block;background:var(--red);color:#fff;font-family:var(--font-title);font-weight:900;font-size:.7rem;padding:3px 10px;border:2px solid var(--ink);border-radius:6px;transform:rotate(-3deg)}
 .lava-bots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 18px}
@@ -978,6 +983,8 @@ body.ttt-full{overflow:hidden}
     <!-- Don't Touch the Lava Ball -->
     <div id="lava" hidden>
       <div class="box lava-setup" id="lavaSetup">
+        <div class="lava-mode" id="lavaMode"><button type="button" data-lava-mode="unbalanced">🌋 UNBALANCED</button><button type="button" data-lava-mode="balanced">⚖️ BALANCED</button></div>
+        <p class="form-note lava-mode-note" id="lavaModeNote"></p>
         <h3>DON'T TOUCH THE LAVA BALL: PICK YOUR CHARACTER</h3>
         <p class="ttt-wallet"><img class="coin-ico" src="images/ttt/coin.png" alt=""> <strong id="lavaCoins">0</strong> coins <span class="form-note">· 5 for winning, 2 for each player you push into the lava, and grab the coins on the floor</span></p>
         <div class="lava-stats" id="lavaStats"></div>
@@ -1003,6 +1010,7 @@ body.ttt-full{overflow:hidden}
         <div class="lava-pad" id="lavaPad"><div class="lava-knob" id="lavaKnob"></div></div>
         <div class="lava-btns" id="lavaBtns"><button type="button" id="lavaSprint">SPRINT</button><button type="button" id="lavaPush">PUSH</button></div>
         <button type="button" class="btn small white lava-popmode" id="lavaPopMode" hidden>👆 TAP TO POP: OFF</button>
+        <button type="button" class="btn small white lava-popmode lava-field" id="lavaField" hidden>🛡️ FORCE FIELD: OFF</button>
         <label class="ttt-speed" id="lavaSpeedWrap" hidden><span>SPEED</span> <input type="range" id="lavaSpeed" min="0.5" max="4" step="0.25" value="1" aria-label="Speed"> <span id="lavaSpeedVal">1x</span></label>
         <div class="lava-end box" id="lavaEnd" hidden>
           <h3 id="lavaEndTitle"></h3>
@@ -3040,7 +3048,7 @@ const LAVA = {
     dash: 'PUSH dashes forward and knocks over whoever it runs into.',
     laser: 'PUSH fires a laser: whoever it hits turns to stone for a moment, then flies back.',
     mini: 'PUSH spits out a bouncy mini Mr. Face Man that knocks people away.',
-    field: 'Force field: the lava can\'t pop it, but it can\'t push. Tap to pop anyone and pick its speed.',
+    field: 'It can\'t push. Turn on its force field so the lava can\'t pop it, tap to pop anyone, and pick its speed.',
     team: 'Online only. Two friends both pick it: the first one walks (Piece 1), the second one pushes (Piece 2).',
   },
   // how big each one LOOKS (LAVA.size is the hitbox)
@@ -3055,10 +3063,23 @@ const LAVA = {
   bots: ['piece1', 'piece2', 'sweater', 'spikester', 'bba', 'giant-snail', 'heart-balloon', 'gd', 'skibidi', 'ball', 'cyfatg-paper'],
   creators: ['Jw7LQITCaMPQCW2rwoRUi4iMFwK2', 'qY1bVsqeojcTIiYU2L3DdiNX1U62'],   // NWAOSmaker372, DefinitelyNotAdmin273 (for Mr. Face Man)
 };
+// BALANCED mode: everyone's numbers squished close to 5, about the same size, and the special pushes toned down
+LAVA.balanced = { squish: 0.25, speedSquish: 0, sizeSquish: 0.2,
+  tune: { laserRange: 2.6, laserCd: 2.8, stone: 0.35, laserKick: 0.7, miniCd: 2.6, miniPush: 0.45, windReach: 1.6, headReach: 1.55, dashSpeed: 8, dashCd: 1.2, balloonStun: 0.5 } };
+LAVA.pick.mode = (() => { try { return localStorage.getItem('nwaos_lavaMode') === 'balanced' ? 'balanced' : 'unbalanced'; } catch { return 'unbalanced'; } })();
+const lavaMode = () => (lava && lava.mode) || LAVA.pick.mode;
+const lavaTune = () => lavaMode() === 'balanced' ? { ...LAVA.tune, ...LAVA.balanced.tune } : LAVA.tune;
+// the 1-10 numbers for a character in a mode
+function lavaNums(id, mode = lavaMode()) {
+  const n = LAVA.stats[id] || [5, 5, 5], size = LAVA.size[id] || LAVA.bodyR;
+  if (mode !== 'balanced') return { s: n[0], p: n[1], r: n[2], size };
+  const q = v => Math.round((5 + (v - 5) * LAVA.balanced.squish) * 10) / 10;
+  return { s: Math.round((5 + (n[0] - 5) * LAVA.balanced.speedSquish) * 10) / 10, p: id === 'floating-text' ? 0 : q(n[1]), r: q(n[2]), size: LAVA.bodyR + (size - LAVA.bodyR) * LAVA.balanced.sizeSquish };
+}
 // turn the 1-10 numbers into game numbers
-function lavaStats(id) {
-  const [s, p, r] = LAVA.stats[id] || [5, 5, 5];
-  return { r: LAVA.size[id] || LAVA.bodyR, walk: LAVA.tune.walk0 + s * LAVA.tune.walkK, push: LAVA.tune.push0 + p * LAVA.tune.pushK, take: Math.max(0.45, LAVA.tune.take0 - r * LAVA.tune.takeK), power: LAVA.power[id] || null };
+function lavaStats(id, mode = lavaMode()) {
+  const { s, p, r, size } = lavaNums(id, mode), T = LAVA.tune;
+  return { r: size, walk: T.walk0 + s * T.walkK, push: T.push0 + p * T.pushK, take: Math.max(0.45, T.take0 - r * T.takeK), power: LAVA.power[id] || null };
 }
 const lavaChar = id => TTT.climbers.find(c => c.id === id) || { id, name: id };
 // everyone you could play as (or play against)
@@ -3073,9 +3094,13 @@ function lavaRenderSetup() {
   $('#lavaCoins').textContent = (P.coins || 0).toLocaleString();
   $('#lavaChars').innerHTML = list.map(c => charButton(c, P, 'lava-who', LAVA.pick.who)).join('');
   // the picked character's numbers
-  const id = LAVA.pick.who, [sp, pu, re] = LAVA.stats[id] || [5, 5, 5], pw = id === 'team' ? 'team' : LAVA.power[id];
+  const mode = inRoom ? ((lavaNet.meta || {}).mode || 'unbalanced') : LAVA.pick.mode;
+  $$('#lavaMode [data-lava-mode]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.lavaMode === mode); b.disabled = inRoom; });
+  $('#lavaModeNote').textContent = (mode === 'balanced' ? 'BALANCED: everyone is about the same speed, strength and size, and special pushes are toned down.' : 'UNBALANCED: everyone has their real stats and full-power special pushes.')
+    + (inRoom ? ' (This game is ' + mode.toUpperCase() + '.)' : ' Online, you only see games in this mode.');
+  const id = LAVA.pick.who, N = lavaNums(id, mode), sp = N.s, pu = N.p, re = N.r, pw = id === 'team' ? 'team' : LAVA.power[id];
   const bar = (n, label) => `<span>${label}</span><span class="bar" title="${n} / 10"><i style="width:${Math.min(100, n * 10)}%"></i></span>`;
-  $('#lavaStats').innerHTML = `${bar(sp, 'SPEED')}${bar(pu, 'PUSH')}${bar(re, 'RESILIENCE')}${bar(Math.round((LAVA.size[id] || LAVA.bodyR) / 0.058), 'SIZE')}${pw ? `<span class="note">${esc(LAVA.powerNote[pw])}</span>` : ''}`;
+  $('#lavaStats').innerHTML = `${bar(sp, 'SPEED')}${bar(pu, 'PUSH')}${bar(re, 'RESILIENCE')}${bar(Math.round(N.size / 0.058 * 10) / 10, 'SIZE')}${pw ? `<span class="note">${esc(LAVA.powerNote[pw])}</span>` : ''}`;
   const host = inRoom && lavaNet.host && !lavaNet.quick;
   $('#lavaOffline').hidden = inRoom && !host;
   $('#lavaOffline h3').textContent = inRoom ? 'COMPUTER PLAYERS IN YOUR GAME' : 'OR PLAY AGAINST COMPUTER PLAYERS';
@@ -3090,6 +3115,11 @@ $('#lavaChars').addEventListener('click', async e => {
   const c = lavaChar(b.dataset.lavaWho);
   if (lavaNet.room && !lavaOnlineOk(c.id)) return toast('Floating Text is just for playing against computer players.');
   if (await charPick(c)) { LAVA.pick.who = c.id; lavaRenderSetup(); lavaNetPick(); }
+});
+$('#lavaMode').addEventListener('click', e => {
+  const b = e.target.closest('[data-lava-mode]'); if (!b || lavaNet.room) return;
+  LAVA.pick.mode = b.dataset.lavaMode; try { localStorage.setItem('nwaos_lavaMode', LAVA.pick.mode); } catch {}
+  lavaRenderSetup(); renderLavaLobby();
 });
 $('#lavaBots').addEventListener('click', e => { const b = e.target.closest('[data-lava-bots]'); if (b) { LAVA.pick.bots = +b.dataset.lavaBots; lavaRenderSetup(); } });
 
@@ -3107,11 +3137,11 @@ function lavaLoadChar(id) {
 }
 
 // make a player
-function lavaMakePlayer(c, i, n, R, turn) {
+function lavaMakePlayer(c, i, n, R, turn, mode) {
   const a = turn + i / n * Math.PI * 2, x = Math.cos(a) * R, y = Math.sin(a) * R, ch = c.who || c.id;
   lavaLoadChar(ch);
-  return { ...c, ch, st: lavaStats(ch), x, y, vx: 0, vy: 0, kx: 0, ky: 0, fx: -Math.cos(a), fy: -Math.sin(a), face: Math.cos(a) > 0 ? -1 : 1,
-    alive: true, cd: 0, swing: 0, pushT: 9, walkT: 0, stun: 0, stone: 0, stoneKick: null, dash: 0, dashHit: null,
+  return { ...c, ch, st: lavaStats(ch, mode || LAVA.pick.mode), x, y, vx: 0, vy: 0, kx: 0, ky: 0, fx: -Math.cos(a), fy: -Math.sin(a), face: Math.cos(a) > 0 ? -1 : 1,
+    alive: true, cd: 0, swing: 0, pushT: 9, seed: Math.random() * 6, field: false, walkT: 0, stun: 0, stone: 0, stoneKick: null, dash: 0, dashHit: null,
     hitBy: null, hitAt: -9, kills: 0, coins: 0, think: 0, goal: null, sprinting: false, skill: 0.6 + Math.random() * 0.4, wallT: -9, speedMul: 1 };
 }
 function lavaStart(list) {
@@ -3122,10 +3152,11 @@ function lavaStart(list) {
   const all = Array.isArray(list) ? list : [{ ...me, bot: false, moveBy: 'local', pushBy: 'local', uid: ME ? ME.uid : 'me', label: ME ? ME.username : 'YOU' },
     ...others.map(c => ({ ...c, bot: true, moveBy: 'bot', pushBy: 'bot', label: c.name }))];
   const n = all.length, R = LAVA.wallStart - 1.6, turn = Math.random() * 6.28;
-  const players = all.map((c, i) => lavaMakePlayer(c, i, n, R, turn));
+  const mode = lavaNet.room ? ((lavaNet.meta || {}).mode || 'unbalanced') : LAVA.pick.mode;
+  const players = all.map((c, i) => lavaMakePlayer(c, i, n, R, turn, mode));
   lavaImg('images/ttt/coin.png'); lavaImg('images/games/lava-paper.jpg'); lavaImg('images/games/lava-ball-ball.png'); lavaImg('images/lava/pop-lines.png');
   const mine = players.find(p => p.moveBy === 'local' || p.pushBy === 'local') || players[0];
-  lava = { players, me: mine, wall: LAVA.wallStart, wallTo: LAVA.wallStart, t: 0, nextShrink: LAVA.shrinkEvery, coins: [], coinT: 4,
+  lava = { mode, players, me: mine, wall: LAVA.wallStart, wallTo: LAVA.wallStart, t: 0, nextShrink: LAVA.shrinkEvery, coins: [], coinT: 4,
     pops: [], minis: [], beams: [], state: 'play', watch: mine, last: performance.now(), msg: 'GO!', msgT: 1.5, msgId: 1, flash: 0,
     humans: all.filter(c => !c.bot).length, size: n, banked: { coins: 0, kills: 0, done: false }, popMode: false,
     unlockedBefore: TTT.climbers.filter(c => tttUnlocked(c)).map(c => c.id) };
@@ -3138,10 +3169,12 @@ function lavaStart(list) {
 // Floating Text gets a speed slider and tap-to-pop
 function lavaFtControls() {
   const ft = !!(lava && lava.me && lava.me.ch === 'floating-text');
-  $('#lavaPopMode').hidden = !ft; $('#lavaSpeedWrap').hidden = !ft;
-  if (ft) { lava.popMode = false; lavaPopModeLabel(); $('#lavaSpeed').value = 1; $('#lavaSpeedVal').textContent = '1x'; }
+  $('#lavaPopMode').hidden = !ft; $('#lavaSpeedWrap').hidden = !ft; $('#lavaField').hidden = !ft;
+  if (ft) { lava.popMode = false; lavaPopModeLabel(); lavaFieldLabel(); $('#lavaSpeed').value = 1; $('#lavaSpeedVal').textContent = '1x'; }
   $('#lavaPush').hidden = ft;
 }
+function lavaFieldLabel() { const on = !!(lava && lava.me && lava.me.field); $('#lavaField').textContent = `🛡️ FORCE FIELD: ${on ? 'ON' : 'OFF'}`; $('#lavaField').classList.toggle('on', on); }
+$('#lavaField').addEventListener('click', e => { e.stopPropagation(); if (!lava || !lava.me) return; lava.me.field = !lava.me.field; lavaFieldLabel(); if (lava.client) lavaSendInput(true); });
 function lavaPopModeLabel() { const on = !!(lava && lava.popMode); $('#lavaPopMode').textContent = `👆 TAP TO POP: ${on ? 'ON' : 'OFF'}`; $('#lavaPopMode').classList.toggle('on', on); }
 $('#lavaPopMode').addEventListener('click', e => { e.stopPropagation(); if (lava) { lava.popMode = !lava.popMode; lavaPopModeLabel(); } });
 $('#lavaSpeed').addEventListener('input', () => { const v = +$('#lavaSpeed').value; $('#lavaSpeedVal').textContent = v + 'x'; if (lava && lava.me) { lava.me.speedMul = v; if (lava.client) lavaSendInput(true); } });
@@ -3215,18 +3248,18 @@ function lavaKnock(o, p, dx, dy, power) {
   if (!o.alive || o === p) return;
   const k = power * o.st.take;
   o.kx += dx * k; o.ky += dy * k; o.hitBy = p; o.hitAt = lava.t;
-  if (o.st.power === 'balloon') o.stun = LAVA.tune.balloonStun;      // Heart Balloon can barely steer after a push
+  if (o.st.power === 'balloon') o.stun = lavaTune().balloonStun;      // Heart Balloon can barely steer after a push
 }
 function lavaPush(p) {
   if (p.cd > 0 || p.stone > 0 || !p.alive) return;
   const pw = p.st.power;
   if (pw === 'field') return;                     // Floating Text can't push
   p.cd = LAVA.pushCd; p.swing = 0.18; p.pushT = 0;
-  if (p.sprinting) p.tired = LAVA.tune.pushTired;   // sprint or push: pushing while sprinting slows you down for a moment
-  if (pw === 'dash') { p.cd = LAVA.tune.dashCd; p.dash = LAVA.tune.dashTime; p.dashHit = new Set(); return; }
-  if (pw === 'mini') { const T = LAVA.tune; p.cd = T.miniCd; lava.minis.push({ x: p.x + p.fx * 0.6, y: p.y + p.fy * 0.6, vx: p.fx * T.miniSpeed, vy: p.fy * T.miniSpeed, life: T.miniLife, by: p, t: 0, hit: new Set() }); return; }
+  if (p.sprinting) p.tired = lavaTune().pushTired;   // sprint or push: pushing while sprinting slows you down for a moment
+  if (pw === 'dash') { p.cd = lavaTune().dashCd; p.dash = lavaTune().dashTime; p.dashHit = new Set(); return; }
+  if (pw === 'mini') { const T = lavaTune(); p.cd = T.miniCd; lava.minis.push({ x: p.x + p.fx * 0.6, y: p.y + p.fy * 0.6, vx: p.fx * T.miniSpeed, vy: p.fy * T.miniSpeed, life: T.miniLife, by: p, t: 0, hit: new Set() }); return; }
   if (pw === 'laser') {
-    const T = LAVA.tune; p.cd = T.laserCd;
+    const T = lavaTune(); p.cd = T.laserCd;
     let best = null, bt = T.laserRange;
     for (const o of lava.players) {
       if (o === p || !o.alive) continue;
@@ -3234,10 +3267,10 @@ function lavaPush(p) {
       if (along > 0 && along < bt && side < o.st.r + 0.25) { bt = along; best = o; }
     }
     lava.beams.push({ x: p.x + p.fx * 0.45, y: p.y + p.fy * 0.45, x2: p.x + p.fx * bt, y2: p.y + p.fy * bt, life: 0.25 });
-    if (best) { best.stone = LAVA.tune.stone; best.stoneKick = { x: p.fx, y: p.fy, power: p.st.push * T.laserKick, by: p }; best.vx = best.vy = 0; best.hitBy = p; best.hitAt = lava.t; }
+    if (best) { best.stone = lavaTune().stone; best.stoneKick = { x: p.fx, y: p.fy, power: p.st.push * T.laserKick, by: p }; best.vx = best.vy = 0; best.hitBy = p; best.hitAt = lava.t; }
     return;
   }
-  const reach = pw === 'wind' ? LAVA.tune.windReach : pw === 'headbutt' ? LAVA.tune.headReach : LAVA.reach, front = pw === 'wind' ? 0.45 : pw === 'headbutt' ? 0.6 : 0.25;
+  const reach = pw === 'wind' ? lavaTune().windReach : pw === 'headbutt' ? lavaTune().headReach : LAVA.reach, front = pw === 'wind' ? 0.45 : pw === 'headbutt' ? 0.6 : 0.25;
   for (const o of lava.players) {
     if (o === p || !o.alive) continue;
     const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy);
@@ -3271,12 +3304,12 @@ function lavaBot(p, dt) {
     p.think = 0.15 + Math.random() * 0.25;
     let best = null, bd = 1e9;
     // go after someone close, especially someone near the lava
-    for (const o of lava.players) if (o !== p && o.alive && o.st.power !== 'field') { const d = Math.hypot(o.x - p.x, o.y - p.y) * (0.8 + Math.random() * 0.4) + Math.hypot(o.x, o.y) * 0.35; if (d < bd) { bd = d; best = o; } }
-    p.target = best; p.sprinting = !!best && bd > 3 && Math.random() < LAVA.tune.botSprint;
+    for (const o of lava.players) if (o !== p && o.alive && !(o.st.power === 'field' && o.field)) { const d = Math.hypot(o.x - p.x, o.y - p.y) * (0.8 + Math.random() * 0.4) + Math.hypot(o.x, o.y) * 0.35; if (d < bd) { bd = d; best = o; } }
+    p.target = best; p.sprinting = !!best && bd > 3 && Math.random() < lavaTune().botSprint;
   }
   let gx = 0, gy = 0;
   const danger = LAVA.lavaR + LAVA.bodyR + 0.9;
-  const T = LAVA.tune, reach = pw === 'laser' ? T.laserRange - 0.8 : pw === 'mini' ? 2.4 : pw === 'dash' ? 2.4 : pw === 'wind' ? T.windReach : pw === 'headbutt' ? T.headReach : LAVA.reach;
+  const T = lavaTune(), reach = pw === 'laser' ? T.laserRange - 0.8 : pw === 'mini' ? 2.4 : pw === 'dash' ? 2.4 : pw === 'wind' ? T.windReach : pw === 'headbutt' ? T.headReach : LAVA.reach;
   if (dc < danger) { gx = p.x / dc; gy = p.y / dc; p.sprinting = true; }   // too close to the lava: get away
   else if (p.target) {
     const t = p.target, tc = Math.hypot(t.x, t.y) || 1;
@@ -3287,7 +3320,7 @@ function lavaBot(p, dt) {
     if (d < reach + p.target.st.r - 0.05) {
       const tx = (t.x - p.x) / d, ty = (t.y - p.y) / d;
       const inward = -(p.x * tx + p.y * ty) / dc;            // 1 = the target is between me and the lava
-      if ((inward > 0.1 || tc < dc - 0.3 || Math.random() < 0.15) && (pw !== 'dash' || dc > LAVA.lavaR + 2.6)) { p.fx = tx; p.fy = ty; if ((p.botWait || 0) <= 0 && Math.random() < p.skill * 0.3) { lavaPush(p); const w = LAVA.tune.botWait; p.botWait = w[0] + Math.random() * (w[1] - w[0]); } }
+      if ((inward > 0.1 || tc < dc - 0.3 || Math.random() < 0.15) && (pw !== 'dash' || dc > LAVA.lavaR + 2.6)) { p.fx = tx; p.fy = ty; if ((p.botWait || 0) <= 0 && Math.random() < p.skill * 0.3) { lavaPush(p); const w = lavaTune().botWait; p.botWait = w[0] + Math.random() * (w[1] - w[0]); } }
     }
   }
   // don't hide against the wall: drift back toward the middle of the ring
@@ -3302,7 +3335,7 @@ function lavaBot(p, dt) {
 const lavaIn = uid => (lavaNet.inputs || {})[uid] || {};
 function lavaStep(dt) {
   const L = lava; L.t += dt;
-  const fighters = () => L.players.filter(p => p.alive && p.st.power !== 'field');   // Floating Text doesn't count
+  const fighters = () => L.players.filter(p => p.alive);   // everyone counts, Floating Text too
   // the wall closes in
   L.nextShrink -= dt;
   const fewLeft = fighters().length <= 2;
@@ -3322,7 +3355,7 @@ function lavaStep(dt) {
     else {
       let x, y;
       if (p.moveBy === 'local') { x = (LK.right ? 1 : 0) - (LK.left ? 1 : 0) + LK.pad.x; y = (LK.down ? 1 : 0) - (LK.up ? 1 : 0) + LK.pad.y; p.sprinting = LK.sprint; }
-      else { const i = lavaIn(p.moveBy); x = i.x || 0; y = i.y || 0; p.sprinting = !!i.s; if (i.sp) p.speedMul = Math.max(0.5, Math.min(4, +i.sp || 1)); }
+      else { const i = lavaIn(p.moveBy); x = i.x || 0; y = i.y || 0; p.sprinting = !!i.s; if (i.sp) p.speedMul = Math.max(0.5, Math.min(4, +i.sp || 1)); if (p.st.power === 'field') p.field = !!i.ff; }
       const m = Math.hypot(x, y); dir = m > 0.15 ? { x: x / Math.max(1, m), y: y / Math.max(1, m) } : { x: 0, y: 0 };
       if (p.pushBy !== 'local' && p.pushBy !== 'bot') {   // a friend's push button
         const i = lavaIn(p.pushBy);
@@ -3342,7 +3375,7 @@ function lavaStep(dt) {
     p.vx += (dir.x * sp - p.vx) * Math.min(1, dt * 10); p.vy += (dir.y * sp - p.vy) * Math.min(1, dt * 10);
     if (Math.hypot(dir.x, dir.y) > 0.2 && p.dash <= 0) { const m = Math.hypot(dir.x, dir.y); p.fx = dir.x / m; p.fy = dir.y / m; }
     if (p.dash > 0) {   // GD's dash
-      p.dash -= dt; p.vx = p.fx * LAVA.tune.dashSpeed; p.vy = p.fy * LAVA.tune.dashSpeed;
+      p.dash -= dt; p.vx = p.fx * lavaTune().dashSpeed; p.vy = p.fy * lavaTune().dashSpeed;
       for (const o of L.players) if (o !== p && o.alive && !p.dashHit.has(o) && Math.hypot(o.x - p.x, o.y - p.y) < p.st.r + o.st.r + 0.25) { p.dashHit.add(o); lavaKnock(o, p, p.fx, p.fy, p.st.push); }
     }
     if (Math.abs(p.fx) > 0.2) p.face = p.fx > 0 ? 1 : -1;
@@ -3359,7 +3392,7 @@ function lavaStep(dt) {
     if (d > L.wall - 0.25) { const nx = m.x / d, ny = m.y / d, dot = m.vx * nx + m.vy * ny; if (dot > 0) { m.vx -= 2 * dot * nx; m.vy -= 2 * dot * ny; } m.x = nx * (L.wall - 0.25); m.y = ny * (L.wall - 0.25); }
     if (d < LAVA.lavaR + 0.2) { const nx = m.x / d, ny = m.y / d, dot = m.vx * nx + m.vy * ny; if (dot < 0) { m.vx -= 2 * dot * nx; m.vy -= 2 * dot * ny; } }
     for (const o of L.players) if (o.alive && o !== m.by && !m.hit.has(o) && Math.hypot(o.x - m.x, o.y - m.y) < o.st.r + 0.28) {
-      m.hit.add(o); const v = Math.hypot(m.vx, m.vy) || 1; lavaKnock(o, m.by, m.vx / v, m.vy / v, m.by.st.push * LAVA.tune.miniPush); m.life -= LAVA.tune.miniHitLife;
+      m.hit.add(o); const v = Math.hypot(m.vx, m.vy) || 1; lavaKnock(o, m.by, m.vx / v, m.vy / v, m.by.st.push * lavaTune().miniPush); m.life -= lavaTune().miniHitLife;
     }
   }
   L.minis = L.minis.filter(m => m.life > 0);
@@ -3368,7 +3401,7 @@ function lavaStep(dt) {
   const live = L.players.filter(p => p.alive);
   for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
     const a = live[i], b = live[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.st.r + b.st.r;
-    if (d < min && d > 0.0001) { const o = min - d, nx = dx / d, ny = dy / d, wa = a.st.take / (a.st.take + b.st.take); a.x -= nx * o * wa; a.y -= ny * o * wa; b.x += nx * o * (1 - wa); b.y += ny * o * (1 - wa); }
+    if (d < min && d > 0.0001) { const o = min - d, nx = dx / d, ny = dy / d, wa = LAVA.tune.bumpByWeight ? a.st.take / (a.st.take + b.st.take) : 0.5; a.x -= nx * o * wa; a.y -= ny * o * wa; b.x += nx * o * (1 - wa); b.y += ny * o * (1 - wa); }
   }
   live.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));   // closest to the lava pops first
   for (const p of live) {
@@ -3376,7 +3409,7 @@ function lavaStep(dt) {
     if (d > lim) { const nx = p.x / d, ny = p.y / d; p.x = nx * Math.max(0, lim); p.y = ny * Math.max(0, lim); p.wallT = L.t;
       const out = p.kx * nx + p.ky * ny; if (out > 0) { p.kx -= out * nx * 1.6; p.ky -= out * ny * 1.6; } }   // bounce off the wall
     if (Math.hypot(p.x, p.y) < LAVA.lavaR + LAVA.bodyR * 0.75) {   // touching the lava is the same for everyone
-      if (p.st.power === 'field') { const dd = Math.hypot(p.x, p.y) || 1, r = LAVA.lavaR + LAVA.bodyR * 0.76; p.x = p.x / dd * r; p.y = p.y / dd * r; }   // the force field
+      if (p.st.power === 'field' && p.field) { const dd = Math.hypot(p.x, p.y) || 1, r = LAVA.lavaR + LAVA.bodyR * 0.76; p.x = p.x / dd * r; p.y = p.y / dd * r; }   // the force field
       else if (fighters().length > 1) lavaPop(p, L.t - p.wallT < 0.4 ? 'wall' : 'lava');   // the last one standing can't pop
     }
     for (const c of L.coins) if (!c.got && Math.hypot(c.x - p.x, c.y - p.y) < 0.6) { c.got = true; p.coins++; }
@@ -3399,7 +3432,7 @@ function lavaOver(w) {
 function lavaTapPop(by, id) {
   if (!lava || by.st.power !== 'field' || !by.alive) return;
   const o = lava.players.find(q => String(q.uid || q.id) === String(id) && q.alive && q !== by);
-  if (o && lava.players.filter(p => p.alive && p.st.power !== 'field').length > 1) lavaPop(o, 'tap');
+  if (o && lava.players.filter(p => p.alive).length > 1) lavaPop(o, 'tap');
 }
 // save what I earned (once at the end, or when I pop)
 function lavaBank() {
@@ -3426,7 +3459,7 @@ function lavaBank() {
 }
 function lavaShowEnd(kind) {
   const L = lava; if (!L) return;
-  const left = L.players.filter(p => p.alive && p.st.power !== 'field'), me = L.me;
+  const left = L.players.filter(p => p.alive), me = L.me;
   const coinLine = me.ch === 'floating-text' && !isAdmin() ? '✨ Floating Text is just for fun: no coins or badges.'
     : L.banked.done ? `Pushed in: ${me.kills} · coins: +${L.earned || 0}` : `Pushed in: ${me.kills}`;
   const unlock = L.fresh && L.fresh.length && !isAdmin() ? ` 🔓 UNLOCKED: ${L.fresh.join(', ')}!` : '';
@@ -3488,6 +3521,7 @@ function lavaFrameOf(p, time) {
   if (lava.winner === p && lava.state === 'over' && A.win) { name = 'win'; f = Math.min(A.win[0] - 1, Math.floor((p.winT || 0) * 8)); }
   else if (p.stun > 0 && A.stun) { name = 'stun'; f = Math.floor(time * 8); }
   else if (A.push && p.pushT < A.push[0] / 14) { name = 'push'; f = Math.floor(p.pushT * 14); }
+  else if (p.ch === 'ball') { name = 'walk'; f = Math.floor(time * (moving ? 10 : 6) + (p.seed || 0)); }
   else if (moving) { name = 'walk'; f = Math.floor(p.walkT * 3.2); }
   else if (A.idle) { name = 'idle'; f = Math.floor(time * 7 + (p.seed || 0)); }
   else { name = 'walk'; f = 0; }
@@ -3497,6 +3531,21 @@ function lavaDrawChar(g, p, x, y, h, time, alpha) {
   // x,y = the spot on the floor under the character
   const fr = lavaFrameOf(p, time);
   g.save(); g.globalAlpha = alpha == null ? 1 : alpha;
+  if (p.ch === 'gd') {   // GD: his To The Top picture, pointing the way he's zooming. He flips when he pushes.
+    const im = lavaImg('images/ttt/gd.png');
+    if (im.complete && im.naturalWidth) {
+      const ih = h * 1.0, iw = ih * im.naturalWidth / im.naturalHeight, flip = p.pushT < 0.35 ? (p.pushT / 0.35) * Math.PI * 2 : 0;
+      g.translate(x, y - ih * 0.45); g.rotate(Math.atan2(p.fy || 0, p.fx || 1) + Math.PI / 2 + flip);
+      g.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+    }
+    g.restore(); return;
+  }
+  if (p.ch === 'ball' && fr) {   // Ball bounces: in place when standing, across the floor when moving, and off people when pushing
+    const moving = Math.hypot(p.vx || 0, p.vy || 0) > 0.35, k = p.pushT < 0.4 ? p.pushT / 0.4 : -1;
+    const hop = Math.abs(Math.sin(time * (moving ? 9 : 6) + (p.seed || 0))) * h * (moving ? 0.38 : 0.22);
+    if (k >= 0) { const lunge = Math.sin(k * Math.PI) * h * 0.55; x += (p.fx || 0) * lunge; y += (p.fy || 0) * lunge * 0.6 - Math.sin(k * Math.PI) * h * 0.3; }
+    else y -= hop;
+  }
   if (fr) {
     const im = lavaImg(fr.src), look = LAVA.look[p.ch] || 1, s = h * look / Math.max(fr.b[1], fr.b[0] * 0.5);
     if (im.complete && im.naturalWidth) {
@@ -3555,13 +3604,18 @@ function lavaDraw(time) {
     g.beginPath(); g.ellipse(x, gy, U * p.st.r, U * p.st.r / 3, 0, 0, 7); g.fillStyle = 'rgba(0,0,0,.22)'; g.fill();
     // Piece 1 curls up when he wins: show his (see-through) hitbox
     if (L.winner === p && L.state === 'over' && p.ch === 'piece1') { g.save(); g.setLineDash([5, 5]); g.beginPath(); g.arc(x, y + h * 0.1, p.st.r * U, 0, 7); g.strokeStyle = 'rgba(30,136,255,.35)'; g.lineWidth = 2; g.stroke(); g.fillStyle = 'rgba(30,136,255,.08)'; g.fill(); g.restore(); }
+    if (p === L.me && p.alive) {   // which way you're facing (only yours)
+      const an = Math.atan2(p.fy || 0, p.fx || 1), ax = x + Math.cos(an) * U * 0.75, ay = gy + Math.sin(an) * U * 0.75 * 0.6;
+      g.save(); g.translate(ax, ay); g.rotate(an); g.beginPath(); g.moveTo(U * 0.18, 0); g.lineTo(-U * 0.1, -U * 0.13); g.lineTo(-U * 0.1, U * 0.13); g.closePath();
+      g.fillStyle = '#1e88ff'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.restore();
+    }
     const shake = pf ? (Math.random() - 0.5) * U * 0.08 : 0;
     lavaDrawChar(g, p, x + shake, gy, h, time, pf ? Math.max(0, 1 - pf.t / 0.3) : 1);
     if (p.stone > 0) {   // turned to stone
       g.save(); g.globalAlpha = 0.55; g.fillStyle = '#7d7d7d'; g.beginPath(); g.ellipse(x, y - h * 0.05, U * 0.5, h * 0.55, 0, 0, 7); g.fill(); g.restore();
       g.font = `900 ${U * 0.28}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#333'; g.fillText('🗿', x, y - h * 0.62);
     }
-    if (p.st.power === 'field' && p.alive) {   // Floating Text's force field
+    if (p.st.power === 'field' && p.field && p.alive) {   // Floating Text's force field (when it's on)
       g.save(); g.beginPath(); g.arc(x, y - h * 0.1, U * 0.75, 0, 7); g.fillStyle = `rgba(120,200,255,${0.12 + Math.sin(time * 4) * 0.04})`; g.fill();
       g.strokeStyle = 'rgba(60,150,255,.7)'; g.lineWidth = 2.5; g.stroke(); g.restore();
     }
@@ -3585,7 +3639,7 @@ function lavaDraw(time) {
   g.beginPath(); g.arc(mx, my, LAVA.lavaR * s, 0, 7); g.fillStyle = '#e8432d'; g.fill();
   for (const p of L.players) if (p.alive) { g.beginPath(); g.arc(mx + p.x * s, my + p.y * s, p === L.me ? 4 : 3, 0, 7); g.fillStyle = p === L.me ? '#1e88ff' : '#222'; g.fill(); }
   // info
-  const left = L.players.filter(p => p.alive && p.st.power !== 'field').length, me = L.me || {};
+  const left = L.players.filter(p => p.alive).length, me = L.me || {};
   g.textAlign = 'left'; g.font = '800 15px system-ui, sans-serif'; g.fillStyle = '#fff';
   const tx = 14, ty = my + mm + 26, watching = me.alive === false && L.state === 'play';
   g.fillStyle = 'rgba(20,10,6,.62)'; g.beginPath(); g.roundRect ? g.roundRect(6, ty - 18, 190, watching ? 86 : 66, 10) : g.rect(6, ty - 18, 190, 66); g.fill(); g.fillStyle = '#fff';
@@ -3631,16 +3685,16 @@ function renderLavaLobby() {
               <span class="form-note">${ps.filter(([, p]) => p.vote).length} / ${n} voted. Everyone has to vote yes.</span></div>`
             : `<p class="form-note">${waited < 30 ? `In ${Math.ceil(30 - waited)} seconds you can vote to add computer players.` : ''}</p>`);
     }
-    box.innerHTML = `<p><strong>${lavaNet.quick ? '⚡ QUICK MATCH' : lavaNet.host ? 'YOUR GAME' : 'IN ' + esc((lobbyList[lavaNet.room] || {}).name || '') + "'S GAME"}</strong> · code ${esc(lavaNet.room)}</p>
+    box.innerHTML = `<p><strong>${((lavaNet.meta || {}).mode === 'balanced') ? '⚖️ ' : '🌋 '}${lavaNet.quick ? '⚡ QUICK MATCH' : lavaNet.host ? 'YOUR GAME' : 'IN ' + esc((lobbyList[lavaNet.room] || {}).name || '') + "'S GAME"}</strong> · code ${esc(lavaNet.room)}</p>
       <ul class="lava-room-list">${list}</ul>${status}
       <div class="row">${lavaNet.quick ? '' : lavaNet.host ? '<button type="button" class="btn red" id="lavaNetStart">▶ START FOR EVERYONE</button>' : '<span class="form-note">Waiting for the host to start...</span>'}
       <button type="button" class="btn white" id="lavaNetLeave">LEAVE</button></div>`;
     return;
   }
-  const open = Object.entries(lobbyList).filter(([, g]) => g && g.open && Date.now() - (g.t || 0) < 6 * 3600 * 1000 && !g.quick);
+  const open = Object.entries(lobbyList).filter(([, g]) => g && g.open && Date.now() - (g.t || 0) < 6 * 3600 * 1000 && !g.quick && (g.mode || 'unbalanced') === LAVA.pick.mode);
   box.innerHTML = `<div class="row"><button type="button" class="btn red" id="lavaQuick">⚡ QUICK MATCH</button><button type="button" class="btn yellow" id="lavaHost">🏠 HOST A GAME</button></div>
     ${open.length ? open.map(([code, g]) => `<div class="row" style="align-items:center;margin-top:8px"><span>${esc(g.name)}'s game · ${g.count || 1} player${(g.count || 1) > 1 ? 's' : ''}</span>
-      ${(g.count || 1) < 10 ? `<button type="button" class="btn small green" data-lava-join="${esc(code)}">JOIN</button>` : '<span class="form-note">full</span>'}</div>`).join('') : '<p class="form-note">No friends\' games to join right now.</p>'}`;
+      ${(g.count || 1) < 10 ? `<button type="button" class="btn small green" data-lava-join="${esc(code)}">JOIN</button>` : '<span class="form-note">full</span>'}</div>`).join('') : `<p class="form-note">No friends' ${LAVA.pick.mode === 'balanced' ? 'BALANCED' : 'UNBALANCED'} games to join right now.</p>`}`;
 }
 setInterval(() => { if (lavaNet.room && lavaNet.quick && !lava && !$('#lava').hidden) renderLavaLobby(); }, 1000);
 $('#lavaLobby').addEventListener('click', e => {
@@ -3668,7 +3722,7 @@ function lavaJoinRoom(code, host, quick) {
   lavaOn(rref(`rooms/${code}/meta`), 'value', snap => {
     const m = snap.val();
     if (!m) { if (!lavaNet.host) { toast('The host left the game.'); lavaNetLeave(); if (lava) lavaClose(); renderLavaLobby(); } return; }
-    lavaNet.meta = m; lavaNet.quick = !!m.quick;
+    lavaNet.meta = m; lavaNet.quick = !!m.quick; if (!lava) lavaRenderSetup();
     if (!lavaNet.host && m.started && m.round !== lavaNet.round) { lavaNet.round = m.round; lavaClientStart(); }
     renderLavaLobby();
   });
@@ -3680,9 +3734,9 @@ function lavaHost(quick) {
   if (!rtdb || !ME || lavaNet.room || !lavaCheckPick()) return;
   const code = Math.random().toString(36).slice(2, 7).toUpperCase(), now = Date.now();
   const meta = rref(`rooms/${code}/meta`);
-  meta.set({ host: ME.uid, started: false, round: 0, t: now, wait: now, quick: !!quick }).then(() => {
+  meta.set({ host: ME.uid, started: false, round: 0, t: now, wait: now, quick: !!quick, mode: LAVA.pick.mode }).then(() => {
     rref(`rooms/${code}`).onDisconnect().remove();
-    rref(`lobby/${code}`).set({ name: ME.username, host: ME.uid, open: true, count: 1, t: now, quick: !!quick });
+    rref(`lobby/${code}`).set({ name: ME.username, host: ME.uid, open: true, count: 1, t: now, quick: !!quick, mode: LAVA.pick.mode });
     rref(`lobby/${code}`).onDisconnect().remove();
     lavaJoinRoom(code, true, quick);
   }).catch(e => { console.warn(e); toast("Couldn't start a game. Try again!"); });
@@ -3691,7 +3745,7 @@ function lavaJoin(code, quick) { if (!rtdb || !ME || lavaNet.room || !lavaCheckP
 // QUICK MATCH: join the fullest open public game, or open a new one
 function lavaQuick() {
   if (!rtdb || !ME || lavaNet.room || !lavaCheckPick()) return;
-  const open = Object.entries(lobbyList).filter(([, g]) => g && g.quick && g.open && (g.count || 1) < 10 && Date.now() - (g.t || 0) < 3600 * 1000)
+  const open = Object.entries(lobbyList).filter(([, g]) => g && g.quick && g.open && (g.count || 1) < 10 && Date.now() - (g.t || 0) < 3600 * 1000 && (g.mode || 'unbalanced') === LAVA.pick.mode)
     .sort((a, b) => (b[1].count || 1) - (a[1].count || 1));
   if (open.length) lavaJoin(open[0][0], true); else lavaHost(true);
 }
@@ -3753,7 +3807,7 @@ function lavaBroadcast(now, force) {
     m: L.minis.map(k => [r2(k.x), r2(k.y), k.vx < 0 ? 1 : 0, r2(k.t)]),
     b: L.beams.map(k => [r2(k.x), r2(k.y), r2(k.x2), r2(k.y2), r2(k.life)]),
     p: L.players.map(p => ({ i: p.id, w: p.ch, l: p.label, pt: p.partner || '', x: r2(p.x), y: r2(p.y), fx: r2(p.fx), fy: r2(p.fy), a: p.alive ? 1 : 0, k: p.kills, n: p.coins,
-      z: (p.swing > 0 ? 1 : 0) | (p.stun > 0 ? 2 : 0) | (p.stone > 0 ? 4 : 0), c: p.cause || '', kb: p.killedBy || '' })),
+      z: (p.swing > 0 ? 1 : 0) | (p.stun > 0 ? 2 : 0) | (p.stone > 0 ? 4 : 0) | (p.field ? 8 : 0), c: p.cause || '', kb: p.killedBy || '' })),
   }).catch(() => {});
 }
 // friends: build the game from the host's snapshots, then follow them
@@ -3769,7 +3823,7 @@ function lavaFollow(dt) {
   for (const q of st.p || []) {
     let p = L.byId[q.i];
     if (!p) { const c = cast.find(x => x.id === q.w) || cast[0];
-      p = L.byId[q.i] = lavaMakePlayer({ ...c, who: c.id, id: q.i, uid: q.i, label: q.l, partner: q.pt || null }, 0, 1, 0, 0); p.x = q.x; p.y = q.y; L.players.push(p);
+      p = L.byId[q.i] = lavaMakePlayer({ ...c, who: c.id, id: q.i, uid: q.i, label: q.l, partner: q.pt || null }, 0, 1, 0, 0, L.mode); p.x = q.x; p.y = q.y; L.players.push(p);
       if (q.i === ME.uid || (q.pt && q.pt === ME.uid)) { L.me = p; L.watch = p; lavaFtControls(); } }
     const ox = p.x, oy = p.y;
     p.x += (q.x - p.x) * Math.min(1, dt * 14); p.y += (q.y - p.y) * Math.min(1, dt * 14); p.fx = q.fx; p.fy = q.fy;
@@ -3778,7 +3832,7 @@ function lavaFollow(dt) {
     p.kills = q.k; p.coins = q.n;
     const z = q.z || 0;
     if (z & 1 && !(p.lastZ & 1)) p.pushT = 0;
-    p.pushT += dt; p.lastZ = z; p.stun = z & 2 ? 0.2 : 0; p.stone = z & 4 ? 0.2 : 0;
+    p.pushT += dt; p.lastZ = z; p.stun = z & 2 ? 0.2 : 0; p.stone = z & 4 ? 0.2 : 0; if (p !== L.me) p.field = !!(z & 8);
     if (p.alive && !q.a) {   // popped!
       p.alive = false; p.cause = q.c || ''; lavaPopFx(p);
       if (q.kb && L.me && q.kb === ME.uid) { L.msg = `You pushed ${p.label} in! +${LAVA.killCoins}`; L.msgT = 1.6; if (LAVA.creators.includes(q.i)) L.gotCreator = true; }
@@ -3802,7 +3856,7 @@ function lavaSendInput(force) {
   const x = Math.round(((LK.right ? 1 : 0) - (LK.left ? 1 : 0) + LK.pad.x) * 100) / 100, y = Math.round(((LK.down ? 1 : 0) - (LK.up ? 1 : 0) + LK.pad.y) * 100) / 100;
   const inp = { x, y, s: LK.sprint ? 1 : 0, n: lavaNet.pushN };
   if (lavaNet.tap) inp.tp = lavaNet.tap;
-  if (lava && lava.me && lava.me.ch === 'floating-text') inp.sp = lava.me.speedMul || 1;
+  if (lava && lava.me && lava.me.ch === 'floating-text') { inp.sp = lava.me.speedMul || 1; inp.ff = lava.me.field ? 1 : 0; }
   const key = JSON.stringify(inp), now = performance.now();
   if (!force && (key === lavaNet.lastIn ? now - lavaNet.lastSend < 1000 : now - lavaNet.lastSend < 50)) return;
   lavaNet.lastIn = key; lavaNet.lastSend = now;
