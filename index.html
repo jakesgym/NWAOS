@@ -2961,14 +2961,18 @@ $('#meLogout').addEventListener('click', logOut);
    PUSH shoves whoever is in front of you the way you're walking. Touch the lava and you POP.
    Everyone can play: online (quick match, or host a game for friends) or against computer players.
    Coins (5 for a win, 2 for each push-in, plus floor coins) go in the same wallet as To The Top.
-   Distances are in "characters" (one character is about 1 unit wide). Everyone's hitbox is the same size.
+   Distances are in "characters" (one character is about 1 unit wide). Each character's hitbox matches how big it looks (LAVA.size).
    ========================================================= */
 const LAVA = {
   wallStart: 10,        // arena radius (20 characters across)
   lavaR: 1.4,           // the lava ball's radius
   shrinkEvery: 30,      // seconds between the wall closing in
   shrinkBy: 0.5,        // radius lost each time (the arena gets 1 character smaller across)
-  bodyR: 0.42,          // everyone's size (the hitbox never changes)
+  bodyR: 0.42,          // a normal-sized character's hitbox
+  // HITBOX: how big each one is (radius in characters), matching how big they look. Bigger = easier to hit and to bump.
+  size: { 'giant-snail': 0.58, 'baby-giant-snail': 0.27, spikester: 0.34, 'face-mister': 0.35, skibidi: 0.37, bba: 0.4, gd: 0.4, ball: 0.4, 'sep-guard': 0.4,
+    sweater: 0.42, piece1: 0.43, piece2: 0.44, 'heart-balloon': 0.42, robot: 0.43, 'mr-face-man': 0.43, team: 0.45, 'cyfatg-paper': 0.46, 'find-the-fire': 0.46,
+    cloudini: 0.5, piece2763: 0.5, 'floating-text': 0.42 },
   sprint: 1.75,         // sprint multiplier
   reach: 1.25, pushCd: 0.65,
   coinMax: 3, coinEvery: 15,
@@ -2977,8 +2981,8 @@ const LAVA = {
   // SPEED / PUSH STRENGTH / RESILIENCE out of 10 (Eli's numbers). lavaStats() turns them into game numbers.
   stats: {
     sweater: [7, 4, 4], spikester: [5, 6, 6], bba: [5, 5, 5], piece1: [7, 3, 6], piece2: [3, 5, 7],
-    'giant-snail': [2, 6, 9], 'heart-balloon': [9, 9, 1], cloudini: [5, 4, 8], skibidi: [4, 5, 6], gd: [8, 6, 5],
-    robot: [8, 4, 6.5], 'mr-face-man': [7, 7, 7], 'face-mister': [6, 4, 8], 'cyfatg-paper': [7, 4, 6],
+    'giant-snail': [2, 9, 8], 'heart-balloon': [9, 9, 1], cloudini: [5, 4, 8], skibidi: [4, 5, 6], gd: [8, 6, 5],
+    robot: [8, 4, 6.5], 'mr-face-man': [7, 7, 7], 'face-mister': [6, 4, 7], 'cyfatg-paper': [7, 4, 6],
     'find-the-fire': [4, 9, 6], piece2763: [2.763, 8, 8], 'baby-giant-snail': [1, 5, 10], ball: [8, 6, 3],
     'sep-guard': [6, 5, 5], team: [7, 5, 8], 'floating-text': [6, 0, 10],
   },
@@ -2993,7 +2997,7 @@ const LAVA = {
     'floating-text': 'field',     // force field: the lava can't pop it, and it can't push
   },
   powerNote: {
-    balloon: 'Super fast and strong, but one push and it can barely steer for a while.',
+    balloon: 'Super fast and strong, but when it gets pushed it can\'t walk for a moment (it can still push).',
     wind: 'PUSH blows a gust of wind that reaches further and hits everyone in it.',
     headbutt: 'PUSH is a long-neck headbutt that reaches further.',
     dash: 'PUSH dashes forward and knocks over whoever it runs into.',
@@ -3002,13 +3006,14 @@ const LAVA = {
     field: 'Force field: the lava can\'t pop it, but it can\'t push. Tap to pop anyone and pick its speed.',
     team: 'Online only. Two friends both pick it: the first one walks (Piece 1), the second one pushes (Piece 2).',
   },
-  // how big each one LOOKS (the hitbox is the same for everybody)
-  look: { 'giant-snail': 1.35, 'baby-giant-snail': 0.8, spikester: 1.12, piece2763: 1.1, 'find-the-fire': 1.05, cloudini: 1.1 },
+  // how big each one LOOKS (LAVA.size is the hitbox)
+  look: { 'giant-snail': 1.35, 'baby-giant-snail': 0.7, spikester: 1.12, piece2763: 1.1, 'find-the-fire': 1.05, cloudini: 1.1 },
   // the animations cut out of Eli's "Lava ball" video: [frames, frame width, height, anchor x, anchor y]; b = [width, height, feet]
-  anim: {"bba":{"walk":[10,128,128,64,46],"idle":[10,123,99,62,37],"push":[10,168,92,84,30],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"push":[12,276,136,138,50],"win":[8,150,181,75,86],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"idle":[8,180,136,90,60],"push":[8,147,104,74,44],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"idle":[10,350,119,175,70],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"push":[9,100,128,50,61],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"push":[8,236,135,118,56],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"stun":[6,172,146,86,62],"push":[11,186,146,93,58],"b":[102,113,65]},"team":{"walk":[8,135,117,68,47],"push":[10,153,88,76,35],"idle":[8,152,104,76,46],"b":[130,113,68]},"cyfatg-paper":{"walk":[11,171,126,86,50],"push":[11,260,142,130,52],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"push":[9,178,132,89,65],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"push":[10,216,166,108,89],"idle":[10,152,191,76,95],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"idle":[10,264,230,132,94],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"push":[9,332,180,166,84],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"push":[6,178,100,89,49],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"push":[12,478,190,239,101],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"push":[13,198,107,99,52],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"push":[6,242,129,121,62],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"push":[8,134,122,67,46],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"push":[7,196,124,98,62],"mini":[9,268,124,134,62],"b":[108,113,58]},"sep-guard":{"walk":[8,108,117,46,62],"push":[5,108,117,46,62],"b":[90,114,52]}},
+  anim: {"bba":{"walk":[10,128,128,64,46],"idle":[10,123,99,62,37],"push":[10,168,104,84,38,"2"],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"push":[12,276,136,138,50],"win":[8,150,181,75,86],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"idle":[8,180,136,90,60],"push":[8,147,104,74,44],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"idle":[10,350,119,175,70],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"push":[9,100,128,50,61],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"push":[8,236,135,118,56],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"stun":[6,172,146,86,62],"push":[11,186,146,93,58],"b":[102,113,65]},"team":{"walk":[8,135,117,68,47],"push":[10,153,88,76,35],"idle":[8,152,104,76,46],"b":[130,113,68]},"cyfatg-paper":{"walk":[11,171,126,86,50],"push":[11,260,142,130,52],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"push":[9,178,132,89,65],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"push":[10,216,166,108,89],"idle":[10,152,191,76,95],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"idle":[10,264,230,132,94],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"push":[9,332,180,166,84],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"push":[6,178,100,89,49],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"push":[12,478,190,239,101],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"push":[13,198,107,99,52],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"push":[6,242,129,121,62],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"push":[8,134,122,67,46],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"push":[7,196,124,98,62],"mini":[9,268,124,134,62],"b":[108,113,58]},"sep-guard":{"walk":[8,108,117,46,62],"push":[5,108,117,46,62],"b":[90,114,52]}},
   // turning the 1-10 numbers into game numbers (balanced by playing thousands of computer rounds)
   tune: { walk0: 2.6, walkK: 0.13, push0: 6, pushK: 1.8, take0: 1.6, takeK: 0.13,
-    laserRange: 3.2, laserCd: 2.4, laserKick: 0.8, stone: 0.5, miniSpeed: 6, miniCd: 2.2, miniLife: 1.0, miniHitLife: 9, miniPush: 0.6, windReach: 1.8, headReach: 1.8, dashCd: 1.0, dashSpeed: 9, dashTime: 0.2 },
+    laserRange: 3.2, laserCd: 2.4, laserKick: 0.8, stone: 0.5, miniSpeed: 6, miniCd: 2.2, miniLife: 1.0, miniHitLife: 9, miniPush: 0.6, windReach: 1.8, headReach: 1.8, dashCd: 1.0, dashSpeed: 9, dashTime: 0.2, balloonStun: 0.9, pushTired: 0.8,
+    botSprint: 0.3, botWait: [0.5, 1.2] },
   // computer players only play as the basic characters (never the rare ones)
   bots: ['piece1', 'piece2', 'sweater', 'spikester', 'bba', 'giant-snail', 'heart-balloon', 'gd', 'skibidi', 'ball', 'cyfatg-paper'],
   creators: ['Jw7LQITCaMPQCW2rwoRUi4iMFwK2', 'qY1bVsqeojcTIiYU2L3DdiNX1U62'],   // NWAOSmaker372, DefinitelyNotAdmin273 (for Mr. Face Man)
@@ -3016,7 +3021,7 @@ const LAVA = {
 // turn the 1-10 numbers into game numbers
 function lavaStats(id) {
   const [s, p, r] = LAVA.stats[id] || [5, 5, 5];
-  return { walk: LAVA.tune.walk0 + s * LAVA.tune.walkK, push: LAVA.tune.push0 + p * LAVA.tune.pushK, take: Math.max(0.45, LAVA.tune.take0 - r * LAVA.tune.takeK), power: LAVA.power[id] || null };
+  return { r: LAVA.size[id] || LAVA.bodyR, walk: LAVA.tune.walk0 + s * LAVA.tune.walkK, push: LAVA.tune.push0 + p * LAVA.tune.pushK, take: Math.max(0.45, LAVA.tune.take0 - r * LAVA.tune.takeK), power: LAVA.power[id] || null };
 }
 const lavaChar = id => TTT.climbers.find(c => c.id === id) || { id, name: id };
 // everyone you could play as (or play against)
@@ -3033,7 +3038,7 @@ function lavaRenderSetup() {
   // the picked character's numbers
   const id = LAVA.pick.who, [sp, pu, re] = LAVA.stats[id] || [5, 5, 5], pw = id === 'team' ? 'team' : LAVA.power[id];
   const bar = (n, label) => `<span>${label}</span><span class="bar" title="${n} / 10"><i style="width:${Math.min(100, n * 10)}%"></i></span>`;
-  $('#lavaStats').innerHTML = `${bar(sp, 'SPEED')}${bar(pu, 'PUSH')}${bar(re, 'RESILIENCE')}${pw ? `<span class="note">${esc(LAVA.powerNote[pw])}</span>` : ''}`;
+  $('#lavaStats').innerHTML = `${bar(sp, 'SPEED')}${bar(pu, 'PUSH')}${bar(re, 'RESILIENCE')}${bar(Math.round((LAVA.size[id] || LAVA.bodyR) / 0.058), 'SIZE')}${pw ? `<span class="note">${esc(LAVA.powerNote[pw])}</span>` : ''}`;
   const host = inRoom && lavaNet.host && !lavaNet.quick;
   $('#lavaOffline').hidden = inRoom && !host;
   $('#lavaOffline h3').textContent = inRoom ? 'COMPUTER PLAYERS IN YOUR GAME' : 'OR PLAY AGAINST COMPUTER PLAYERS';
@@ -3061,7 +3066,7 @@ const lavaPopSnd = (() => { const list = []; let i = 0; return () => { try {
   const a = list[i++ % list.length]; a.currentTime = 0; a.volume = 0.9; a.play().catch(() => {}); } catch {} }; })();
 function lavaLoadChar(id) {
   const A = LAVA.anim[id]; if (!A) { lavaImg(TTT.src(id)); return; }
-  for (const k of Object.keys(A)) if (k !== 'b') lavaImg(`images/lava/${id}-${k}.png`);
+  for (const k of Object.keys(A)) if (k !== 'b') lavaImg(`images/lava/${id}-${k}${A[k][5] || ''}.png`);
 }
 
 // make a player
@@ -3173,13 +3178,14 @@ function lavaKnock(o, p, dx, dy, power) {
   if (!o.alive || o === p) return;
   const k = power * o.st.take;
   o.kx += dx * k; o.ky += dy * k; o.hitBy = p; o.hitAt = lava.t;
-  if (o.st.power === 'balloon') o.stun = 2.0;      // Heart Balloon can barely steer after a push
+  if (o.st.power === 'balloon') o.stun = LAVA.tune.balloonStun;      // Heart Balloon can barely steer after a push
 }
 function lavaPush(p) {
   if (p.cd > 0 || p.stone > 0 || !p.alive) return;
   const pw = p.st.power;
   if (pw === 'field') return;                     // Floating Text can't push
   p.cd = LAVA.pushCd; p.swing = 0.18; p.pushT = 0;
+  if (p.sprinting) p.tired = LAVA.tune.pushTired;   // sprint or push: pushing while sprinting slows you down for a moment
   if (pw === 'dash') { p.cd = LAVA.tune.dashCd; p.dash = LAVA.tune.dashTime; p.dashHit = new Set(); return; }
   if (pw === 'mini') { const T = LAVA.tune; p.cd = T.miniCd; lava.minis.push({ x: p.x + p.fx * 0.6, y: p.y + p.fy * 0.6, vx: p.fx * T.miniSpeed, vy: p.fy * T.miniSpeed, life: T.miniLife, by: p, t: 0, hit: new Set() }); return; }
   if (pw === 'laser') {
@@ -3188,7 +3194,7 @@ function lavaPush(p) {
     for (const o of lava.players) {
       if (o === p || !o.alive) continue;
       const dx = o.x - p.x, dy = o.y - p.y, along = dx * p.fx + dy * p.fy, side = Math.abs(dx * p.fy - dy * p.fx);
-      if (along > 0 && along < bt && side < LAVA.bodyR + 0.25) { bt = along; best = o; }
+      if (along > 0 && along < bt && side < o.st.r + 0.25) { bt = along; best = o; }
     }
     lava.beams.push({ x: p.x + p.fx * 0.45, y: p.y + p.fy * 0.45, x2: p.x + p.fx * bt, y2: p.y + p.fy * bt, life: 0.25 });
     if (best) { best.stone = LAVA.tune.stone; best.stoneKick = { x: p.fx, y: p.fy, power: p.st.push * T.laserKick, by: p }; best.vx = best.vy = 0; best.hitBy = p; best.hitAt = lava.t; }
@@ -3198,7 +3204,7 @@ function lavaPush(p) {
   for (const o of lava.players) {
     if (o === p || !o.alive) continue;
     const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy);
-    if (d > reach + LAVA.bodyR || d < 0.001) continue;
+    if (d > reach + o.st.r || d < 0.001) continue;
     if ((dx * p.fx + dy * p.fy) / d < front) continue;           // has to be in front of you
     const fall = pw === 'wind' ? Math.max(0.55, 1 - d / 4) : 1;    // wind gets weaker further away
     lavaKnock(o, p, p.fx, p.fy, p.st.push * fall);              // goes the way the pusher is facing
@@ -3222,14 +3228,14 @@ function lavaPop(p, cause) {
 // the NWAOS pop: little black lines burst out of the character, fly away, and the character is gone
 function lavaPopFx(p) { lava.pops.push({ p, t: 0 }); lavaPopSnd(); }
 function lavaBot(p, dt) {
-  p.think -= dt;
+  p.think -= dt; p.botWait = (p.botWait || 0) - dt;
   const dc = Math.hypot(p.x, p.y), pw = p.st.power;
   if (p.think <= 0) {
     p.think = 0.15 + Math.random() * 0.25;
     let best = null, bd = 1e9;
     // go after someone close, especially someone near the lava
     for (const o of lava.players) if (o !== p && o.alive && o.st.power !== 'field') { const d = Math.hypot(o.x - p.x, o.y - p.y) * (0.8 + Math.random() * 0.4) + Math.hypot(o.x, o.y) * 0.35; if (d < bd) { bd = d; best = o; } }
-    p.target = best; p.sprinting = !!best && bd > 2 && Math.random() < 0.75;
+    p.target = best; p.sprinting = !!best && bd > 3 && Math.random() < LAVA.tune.botSprint;
   }
   let gx = 0, gy = 0;
   const danger = LAVA.lavaR + LAVA.bodyR + 0.9;
@@ -3241,10 +3247,10 @@ function lavaBot(p, dt) {
     const d = Math.hypot(t.x - p.x, t.y - p.y), keep = 0, behind = d > keep + 2.2 ? 0.9 : d > keep + 1.4 ? 0.35 : 0;
     const bx = t.x + t.x / tc * (behind + keep), by = t.y + t.y / tc * (behind + keep);
     gx = bx - p.x; gy = by - p.y;
-    if (d < reach + LAVA.bodyR - 0.05) {
+    if (d < reach + p.target.st.r - 0.05) {
       const tx = (t.x - p.x) / d, ty = (t.y - p.y) / d;
       const inward = -(p.x * tx + p.y * ty) / dc;            // 1 = the target is between me and the lava
-      if ((inward > 0.1 || tc < dc - 0.3 || Math.random() < 0.15) && (pw !== 'dash' || dc > LAVA.lavaR + 2.6)) { p.fx = tx; p.fy = ty; if (Math.random() < p.skill * 0.6) lavaPush(p); }
+      if ((inward > 0.1 || tc < dc - 0.3 || Math.random() < 0.15) && (pw !== 'dash' || dc > LAVA.lavaR + 2.6)) { p.fx = tx; p.fy = ty; if ((p.botWait || 0) <= 0 && Math.random() < p.skill * 0.3) { lavaPush(p); const w = LAVA.tune.botWait; p.botWait = w[0] + Math.random() * (w[1] - w[0]); } }
     }
   }
   // don't hide against the wall: drift back toward the middle of the ring
@@ -3293,13 +3299,14 @@ function lavaStep(dt) {
     }
     const kick = Math.hypot(p.kx, p.ky);
     let control = Math.max(0.12, Math.min(1, 1 - kick / 9));   // just got pushed: hard to steer
-    if (p.stun > 0) { p.stun -= dt; control = Math.min(control, 0.15); }
-    const sp = p.st.walk * (p.sprinting ? LAVA.sprint : 1) * control * (p.st.power === 'field' ? p.speedMul : 1);
+    if (p.stun > 0) { p.stun -= dt; control = 0; }   // Heart Balloon can't walk (but can still push and turn)
+    if (p.tired > 0) p.tired -= dt;
+    const sp = p.st.walk * (p.tired > 0 ? 0.55 : p.sprinting ? LAVA.sprint : 1) * control * (p.st.power === 'field' ? p.speedMul : 1);
     p.vx += (dir.x * sp - p.vx) * Math.min(1, dt * 10); p.vy += (dir.y * sp - p.vy) * Math.min(1, dt * 10);
     if (Math.hypot(dir.x, dir.y) > 0.2 && p.dash <= 0) { const m = Math.hypot(dir.x, dir.y); p.fx = dir.x / m; p.fy = dir.y / m; }
     if (p.dash > 0) {   // GD's dash
       p.dash -= dt; p.vx = p.fx * LAVA.tune.dashSpeed; p.vy = p.fy * LAVA.tune.dashSpeed;
-      for (const o of L.players) if (o !== p && o.alive && !p.dashHit.has(o) && Math.hypot(o.x - p.x, o.y - p.y) < LAVA.bodyR * 2 + 0.25) { p.dashHit.add(o); lavaKnock(o, p, p.fx, p.fy, p.st.push); }
+      for (const o of L.players) if (o !== p && o.alive && !p.dashHit.has(o) && Math.hypot(o.x - p.x, o.y - p.y) < p.st.r + o.st.r + 0.25) { p.dashHit.add(o); lavaKnock(o, p, p.fx, p.fy, p.st.push); }
     }
     if (Math.abs(p.fx) > 0.2) p.face = p.fx > 0 ? 1 : -1;
     const k = Math.exp(-dt * 3.2); p.kx *= k; p.ky *= k;     // pushes slow down
@@ -3314,7 +3321,7 @@ function lavaStep(dt) {
     const d = Math.hypot(m.x, m.y) || 1;
     if (d > L.wall - 0.25) { const nx = m.x / d, ny = m.y / d, dot = m.vx * nx + m.vy * ny; if (dot > 0) { m.vx -= 2 * dot * nx; m.vy -= 2 * dot * ny; } m.x = nx * (L.wall - 0.25); m.y = ny * (L.wall - 0.25); }
     if (d < LAVA.lavaR + 0.2) { const nx = m.x / d, ny = m.y / d, dot = m.vx * nx + m.vy * ny; if (dot < 0) { m.vx -= 2 * dot * nx; m.vy -= 2 * dot * ny; } }
-    for (const o of L.players) if (o.alive && o !== m.by && !m.hit.has(o) && Math.hypot(o.x - m.x, o.y - m.y) < LAVA.bodyR + 0.28) {
+    for (const o of L.players) if (o.alive && o !== m.by && !m.hit.has(o) && Math.hypot(o.x - m.x, o.y - m.y) < o.st.r + 0.28) {
       m.hit.add(o); const v = Math.hypot(m.vx, m.vy) || 1; lavaKnock(o, m.by, m.vx / v, m.vy / v, m.by.st.push * LAVA.tune.miniPush); m.life -= LAVA.tune.miniHitLife;
     }
   }
@@ -3323,15 +3330,15 @@ function lavaStep(dt) {
   // bump into each other
   const live = L.players.filter(p => p.alive);
   for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
-    const a = live[i], b = live[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = LAVA.bodyR * 2;
+    const a = live[i], b = live[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.st.r + b.st.r;
     if (d < min && d > 0.0001) { const o = min - d, nx = dx / d, ny = dy / d, wa = a.st.take / (a.st.take + b.st.take); a.x -= nx * o * wa; a.y -= ny * o * wa; b.x += nx * o * (1 - wa); b.y += ny * o * (1 - wa); }
   }
   live.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));   // closest to the lava pops first
   for (const p of live) {
-    const d = Math.hypot(p.x, p.y) || 0.0001, lim = L.wall - LAVA.bodyR;
+    const d = Math.hypot(p.x, p.y) || 0.0001, lim = L.wall - LAVA.bodyR;   // the wall squishes everyone the same
     if (d > lim) { const nx = p.x / d, ny = p.y / d; p.x = nx * Math.max(0, lim); p.y = ny * Math.max(0, lim); p.wallT = L.t;
       const out = p.kx * nx + p.ky * ny; if (out > 0) { p.kx -= out * nx * 1.6; p.ky -= out * ny * 1.6; } }   // bounce off the wall
-    if (Math.hypot(p.x, p.y) < LAVA.lavaR + LAVA.bodyR * 0.75) {
+    if (Math.hypot(p.x, p.y) < LAVA.lavaR + LAVA.bodyR * 0.75) {   // touching the lava is the same for everyone
       if (p.st.power === 'field') { const dd = Math.hypot(p.x, p.y) || 1, r = LAVA.lavaR + LAVA.bodyR * 0.76; p.x = p.x / dd * r; p.y = p.y / dd * r; }   // the force field
       else if (fighters().length > 1) lavaPop(p, L.t - p.wallT < 0.4 ? 'wall' : 'lava');   // the last one standing can't pop
     }
@@ -3447,7 +3454,7 @@ function lavaFrameOf(p, time) {
   else if (moving) { name = 'walk'; f = Math.floor(p.walkT * 3.2); }
   else if (A.idle) { name = 'idle'; f = Math.floor(time * 7 + (p.seed || 0)); }
   else { name = 'walk'; f = 0; }
-  const a = A[name]; return { src: `images/lava/${p.ch}-${name}.png`, n: a[0], w: a[1], h: a[2], ax: a[3], ay: a[4], f: ((f % a[0]) + a[0]) % a[0], b: A.b };
+  const a = A[name]; return { src: `images/lava/${p.ch}-${name}${a[5] || ''}.png`, n: a[0], w: a[1], h: a[2], ax: a[3], ay: a[4], f: ((f % a[0]) + a[0]) % a[0], b: A.b };
 }
 function lavaDrawChar(g, p, x, y, h, time, alpha) {
   // x,y = the spot on the floor under the character
@@ -3508,9 +3515,9 @@ function lavaDraw(time) {
       continue;
     }
     const [x, y] = P(p.x, p.y), h = U * 1.05, gy = y + h * 0.42, pf = pops.get(p);
-    g.beginPath(); g.ellipse(x, gy, U * 0.42, U * 0.14, 0, 0, 7); g.fillStyle = 'rgba(0,0,0,.22)'; g.fill();
+    g.beginPath(); g.ellipse(x, gy, U * p.st.r, U * p.st.r / 3, 0, 0, 7); g.fillStyle = 'rgba(0,0,0,.22)'; g.fill();
     // Piece 1 curls up when he wins: show his (see-through) hitbox
-    if (L.winner === p && L.state === 'over' && p.ch === 'piece1') { g.save(); g.setLineDash([5, 5]); g.beginPath(); g.arc(x, y + h * 0.1, LAVA.bodyR * U, 0, 7); g.strokeStyle = 'rgba(30,136,255,.35)'; g.lineWidth = 2; g.stroke(); g.fillStyle = 'rgba(30,136,255,.08)'; g.fill(); g.restore(); }
+    if (L.winner === p && L.state === 'over' && p.ch === 'piece1') { g.save(); g.setLineDash([5, 5]); g.beginPath(); g.arc(x, y + h * 0.1, p.st.r * U, 0, 7); g.strokeStyle = 'rgba(30,136,255,.35)'; g.lineWidth = 2; g.stroke(); g.fillStyle = 'rgba(30,136,255,.08)'; g.fill(); g.restore(); }
     const shake = pf ? (Math.random() - 0.5) * U * 0.08 : 0;
     lavaDrawChar(g, p, x + shake, gy, h, time, pf ? Math.max(0, 1 - pf.t / 0.3) : 1);
     if (p.stone > 0) {   // turned to stone
