@@ -232,6 +232,11 @@ const ENDINGS = [
     hint: "Decline the friend from the cage. Read what's left behind... then face the Void King one more time."
   },
   {
+    id: "irritated", name: "Irritated Void", difficulty: "Super Hard",
+    text: "You kept climbing out of the void, over and over... until the void got SO irritated that it grabbed you with its tentacles and ate you.",
+    hint: "The ladder keeps going down past the void floor. The void REALLY doesn't like it when you keep climbing out..."
+  },
+  {
     id: "doublevoid", name: "Double Void", difficulty: "Hard",
     text: "You fell into the void... and then fell into the void AGAIN. Just how deep does this go?",
     hint: "The void floor doesn't go on forever. Try going past the end of it... either end."
@@ -438,7 +443,7 @@ function reset() {
   p = { x: START.x, y: START.y, vx: 0, vy: 0, onGround: true, face: 1, walk: 0, glow: false, on: platforms[0], hops: 0 };
   coin = { x: -175, y: 368, taken: false };
   blob = { dead: false, squish: 0 };
-  king = null;
+  king = null; irr = null;
   $("choice").classList.remove("show");
   platforms[0].y = 220; platforms[0].x = 60; platforms[0].w = 260;
   for (let i = platforms.length - 1; i >= 0; i--) if (platforms[i].pole) platforms.splice(i, 1);
@@ -503,6 +508,7 @@ function update(dt) {
 
   shake = Math.max(0, shake - dt * 2);
   if (state === "cutscene") return updateCutscene(dt);
+  if (state === "irritated") return updateIrritated(dt);
   if (state === "king") return updateKing(dt);
   if (blob.dead) blob.squish = Math.min(1, blob.squish + dt * 6);
   if (state !== "play") return;
@@ -512,13 +518,15 @@ function update(dt) {
   if (dir) p.face = dir;
 
   // ladder (behind the void wall): hold jump/up to climb
-  const nearLadder = inVoid && blob.dead && Math.abs(p.x - LADDER_X) < 22 && p.y > LADDER_TOP;
+  const nearLadder = inVoid && blob.dead && Math.abs(p.x - LADDER_X) < 22 && p.y > LADDER_TOP && p.y < DEEP_LADDER_BOTTOM;
   if (nearLadder && keys.jump && !p.climbing) { p.climbing = true; p.vy = 0; }
   if (p.climbing) {
     if (dir !== 0 && !keys.jump) { p.climbing = false; }
     else {
       p.x = LADDER_X; p.vy = 0; p.onGround = false;
+      const yBefore = p.y;
       if (keys.jump) { p.y -= CLIMB * dt; p.walk += dt * 10; }
+      if (yBefore > 2400 && p.y <= 2400) { climbedOutOfVoid(); if (state !== "play") return; }
       if (p.y <= LADDER_TOP) {   // made it back up to the coin platform
         p.y = LADDER_TOP; p.climbing = false; p.onGround = true;
         inVoid = false; p.returned = true; p.jumpLock = true;
@@ -604,6 +612,64 @@ function update(dt) {
   // fell off the void floor: into the void... again
   if (inVoid && p.y > 2480 && !p.doubleFall) { p.doubleFall = true; popups.push({ text: "Falling... AGAIN?!", x: p.x, y: p.y - 60, life: 2 }); }
   if (inVoid && p.y > 3500) triggerEnding("doublevoid");
+}
+
+// ============ IRRITATED VOID ============
+// the ladder keeps going (purple) below the void floor. Climb out of the deep void 10 times and the void snaps.
+const DEEP_LADDER_BOTTOM = 3400;
+const IRRITATE_LINES = ["...", "Hey.", "Stop that.", "Seriously?", "Quit climbing me!", "I'm warning you...",
+  "STOP. IT.", "Last chance...", "Do it ONE more time. I dare you."];
+function climbedOutOfVoid() {
+  p.doubleFall = false;
+  p.voidClimbs = (p.voidClimbs || 0) + 1;
+  if (p.voidClimbs >= 10) {
+    state = "irritated"; irr = { t: 0, x: p.x, y: p.y }; p.climbing = false; p.vx = 0; p.vy = 0; shake = .8;
+    return;
+  }
+  popups.push({ text: `The void: "${IRRITATE_LINES[p.voidClimbs - 1]}"`, x: p.x + 120, y: p.y - 70, life: 2.2 });
+}
+let irr = null;
+function updateIrritated(dt) {
+  irr.t += dt;
+  const e = irr.t;
+  shake = Math.max(shake, e < 2.4 ? .25 : .1);
+  if (e > 2.4 && e < 3.4) p.y += 420 * dt;          // dragged down
+  if (e > 3.15 && !irr.chomp) { irr.chomp = true; p.gone = true; shake = 1.3; popups.push({ text: "CHOMP!", x: irr.x, y: irr.y + 120, life: 1.6 }); burst(irr.x, irr.y + 160, "168,85,247"); }
+  if (e > 4.2) { state = "play"; triggerEnding("irritated"); }
+}
+function drawIrritated() {
+  if (state !== "irritated" && !(irr && state === "ended" && irr.chomp)) return;
+  if (!irr) return;
+  const e = irr.t, cx = irr.x, cy = irr.y;
+  const rise = Math.min(e / 1.2, 1);
+  ctx.save();
+  // giant mouth opening below
+  const open = e < 2.6 ? Math.min(e / 1.5, 1) : Math.max(0, 1 - (e - 2.6) / .55);
+  const mY = cy + 190;
+  if (e < 4) {
+    ctx.fillStyle = "#14051f"; ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(cx, mY, 140, 8 + 80 * open, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f5f3ff";
+    for (let i = -5; i <= 5; i++) {
+      const tx = cx + i * 24;
+      ctx.beginPath(); ctx.moveTo(tx - 9, mY - 80 * open); ctx.lineTo(tx + 9, mY - 80 * open); ctx.lineTo(tx, mY - 80 * open + 18); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(tx - 9, mY + 80 * open); ctx.lineTo(tx + 9, mY + 80 * open); ctx.lineTo(tx, mY + 80 * open - 18); ctx.fill();
+    }
+  }
+  // tentacles come up and grab you
+  const grab = e > 1.2 ? Math.min((e - 1.2) / .8, 1) : 0;
+  for (let i = 0; i < 6; i++) {
+    const side = i % 2 ? 1 : -1, spread = 60 + (i >> 1) * 55;
+    const bx = cx + side * spread, by = cy + 420;
+    let tx = cx + side * (spread * .7) + Math.sin(t * 4 + i) * 14, ty = cy + 380 - 380 * rise - (i >> 1) * 30;
+    tx += (p.x + side * 8 - tx) * grab; ty += (p.y - 25 + (i >> 1) * 6 - ty) * grab;
+    ctx.strokeStyle = "#3b0764"; ctx.lineWidth = 16; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + side * 60, (by + ty) / 2, tx, ty); ctx.stroke();
+    ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 8; ctx.stroke();
+  }
+  ctx.restore();
+  const line = e < 1.5 ? "Seriously?! You're SO irritating!" : e < 2.6 ? "Get OVER here!" : "";
+  if (line) bubble(cx + 60, cy - 90, line, "king");
 }
 
 // ============ VOID SMASH CUTSCENE ============
@@ -1563,6 +1629,7 @@ function draw(dt) {
   if (!p.gone) drawStickman();
   drawFinalFx();
   drawCage();
+  drawIrritated();
 
   // floating text
   popups = popups.filter(q => (q.life -= dt) > 0);
@@ -1573,7 +1640,7 @@ function draw(dt) {
   }
   ctx.restore();
   drawFade();
-  if (deeper > 0) { ctx.fillStyle = `rgba(0,0,0,${deeper * .85})`; ctx.fillRect(0, 0, innerWidth, innerHeight); }
+  if (deeper > 0) { ctx.fillStyle = `rgba(0,0,0,${deeper * .5})`; ctx.fillRect(0, 0, innerWidth, innerHeight); }
 }
 
 function cloud(x, y) {
@@ -1634,6 +1701,11 @@ function drawLadder() {
   ctx.beginPath(); ctx.moveTo(l, LADDER_TOP); ctx.lineTo(l, 2400); ctx.moveTo(r, LADDER_TOP); ctx.lineTo(r, 2400); ctx.stroke();
   ctx.lineWidth = 4;
   for (let y = LADDER_TOP + 20; y < 2400; y += 28) { ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); }
+  // below the void floor it keeps going... and it's PURPLE
+  ctx.strokeStyle = "#c084fc"; ctx.shadowColor = "#a855f7"; ctx.shadowBlur = 12; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(l, 2440); ctx.lineTo(l, DEEP_LADDER_BOTTOM); ctx.moveTo(r, 2440); ctx.lineTo(r, DEEP_LADDER_BOTTOM); ctx.stroke();
+  ctx.lineWidth = 4;
+  for (let y = 2460; y < DEEP_LADDER_BOTTOM; y += 28) { ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); }
   ctx.restore();
 }
 
