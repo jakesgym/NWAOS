@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Emmett Disguised: The Crossover</title>
+<meta name="description" content="NWAOS x SEP Foundation: Emmett is disguised as one of you. Do your tasks and vote him out before he chomps everyone.">
+<style>
+:root{--ink:#111;--red:#e8432d;--yellow:#ffd23f;--paper:#f6f3ec;--blue:#1e88ff;--green:#2fb35a;--dark:#14161b}
+*{box-sizing:border-box}
+html{touch-action:manipulation}
+body{margin:0;background:var(--dark);color:#f2f2f2;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:3px solid var(--ink);border-radius:12px;padding:10px 16px;font-weight:900;cursor:pointer;background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink);text-decoration:none}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.red{background:var(--red);color:#fff}.btn.yellow{background:var(--yellow)}.btn.green{background:var(--green);color:#fff}.btn.blue{background:var(--blue);color:#fff}
+.btn.small{padding:6px 10px;font-size:.8rem;border-radius:10px}
+.btn[disabled]{opacity:.45;cursor:default}
+.wrap{max-width:900px;margin:0 auto;padding:18px 16px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top a{color:#9fd0ff}
+h1{margin:6px 0 2px;font-size:clamp(1.6rem,6vw,2.6rem);line-height:1;letter-spacing:.5px}
+h1 small{display:block;font-size:.45em;color:var(--yellow);letter-spacing:2px;margin-top:6px}
+.story{color:#c9d1db;max-width:640px;line-height:1.45}
+.box{background:#1d2027;border:2px solid #3a404c;border-radius:14px;padding:14px;margin:14px 0}
+.box h3{margin:0 0 10px;font-size:1rem;letter-spacing:1px}
+.note{color:#9aa6b4;font-size:.85rem}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.chars button{background:#262a33;border:2px solid #3a404c;border-radius:12px;color:#eee;padding:6px 4px;cursor:pointer;font-size:.72rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px}
+.chars button img{height:52px;width:auto;max-width:84px;object-fit:contain}
+.chars button[aria-pressed="true"]{border-color:var(--yellow);background:#3a3420}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{background:#262a33;border:2px solid #3a404c;border-radius:10px;color:#eee;padding:8px 12px;font-weight:800;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--yellow);color:var(--ink);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.room-list{margin:6px 0 10px;padding-left:20px}
+#stage{position:fixed;inset:0;height:100dvh;z-index:10;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage[hidden]{display:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud-btns{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:10px;max-width:280px;z-index:3}
+.hud-btns button{width:76px;height:76px;border-radius:50%;border:4px solid var(--ink);font-weight:900;font-size:.68rem;box-shadow:3px 3px 0 var(--ink);cursor:pointer;line-height:1.1;padding:4px}
+.hud-btns button[hidden]{display:none}
+.hud-btns button[disabled]{opacity:.35}
+#bUse{background:#fff}#bReport{background:var(--red);color:#fff}#bCall{background:var(--yellow)}#bChomp{background:#2b0c0c;color:#ff8b7a}#bEmerge{background:#5b1515;color:#fff}
+.quit{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:4}
+.pad{position:absolute;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.08);border:3px solid rgba(255,255,255,.3);z-index:3;touch-action:none}
+.pad[hidden]{display:none}
+.knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.85);border:3px solid var(--ink)}
+.overlay{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:12px}
+.overlay[hidden]{display:none}
+.panel{background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);padding:16px;width:min(560px,100%);max-height:92dvh;overflow:auto;text-align:center}
+.panel h2{margin:0 0 6px;font-size:1.25rem}
+.panel .note{color:#555}
+.mg-area{position:relative;margin:10px auto;background:#fff;border:3px solid var(--ink);border-radius:12px;min-height:200px;padding:10px}
+.wires{display:flex;justify-content:space-between;gap:40px;padding:6px 20px;position:relative}
+.wires .col{display:flex;flex-direction:column;gap:16px;z-index:1}
+.wire{width:58px;height:34px;border:3px solid var(--ink);border-radius:8px;cursor:pointer;font-weight:900;color:#fff}
+.wire.sel{outline:4px solid var(--yellow)}
+.wire.done{opacity:.5}
+.wire-lines{position:absolute;inset:0;pointer-events:none}
+.doors{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.doors button{height:76px;border:3px solid var(--ink);border-radius:10px;background:#cfe8cf;font-weight:900;cursor:pointer}
+.doors button.locked{background:#e8432d;color:#fff}
+.slime{position:absolute;width:56px;height:46px;border-radius:50% 45% 55% 40%;background:#7bd34a;border:3px solid #2e6b12;cursor:pointer}
+.files{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.file{width:54px;height:66px;border:3px solid var(--ink);border-radius:6px 16px 6px 6px;cursor:pointer}
+.file.sel{outline:4px solid var(--blue)}
+.cabs{display:flex;gap:10px;justify-content:center}
+.cab{width:90px;height:90px;border:3px solid var(--ink);border-radius:8px;cursor:pointer;font-weight:900;color:#fff}
+.lights{display:flex;gap:12px;justify-content:center;margin:12px 0}
+.light{width:66px;height:66px;border-radius:50%;border:4px solid var(--ink);cursor:pointer;opacity:.45}
+.light.on{opacity:1;box-shadow:0 0 18px currentColor}
+.hold{width:100%;height:20px;border:3px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden;margin:10px 0}
+.hold i{display:block;height:100%;width:0;background:var(--green)}
+.cams{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;text-align:left}
+.cam{background:#1d2a20;color:#b7ffbf;border:3px solid var(--ink);border-radius:8px;padding:8px;font-family:ui-monospace,monospace;font-size:.78rem;min-height:70px}
+.meet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0;text-align:left}
+.voter{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:6px;cursor:pointer;font-weight:800;color:var(--ink)}
+.voter img{width:38px;height:38px;object-fit:contain}
+.voter.dead{opacity:.35;text-decoration:line-through;cursor:default}
+.voter.picked{background:#ffe9a3}
+.voter small{display:block;font-weight:600;color:#666}
+.ft{height:54px;max-width:90%;object-fit:contain;display:block;margin:0 auto 4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;border:2px solid #fff;border-radius:12px;padding:10px 16px;z-index:50;font-weight:700;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap" id="menu">
+  <div class="top"><a href="/#games">← nwaos.com</a><a href="/sep/">🔬 SEP Foundation</a></div>
+  <img src="img/logo.png" alt="SEP: Secure, Enclose, Protect" style="height:70px;margin-top:10px">
+  <h1>EMMETT DISGUISED<small>THE CROSSOVER · NWAOS x SEP FOUNDATION</small></h1>
+  <p class="story">E12 Emmett got out of his cell. He can disguise himself as anyone. The creator sent the NWAOS characters to help the SEP Foundation staff. Do your tasks and find Emmett before he chomps everybody. Floating Text runs the votes.</p>
+  <div class="box">
+    <h3>PICK WHO YOU ARE</h3>
+    <div class="chars" id="chars"></div>
+  </div>
+  <div class="box">
+    <h3>EMMETT MODE</h3>
+    <div class="seg" id="modes"><button type="button" data-mode="regular">🦷 REGULAR</button><button type="button" data-mode="emerge">👹 EMERGE</button></div>
+    <p class="note" id="modeNote"></p>
+  </div>
+  <div class="box">
+    <h3>🌐 PLAY ONLINE</h3>
+    <p class="note">QUICK MATCH puts you in a game with other people. It starts when 3 are waiting (up to 10). After 30 seconds you can vote to fill it with computer players. Or HOST a game for your friends.</p>
+    <div id="lobby"></div>
+  </div>
+  <div class="box" id="offlineBox">
+    <h3>OR PLAY AGAINST COMPUTER PLAYERS</h3>
+    <div class="seg" id="bots"></div>
+    <div class="row" style="margin-top:12px"><button class="btn red" id="startBtn">▶ START</button></div>
+  </div>
+  <div class="box">
+    <h3>HOW TO PLAY</h3>
+    <p class="note"><b>Everyone:</b> walk with arrows/WASD or the joystick. Go to your tasks (yellow on the map) and press USE (E). Find a body? REPORT (R). Everyone gets ONE Floating Text call (C) to start a vote. If all the tasks get done, or Emmett gets voted out, you win!<br><br>
+    <b>Emmett:</b> you look like everybody else. CHOMP (Q) someone close to you, but don't get caught. In EMERGE mode you have to EMERGE (F) first, and everyone can see your real form until you chomp. Your third chomp copies that person: you take their look and name, and there's no body. Emmett wins when there's only one other player left.</p>
+  </div>
+</div>
+
+<div id="stage" hidden>
+  <canvas id="cv"></canvas>
+  <button class="btn small quit" id="quitBtn">✕ QUIT</button>
+  <div class="pad" id="pad" hidden><div class="knob" id="knob"></div></div>
+  <div class="hud-btns">
+    <button type="button" id="bChomp" hidden>CHOMP</button>
+    <button type="button" id="bEmerge" hidden>EMERGE</button>
+    <button type="button" id="bCall">FLOATING TEXT CALL</button>
+    <button type="button" id="bReport">REPORT</button>
+    <button type="button" id="bUse">USE</button>
+  </div>
+  <div class="overlay" id="mg" hidden><div class="panel" id="mgPanel"></div></div>
+  <div class="overlay" id="meet" hidden><div class="panel" id="meetPanel"></div></div>
+  <div class="overlay" id="endBox" hidden><div class="panel" id="endPanel"></div></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+'use strict';
+/* =========================================================
+   EMMETT DISGUISED: THE CROSSOVER (NWAOS x SEP Foundation)
+   One player is secretly E12 Emmett. Everyone else does tasks around the SEP base.
+   Online games run like Lava Ball: the host's device runs everything and sends snapshots
+   through the Realtime Database (emmett/lobby, emmett/rooms/<code>/..., and each player's
+   secret role in emmett/secret/<code>/<uid>). Computer players fill empty spots.
+   Map units: 1 unit is about one character wide.
+   ========================================================= */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+const store = { get(k, d) { try { const v = localStorage.getItem('emmett_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('emmett_' + k, JSON.stringify(v)); } catch {} } };
+
+const EM = {
+  speed: 3.2, r: 0.32, useRange: 1.4, reportRange: 2.2, chompRange: 1.3,
+  chompCd: 16, firstCd: 12, emergeTime: 7, callsEach: 1, meetTime: 45, voteShow: 4, tasksEach: 5,
+  smallGameCd: 6,   // the chomp wait: 6 s longer for each player under 8 (and shorter for each one over)
+  vision: 5.6, emmettVision: 7,
+  botTask: [8, 13], loneR: 3.5, huntR: 9,   // computer players: seconds per task; Emmett hunts someone with nobody else within loneR
+  pick: { who: store.get('who', 'sweater'), mode: store.get('mode', 'regular'), bots: 7 },
+};
+// characters: NWAOS (animations from the Lava Ball video) + SEP Foundation staff (drawn like the SEP game, plain black skin)
+const WALK = {"bba":{"walk":[10,128,128,64,46],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"b":[102,113,65]},"cyfatg-paper":{"walk":[11,171,126,86,50],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"b":[108,113,58]}};
+const CHARS = [
+  ['piece1', 'Piece 1'], ['sweater', 'Sweater'], ['piece2', 'Piece 2'], ['spikester', 'Spikester'], ['bba', 'BBA'], ['giant-snail', 'Giant Snail'],
+  ['heart-balloon', 'Heart Balloon'], ['cyfatg-paper', 'CYFATG Paper'], ['gd', 'GD'], ['skibidi', 'Skibidi'], ['ball', 'Ball'], ['cloudini', 'Cloudini'],
+  ['robot', 'Robot Cube Thing'], ['mr-face-man', 'Mr. Face Man'], ['face-mister', 'Face Mister'], ['baby-giant-snail', 'Baby Giant Snail'], ['find-the-fire', 'Find the Fire'], ['piece2763', 'Piece 2763'],
+  ['guard', 'SEP Guard', 'sep'], ['scientist', 'SEP Scientist', 'sep'], ['janitor', 'SEP Janitor', 'sep'], ['dclass', 'D-Class', 'sep'],
+].map(([id, name, sep]) => ({ id, name, sep: !!sep }));
+const charById = id => CHARS.find(c => c.id === id) || CHARS[1];
+const LOOK = { 'giant-snail': 1.3, 'baby-giant-snail': 0.75, spikester: 1.1 };
+const charPic = c => c.sep ? `img/${c.id}.png` : c.id === 'mr-face-man' ? '../images/find/mr-face-man-v2.png' : `../images/find/${c.id}.png`;
+const imgs = {};
+const img = src => { if (!imgs[src]) { const i = new Image(); i.src = src; imgs[src] = i; } return imgs[src]; };
+const ok = i => i && i.complete && i.naturalWidth;
+
+/* ---------- the SEP base map ---------- */
+const MW = 61, MH = 31;
+const ROOMS = [
+  // top row (door at y=12)
+  { id: 'cafe', name: 'Cafeteria', x1: 1, y1: 1, x2: 11, y2: 11, top: true, floor: '#38322a' },
+  { id: 'lab', name: 'Science Lab', x1: 13, y1: 1, x2: 23, y2: 11, top: true, floor: '#26353a' },
+  { id: 'admin', name: 'Admin Room', x1: 25, y1: 1, x2: 35, y2: 11, top: true, floor: '#2a1f33' },
+  { id: 'cams', name: 'Camera Room', x1: 37, y1: 1, x2: 45, y2: 11, top: true, floor: '#1a2230' },
+  { id: 'closet', name: 'Janitor Closet', x1: 47, y1: 1, x2: 52, y2: 11, top: true, floor: '#2f2f27' },
+  { id: 'elec', name: 'Electrical', x1: 54, y1: 1, x2: 59, y2: 11, top: true, floor: '#2c2a1c' },
+  // bottom row (door at y=18)
+  { id: 'armory', name: 'Guard Armory', x1: 1, y1: 19, x2: 10, y2: 29, floor: '#243044' },
+  { id: 'glob', name: 'EE8 · Glob', x1: 12, y1: 19, x2: 19, y2: 29, floor: '#2d3a33' },
+  { id: 'cells', name: 'Anomaly Cells', x1: 21, y1: 19, x2: 38, y2: 29, floor: '#3a2b2b' },
+  { id: 'slide', name: 'E10 · Water Slide', x1: 40, y1: 19, x2: 48, y2: 29, floor: '#1f3340' },
+  { id: 'break', name: 'Break Room', x1: 50, y1: 19, x2: 59, y2: 29, floor: '#33302c' },
+];
+const HALL = { id: 'hall', name: 'Main Hallway', x1: 1, y1: 13, x2: 59, y2: 17, floor: '#262b32' };
+const walk = new Uint8Array(MW * MH), roomAt = new Array(MW * MH).fill(null);
+const carve = (r, x1, y1, x2, y2) => { for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { walk[y * MW + x] = 1; roomAt[y * MW + x] = r; } };
+carve(HALL, HALL.x1, HALL.y1, HALL.x2, HALL.y2);
+for (const r of ROOMS) {
+  carve(r, r.x1, r.y1, r.x2, r.y2);
+  r.cx = (r.x1 + r.x2 + 1) / 2; r.cy = (r.y1 + r.y2 + 1) / 2;
+  const dx = Math.floor((r.x1 + r.x2) / 2), dy = r.top ? 12 : 18;
+  carve(HALL, dx, dy, dx + 1, dy);                       // the doorway
+  r.door = { x: dx + 1, y: dy + 0.5 };                    // middle of the doorway
+  r.doorIn = { x: dx + 1, y: r.top ? 10.5 : 19.5 }; r.doorOut = { x: dx + 1, y: r.top ? 13.6 : 16.4 };
+}
+const isWalk = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && walk[Math.floor(y) * MW + Math.floor(x)] === 1;
+const roomOf = (x, y) => (x >= 0 && y >= 0 && x < MW && y < MH && roomAt[Math.floor(y) * MW + Math.floor(x)]) || HALL;
+const R = Object.fromEntries(ROOMS.map(r => [r.id, r]));
+// where the anomalies live (things to feed) and Glob
+const PENS = [{ id: 'egg', name: 'EE4 · The Egg', x: 23.5, y: 26.5 }, { id: 'twig', name: 'E20 · Twig', x: 28, y: 26.5 }, { id: 'yeast', name: 'E24 · The Yeast', x: 32.5, y: 26.5 }, { id: 'spik', name: 'EE3 · Spikester (SEP)', x: 37, y: 26.5 }];
+const GLOB = { x: 15.5, y: 25.5 };
+// tasks
+const TASKS = {
+  doors:  { name: 'Lock the cell doors', room: 'admin', x: 27.5, y: 2.6, visual: true },
+  wires:  { name: 'Fix the wires', room: 'elec', x: 56.8, y: 2.6 },
+  feed:   { name: 'Feed an anomaly (get bread first)', room: 'cafe', x: 4, y: 4.5, two: { room: 'cells', name: 'Feed an anomaly' } },
+  hug:    { name: 'Hug Glob', room: 'glob', x: GLOB.x, y: GLOB.y - 1.6, visual: true },
+  slime:  { name: 'Mop up slime', room: 'lab', x: 18.5, y: 6.5 },
+  cams:   { name: 'Check the cameras', room: 'cams', x: 41, y: 2.6 },
+  files:  { name: 'Sort files', room: 'admin', x: 33, y: 2.6 },
+  alarm:  { name: 'Reset the alarm', room: 'armory', x: 5.5, y: 21.2 },
+  slide:  { name: 'Check the water slide', room: 'slide', x: 44, y: 22 },
+};
+const BREAD = { x: 4, y: 4.5 };
+const SPAWN = { x: 6, y: 7 };
+
+/* ---------- accounts (shared with nwaos.com) + live games ---------- */
+const FB = { apiKey: 'AIzaSyB5w-Jf6PyAUIVlRA7YrroTd3gokDiUIKE', authDomain: 'nwaos-65265.firebaseapp.com', projectId: 'nwaos-65265', storageBucket: 'nwaos-65265.firebasestorage.app',
+  messagingSenderId: '479121092839', appId: '1:479121092839:web:c5d09145b026db384db242', databaseURL: 'https://nwaos-65265-default-rtdb.firebaseio.com' };
+let ME = null, rtdb = null;
+try {
+  const app = firebase.initializeApp(FB); rtdb = app.database();
+  app.auth().onAuthStateChanged(async u => {
+    if (!u) { ME = null; renderLobby(); return; }
+    let name = (u.email || '').split('@')[0];
+    try { const d = await app.firestore().collection('users').doc(u.uid).get(); if (d.exists && d.data().username) name = d.data().username; } catch {}
+    ME = { uid: u.uid, username: name }; renderLobby();
+  });
+} catch (e) { console.warn('offline', e); }
+
+/* ---------- the menu ---------- */
+function renderMenu() {
+  $('#chars').innerHTML = CHARS.map(c => `<button type="button" data-who="${c.id}" aria-pressed="${c.id === EM.pick.who}"><img src="${charPic(c)}" alt="">${esc(c.name)}</button>`).join('');
+  $$('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === EM.pick.mode));
+  $('#modeNote').textContent = EM.pick.mode === 'emerge' ? 'EMERGE: Emmett has to EMERGE first, and everyone can see his real form until he chomps someone.' : 'REGULAR: Emmett just CHOMPS whoever is next to him and goes right back into his disguise.';
+  $('#bots').innerHTML = [3, 5, 7, 9].map(n => `<button type="button" data-bots="${n}" aria-pressed="${n === EM.pick.bots}">${n} computer players</button>`).join('');
+  const inRoom = !!NET.room; $('#offlineBox').hidden = inRoom && !(NET.host && !NET.quick);
+  $('#offlineBox h3').textContent = inRoom ? 'COMPUTER PLAYERS IN YOUR GAME' : 'OR PLAY AGAINST COMPUTER PLAYERS';
+  $('#startBtn').hidden = inRoom;
+  $('#modes').style.opacity = inRoom && !NET.host ? .5 : 1;
+}
+$('#chars').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (!b) return; EM.pick.who = b.dataset.who; store.set('who', EM.pick.who); renderMenu(); netPick(); });
+$('#modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b || (NET.room && !NET.host)) return; EM.pick.mode = b.dataset.mode; store.set('mode', EM.pick.mode); renderMenu(); if (NET.host) rref(`rooms/${NET.room}/meta`).update({ mode: EM.pick.mode }); });
+$('#bots').addEventListener('click', e => { const b = e.target.closest('[data-bots]'); if (b) { EM.pick.bots = +b.dataset.bots; renderMenu(); } });
+$('#startBtn').addEventListener('click', () => startGame());
+
+/* =========================================================
+   THE GAME (runs on the host, or alone offline)
+   ========================================================= */
+let G = null;      // the game
+const K = { up: 0, down: 0, left: 0, right: 0, pad: { x: 0, y: 0 } };
+function mkPlayer(o, i) {
+  const a = i / 10 * Math.PI * 2;
+  return Object.assign({ x: SPAWN.x + Math.cos(a) * 2.2, y: SPAWN.y + Math.sin(a) * 2, face: 1, alive: true, moving: false, walkT: 0,
+    tasks: [], done: [], calls: EM.callsEach, cd: EM.firstCd, emerged: 0, kills: 0, bread: false,
+    bot: false, path: [], taskT: 0, think: 0, sus: {}, seen: {} }, o);
+}
+function startGame(list, opts = {}) {
+  const me = charById(EM.pick.who);
+  if (!list) {   // offline: you + computer players
+    const pool = shuffle(CHARS.filter(c => c.id !== me.id));
+    list = [{ id: 'me', uid: ME ? ME.uid : 'me', look: me.id, label: ME ? ME.username : 'YOU', ctl: 'local' },
+      ...pool.slice(0, EM.pick.bots).map((c, i) => ({ id: 'bot' + i, look: c.id, label: c.name, ctl: 'bot', bot: true }))];
+  }
+  const players = list.map((o, i) => mkPlayer(o, i));
+  const emm = opts.emmett ? players.find(p => p.id === opts.emmett) : pick(players);
+  emm.emmett = true;
+  const ids = Object.keys(TASKS);
+  const each = players.length <= 4 ? 3 : players.length <= 6 ? 4 : EM.tasksEach;   // fewer tasks in small games
+  for (const p of players) { p.realLook = p.look; p.realLabel = p.label; p.tasks = shuffle(ids).slice(0, each); }
+  G = { players, mode: opts.mode || EM.pick.mode, phase: 'intro', t: 0, phaseT: 3.2, bodies: [], fx: [], meetNo: 0, meet: null, eject: null, win: null,
+    host: !!opts.host, client: false, me: players.find(p => p.ctl === 'local') || players[0], last: performance.now(), doorsLocked: 0, hearts: [] };
+  G.watch = G.me;
+  for (const p of players) loadLook(p.look);
+  ['img/emmett.png', 'img/glob.png', 'img/egg.png', 'img/twig.png', 'img/yeast.png', 'img/spik.png', '../images/find/floating-text.png'].forEach(img);
+  openStage();
+}
+function loadLook(id) { const c = charById(id); img(c.sep ? `img/${c.id}-walk.png` : WALK[c.id] ? `../images/lava/${c.id}-walk.png` : charPic(c)); }
+function openStage() {
+  $('#menu').hidden = true; $('#stage').hidden = false; $('#endBox').hidden = true; $('#meet').hidden = true; $('#mg').hidden = true;
+  const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window; $('#pad').hidden = !touch;
+  sizeCanvas(); requestAnimationFrame(frame);
+}
+function closeStage() {
+  G = null; $('#stage').hidden = true; $('#menu').hidden = false; closeMG(); renderMenu(); renderLobby();
+}
+$('#quitBtn').addEventListener('click', () => { if (NET.room) backToRoom(); else closeStage(); });
+
+const crewAlive = () => G.players.filter(p => p.alive && !p.emmett);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function taskBar() {
+  let d = 0, t = 0;
+  for (const p of G.players) if (!p.emmett) { t += p.tasks.length; d += p.done.length; }
+  return { d, t };
+}
+// move with walls (circle against the map grid)
+function moveBy(p, dx, dy) {
+  const r = EM.r;
+  const free = (x, y) => isWalk(x - r, y - r) && isWalk(x + r, y - r) && isWalk(x - r, y + r) && isWalk(x + r, y + r);
+  const ox = p.x, oy = p.y;
+  if (free(p.x + dx, p.y)) p.x += dx;
+  if (free(p.x, p.y + dy)) p.y += dy;
+  p.walkT += Math.hypot(p.x - ox, p.y - oy);
+  if (Math.abs(dx) > 0.001) p.face = dx > 0 ? 1 : -1;
+}
+// a path through the doors: room -> its door -> hallway -> the other door -> the other room
+function route(p, x, y) {
+  const a = roomOf(p.x, p.y), b = roomOf(x, y), pts = [];
+  if (a !== b) {
+    if (a !== HALL) { pts.push(a.doorIn, a.doorOut); }
+    if (b !== HALL) { pts.push(b.doorOut, b.doorIn); }
+  }
+  pts.push({ x, y }); return pts;
+}
+function nearestStation(p) {
+  let best = null, bd = EM.useRange;
+  for (const id of p.tasks) {
+    if (p.done.includes(id)) continue;
+    const T = TASKS[id], spot = id === 'feed' && p.bread ? null : T;
+    if (spot) { const d = Math.hypot(p.x - spot.x, p.y - spot.y); if (d < bd) { bd = d; best = id; } }
+    if (id === 'feed' && p.bread) for (const pen of PENS) { const d = Math.hypot(p.x - pen.x, p.y - pen.y + 1); if (d < bd + 0.4) { bd = d; best = 'feed'; } }
+  }
+  return best;
+}
+const nearBody = p => G.bodies.find(b => dist(p, b) < EM.reportRange);
+function nearVictim(p) {
+  let best = null, bd = EM.chompRange;
+  for (const o of G.players) if (o !== p && o.alive && !o.emmett) { const d = dist(p, o); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+
+// ----- actions (on the host) -----
+function doChomp(p) {
+  if (!p.emmett || !p.alive || p.cd > 0 || G.phase !== 'play') return;
+  if (G.mode === 'emerge' && p.emerged <= 0) return;
+  const v = nearVictim(p); if (!v) return;
+  v.alive = false; p.kills++; p.cd = chompWait(); p.emerged = 0;
+  G.fx.push({ k: 'chomp', x: v.x, y: v.y, t: 0, by: p.id });
+  // everyone close enough saw Emmett pop out
+  for (const o of G.players) if (o.alive && !o.emmett && dist(o, p) < 6) o.sus[p.id] = (o.sus[p.id] || 0) + 12;
+  if (p.kills === 3) {   // the third chomp: Emmett becomes them (no body)
+    p.look = v.look; p.label = v.label; v.copied = true;
+    G.fx.push({ k: 'copy', id: v.id, t: 0 });
+  } else G.bodies.push({ id: v.id, x: v.x, y: v.y, look: v.look, label: v.label });
+  checkWin();
+}
+const chompWait = () => Math.max(9, EM.chompCd + (8 - G.players.length) * EM.smallGameCd);   // longer in small games, shorter in big ones
+function doEmerge(p) {
+  if (!p.emmett || !p.alive || G.mode !== 'emerge' || p.cd > 0 || p.emerged > 0 || G.phase !== 'play') return;
+  p.emerged = EM.emergeTime;
+}
+function doReport(p) { if (!p.alive || G.phase !== 'play') return; const b = nearBody(p); if (b) startMeeting(p, 'report', b); }
+function doCall(p) { if (!p.alive || G.phase !== 'play' || p.calls <= 0 || G.t < 10) return; p.calls--; startMeeting(p, 'call'); }
+function taskDone(p, id) {
+  if (p.emmett || !p.tasks.includes(id) || p.done.includes(id)) return;
+  p.done.push(id);
+  if (id === 'doors') G.doorsLocked = 8;
+  if (id === 'hug') G.hearts.push({ t: 0 });
+  checkWin();
+}
+function startMeeting(by, why, body) {
+  G.meetNo++; G.phase = 'meeting'; G.phaseT = EM.meetTime;
+  G.meet = { no: G.meetNo, by: by.id, byLabel: by.label, why, body: body ? body.label : '', votes: {} };
+  for (const p of G.players) { p.path = []; p.taskT = 0; }
+  // bots make up their minds
+  for (const p of G.players) if (p.bot && p.alive) p.voteAt = rnd(4, 16);
+}
+function castVote(p, target) { if (!G.meet || !p.alive || G.phase !== 'meeting' || G.meet.votes[p.id]) return; G.meet.votes[p.id] = target; }
+function endMeeting() {
+  const tally = {};
+  for (const v of Object.values(G.meet.votes)) tally[v] = (tally[v] || 0) + 1;
+  let top = 'skip', hi = 0, tie = false;
+  for (const [k, n] of Object.entries(tally)) { if (n > hi) { hi = n; top = k; tie = false; } else if (n === hi) tie = true; }
+  const out = tie || top === 'skip' ? null : G.players.find(p => p.id === top);
+  G.eject = { who: out ? out.label : '', look: out ? out.look : '', was: out ? !!out.emmett : false, tally };
+  if (out) out.alive = false;
+  G.phase = 'eject'; G.phaseT = EM.voteShow; G.meet.done = true;
+}
+function afterEject() {
+  G.bodies = []; G.phase = 'play'; G.meet = null;
+  G.players.forEach((p, i) => { const a = i / G.players.length * Math.PI * 2; if (p.alive) { p.x = SPAWN.x + Math.cos(a) * 2.2; p.y = SPAWN.y + Math.sin(a) * 2; } p.path = []; if (p.emmett) { p.cd = Math.max(p.cd, EM.firstCd); p.emerged = 0; } });
+  checkWin();
+}
+function checkWin() {
+  if (G.win) return;
+  const emm = G.players.find(p => p.emmett), crew = crewAlive(), tb = taskBar();
+  if (!emm.alive) G.win = 'crew';
+  else if (tb.d >= tb.t) G.win = 'tasks';
+  else if (crew.length <= 1) G.win = 'emmett';
+  if (G.win && G.phase !== 'eject') { G.phase = 'over'; G.phaseT = 99; }
+}
+
+// ----- computer players -----
+function botStep(p, dt) {
+  if (G.phase !== 'play') return { x: 0, y: 0 };
+  p.think -= dt;
+  // see a body? report it (crew, sometimes Emmett too)
+  if (p.alive && !p.emmett) { const b = G.bodies.find(b => dist(p, b) < 4.5); if (b) { if (dist(p, b) < EM.reportRange) { doReport(p); return { x: 0, y: 0 }; } p.path = [{ x: b.x, y: b.y }]; } }
+  // Emmett hunts someone who is alone
+  if (p.emmett && p.alive) {
+    if (p.cd <= 0) {
+      const crew = crewAlive();
+      const lone = crew.filter(v => dist(v, p) < EM.huntR && crew.filter(o => o !== v && dist(o, v) < EM.loneR).length === 0).sort((a, b) => dist(a, p) - dist(b, p))[0];
+      if (lone) {
+        if (G.mode === 'emerge' && p.emerged <= 0 && dist(lone, p) < 3) doEmerge(p);
+        if (dist(lone, p) < EM.chompRange - 0.1) { doChomp(p); p.path = []; p.think = 1; return { x: 0, y: 0 }; }
+        p.path = [{ x: lone.x, y: lone.y }]; p.hunting = true;
+      } else if (p.hunting) { p.hunting = false; p.path = []; }
+    }
+  }
+  // doing a task
+  if (p.taskT > 0) { p.taskT -= dt; if (p.taskT <= 0) { if (!p.emmett) { if (p.curTask === 'feed' && !p.bread) p.bread = true; else taskDone(p, p.curTask); } p.curTask = null; p.path = []; } return { x: 0, y: 0 }; }
+  if (!p.path.length) {
+    const todo = p.tasks.filter(id => !p.done.includes(id));
+    let id = p.emmett ? pick(Object.keys(TASKS)) : todo[0];
+    if (!id) { const r = pick(ROOMS); p.path = route(p, r.cx, r.cy); p.curTask = null; }
+    else { let spot = TASKS[id]; if (id === 'feed' && p.bread) spot = pick(PENS); const ty = id === 'feed' && p.bread ? spot.y - 1 : spot.y + 0.4;
+      p.path = route(p, spot.x + rnd(-0.3, 0.3), ty); p.curTask = id; }
+  }
+  const t = p.path[0];
+  const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy);
+  if (d < 0.25) {
+    p.path.shift();
+    if (!p.path.length && p.curTask) p.taskT = rnd(EM.botTask[0], EM.botTask[1]);
+    if (!p.path.length && !p.curTask) p.think = rnd(1, 3);
+    return { x: 0, y: 0 };
+  }
+  return { x: dx / d, y: dy / d };
+}
+function botVote(p) {
+  if (p.emmett) { const c = crewAlive().filter(o => o !== p); return Math.random() < 0.45 || !c.length ? 'skip' : pick(c).id; }
+  let best = null, hi = 0;
+  for (const [id, s] of Object.entries(p.sus)) { const o = G.players.find(q => q.id === id); if (o && o.alive && s > hi) { hi = s; best = id; } }
+  if (hi >= 8) return best;
+  // follow the crowd a little
+  const votes = Object.values(G.meet.votes).filter(v => v !== 'skip');
+  if (votes.length >= 2 && Math.random() < 0.5) { const c = {}; votes.forEach(v => c[v] = (c[v] || 0) + 1); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; if (top !== p.id) return top; }
+  return 'skip';
+}
+
+// ----- one step of the game -----
+function step(dt) {
+  G.t += dt; G.phaseT -= dt;
+  G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < 2.5);
+  G.hearts.forEach(h => h.t += dt); G.hearts = G.hearts.filter(h => h.t < 3);
+  G.doorsLocked = Math.max(0, G.doorsLocked - dt);
+  if (G.phase === 'intro') { if (G.phaseT <= 0) { G.phase = 'play'; } return; }
+  if (G.phase === 'meeting') {
+    for (const p of G.players) if (p.bot && p.alive && !G.meet.votes[p.id]) { p.voteAt -= dt; if (p.voteAt <= 0) castVote(p, botVote(p)); }
+    const alive = G.players.filter(p => p.alive);
+    if (G.phaseT <= 0 || alive.every(p => G.meet.votes[p.id])) endMeeting();
+    return;
+  }
+  if (G.phase === 'eject') { if (G.phaseT <= 0) { if (G.win) { G.phase = 'over'; G.phaseT = 99; } else afterEject(); } return; }
+  if (G.phase !== 'play') return;
+  for (const p of G.players) {
+    let dir = { x: 0, y: 0 };
+    if (p.ctl === 'bot') dir = botStep(p, dt);
+    else if (p.ctl === 'local') { if (!MG.open) { dir = { x: (K.right - K.left) + K.pad.x, y: (K.down - K.up) + K.pad.y }; } }
+    else { const i = NET.inputs[p.ctl] || {}; dir = { x: +i.x || 0, y: +i.y || 0 }; netActions(p, i); }
+    const m = Math.hypot(dir.x, dir.y);
+    p.moving = m > 0.15;
+    if (p.moving) { const sp = EM.speed * (p.emerged > 0 ? 1.2 : 1) * dt / Math.max(1, m); moveBy(p, dir.x * sp, dir.y * sp); }
+    if (p.emmett) { p.cd = Math.max(0, p.cd - dt); if (p.emerged > 0) { p.emerged -= dt; if (p.emerged <= 0) p.cd = Math.max(p.cd, 6); } }
+    // remember who was near a body when it was found
+  }
+  // crew notice who is standing near bodies
+  for (const o of G.players) if (o.alive && !o.emmett && o.bot) for (const b of G.bodies) if (dist(o, b) < 5) for (const q of G.players) if (q !== o && q.alive && dist(q, b) < 2.5) o.sus[q.id] = (o.sus[q.id] || 0) + dt * 2;
+  // seeing Emmett emerged is very suspicious
+  for (const e of G.players) if (e.emmett && e.emerged > 0) for (const o of G.players) if (o.alive && !o.emmett && dist(o, e) < 6) o.sus[e.id] = (o.sus[e.id] || 0) + dt * 10;
+  checkWin();
+}
+
+/* ---------- controls ---------- */
+const KEYS = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
+addEventListener('keydown', e => {
+  if (!G || MG.open) { if (MG.open && e.key === 'Escape') closeMG(); return; }
+  if (KEYS[e.key]) { K[KEYS[e.key]] = 1; e.preventDefault(); }
+  else if (e.key === 'e' || e.key === 'E' || e.key === ' ') { e.preventDefault(); act('use'); }
+  else if (e.key === 'r' || e.key === 'R') act('report');
+  else if (e.key === 'q' || e.key === 'Q') act('chomp');
+  else if (e.key === 'f' || e.key === 'F') act('emerge');
+  else if (e.key === 'c' || e.key === 'C') act('call');
+});
+addEventListener('keyup', e => { if (KEYS[e.key]) K[KEYS[e.key]] = 0; });
+addEventListener('blur', () => Object.assign(K, { up: 0, down: 0, left: 0, right: 0 }));
+(() => {
+  const pad = $('#pad'), knob = $('#knob'); let id = null;
+  const mv = e => { const r = pad.getBoundingClientRect(), max = r.width / 2 - 10; let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2; const d = Math.hypot(dx, dy); if (d > max) { dx *= max / d; dy *= max / d; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`; K.pad = { x: dx / max, y: dy / max }; };
+  const end = () => { id = null; knob.style.transform = ''; K.pad = { x: 0, y: 0 }; };
+  pad.addEventListener('pointerdown', e => { id = e.pointerId; pad.setPointerCapture(id); mv(e); e.preventDefault(); });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); });
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+})();
+$('#bUse').addEventListener('click', () => act('use'));
+$('#bReport').addEventListener('click', () => act('report'));
+$('#bCall').addEventListener('click', () => act('call'));
+$('#bChomp').addEventListener('click', () => act('chomp'));
+$('#bEmerge').addEventListener('click', () => act('emerge'));
+document.addEventListener('dblclick', e => { if (e.target.closest('#stage')) e.preventDefault(); }, { passive: false });
+// what I can do right now (for the buttons)
+function canDo() {
+  const me = G && G.me; if (!me || G.phase !== 'play') return {};
+  const emm = myRole().emmett;
+  return { use: !!(me.alive || true) && !emm && !!nearestStation(meView()), report: me.alive && !!nearBody(me), call: me.alive && (myRole().calls ?? me.calls) > 0 && G.t > 10,
+    chomp: emm && me.alive && (G.mode !== 'emerge' || me.emerged > 0) && me.cd <= 0 && !!nearVictim(me), emerge: emm && me.alive && G.mode === 'emerge' && me.emerged <= 0 && me.cd <= 0, emm };
+}
+function act(what) {
+  if (!G || G.phase !== 'play') return;
+  if (what === 'use') {
+    if (myRole().emmett) return toast("You're Emmett! Just pretend to do tasks.");
+    const id = nearestStation(meView()); if (id) openMG(id); return;
+  }
+  if (G.client) { NET.act[what] = (NET.act[what] || 0) + 1; sendInput(true); return; }
+  const me = G.me;
+  if (what === 'report') doReport(me); else if (what === 'call') doCall(me); else if (what === 'chomp') doChomp(me); else if (what === 'emerge') doEmerge(me);
+}
+// my secret role/tasks (offline: from G; online client: from the secret path)
+function myRole() { if (!G) return {}; if (G.client) return NET.secret || {}; return { emmett: !!G.me.emmett, tasks: G.me.tasks, done: G.me.done, calls: G.me.calls }; }
+function meView() { const r = myRole(); return { x: G.me.x, y: G.me.y, tasks: r.tasks || [], done: (G.client ? (NET.secret || {}).done || [] : G.me.done).concat(G.client ? NET.myDone : []), bread: MG.bread || (!G.client && G.me.bread) }; }
+function myDone(id) {   // I finished a task
+  if (G.client) { if (!NET.myDone.includes(id)) NET.myDone.push(id); sendInput(true); }
+  else taskDone(G.me, id);
+}
+
+/* ---------- the mini-games (only on your own screen) ---------- */
+const MG = { open: false, id: null, bread: false };
+function openMG(id) {
+  MG.open = true; MG.id = id; Object.assign(K, { up: 0, down: 0, left: 0, right: 0 });
+  const T = TASKS[id], P = $('#mgPanel'); let html = `<h2>${esc(T.name)}</h2>`;
+  const close = '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn small" id="mgClose">CLOSE</button></div>';
+  if (id === 'wires') {
+    const cols = ['#e8432d', '#1e88ff', '#ffd23f', '#d34ae8'], right = shuffle([0, 1, 2, 3]);
+    html += `<p class="note">Tap a wire on the left, then the same color on the right.</p><div class="mg-area"><svg class="wire-lines" id="wl"></svg><div class="wires"><div class="col">${cols.map((c, i) => `<button class="wire" data-l="${i}" style="background:${c}"></button>`).join('')}</div><div class="col">${right.map(i => `<button class="wire" data-r="${i}" style="background:${cols[i]}"></button>`).join('')}</div></div></div>`;
+    P.innerHTML = html + close;
+    let sel = null, made = 0;
+    P.querySelector('.wires').onclick = e => {
+      const l = e.target.closest('[data-l]'), r = e.target.closest('[data-r]');
+      if (l && !l.classList.contains('done')) { P.querySelectorAll('[data-l]').forEach(b => b.classList.remove('sel')); l.classList.add('sel'); sel = l; }
+      if (r && sel && !r.classList.contains('done')) {
+        if (r.dataset.r === sel.dataset.l) {
+          const box = P.querySelector('.mg-area').getBoundingClientRect(), a = sel.getBoundingClientRect(), b = r.getBoundingClientRect();
+          P.querySelector('#wl').insertAdjacentHTML('beforeend', `<line x1="${a.right - box.left}" y1="${a.top + a.height / 2 - box.top}" x2="${b.left - box.left}" y2="${b.top + b.height / 2 - box.top}" stroke="${sel.style.background}" stroke-width="8" stroke-linecap="round"/>`);
+          sel.classList.add('done'); r.classList.add('done'); sel.classList.remove('sel'); sel = null; if (++made === 4) finishMG();
+        } else toast('Wrong color!');
+      }
+    };
+    P.querySelector('#wl').setAttribute('width', '100%'); P.querySelector('#wl').setAttribute('height', '100%');
+  } else if (id === 'doors') {
+    html += `<p class="note">Lock all four anomaly cell doors. (Everyone can see the doors close!)</p><div class="mg-area doors">${PENS.map((p, i) => `<button data-d="${i}">🔓 ${esc(p.name)}</button>`).join('')}</div>`;
+    P.innerHTML = html + close; let n = 0;
+    P.querySelector('.doors').onclick = e => { const b = e.target.closest('[data-d]'); if (!b || b.classList.contains('locked')) return; b.classList.add('locked'); b.textContent = '🔒 LOCKED'; if (++n === 4) finishMG(); };
+  } else if (id === 'feed') {
+    if (!meView().bread) {
+      html += `<p class="note">Grab a loaf of bread, then take it to an anomaly in the Anomaly Cells.</p><div class="mg-area" style="display:flex;align-items:center;justify-content:center"><button class="btn yellow" id="takeBread">🍞 TAKE BREAD</button></div>`;
+      P.innerHTML = html + close;
+      $('#takeBread').onclick = () => { MG.bread = true; if (!G.client) G.me.bread = true; toast('🍞 Got bread! Now feed an anomaly in the Anomaly Cells.'); closeMG(); };
+    } else {
+      const pen = PENS.slice().sort((a, b) => Math.hypot(a.x - G.me.x, a.y - G.me.y) - Math.hypot(b.x - G.me.x, b.y - G.me.y))[0];
+      html += `<p class="note">Toss the bread through the slot.</p><div class="mg-area" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px"><img src="img/${pen.id}.png" alt="" style="height:110px"><button class="btn green" id="giveBread">🍞 FEED ${esc(pen.name.toUpperCase())}</button></div>`;
+      P.innerHTML = html + close;
+      $('#giveBread').onclick = () => { MG.bread = false; if (!G.client) G.me.bread = false; finishMG(); };
+    }
+  } else if (id === 'hug' || id === 'cams' || id === 'slide') {
+    const pic = id === 'hug' ? '<img src="img/glob.png" alt="" style="height:120px">' : id === 'slide' ? '<div style="font-size:70px">🛝💦</div>' : `<div class="cams" id="camList"></div>`;
+    html += `<p class="note">${id === 'hug' ? 'Hold the button to give Glob a big hug. (Everyone can see the hearts!)' : id === 'cams' ? 'Hold WATCH to look through the cameras for a bit.' : 'Hold to check that the water slide is working.'}</p>
+      <div class="mg-area">${pic}<div class="hold"><i id="holdBar"></i></div><button class="btn blue" id="holdBtn">${id === 'hug' ? '🤗 HOLD TO HUG' : id === 'cams' ? '📹 HOLD TO WATCH' : '✋ HOLD TO CHECK'}</button></div>`;
+    P.innerHTML = html + close;
+    let held = false, prog = 0; const need = id === 'hug' ? 3 : 3.5, btn = $('#holdBtn');
+    const down = e => { held = true; e.preventDefault(); }, up = () => { held = false; };
+    btn.addEventListener('pointerdown', down); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, up));
+    const tick = setInterval(() => {
+      if (!MG.open || MG.id !== id) return clearInterval(tick);
+      if (id === 'cams') renderCams();
+      if (held) { prog += 0.1; $('#holdBar').style.width = Math.min(100, prog / need * 100) + '%'; if (prog >= need) { clearInterval(tick); finishMG(); } }
+    }, 100);
+    if (id === 'cams') renderCams();
+  } else if (id === 'slime') {
+    html += `<p class="note">Tap all the slime to mop it up.</p><div class="mg-area" id="slimeArea" style="height:240px"></div>`;
+    P.innerHTML = html + close; const A = $('#slimeArea'); let n = 6;
+    for (let i = 0; i < 6; i++) A.insertAdjacentHTML('beforeend', `<button class="slime" style="left:${rnd(4, 82)}%;top:${rnd(6, 75)}%" aria-label="slime"></button>`);
+    A.onclick = e => { const s = e.target.closest('.slime'); if (!s) return; s.remove(); if (--n === 0) finishMG(); };
+  } else if (id === 'files') {
+    const cols = [['#e8432d', 'RED'], ['#1e88ff', 'BLUE'], ['#ffd23f', 'YELLOW']], files = shuffle([0, 0, 1, 1, 2, 2]);
+    html += `<p class="note">Tap a file, then the cabinet with the same color.</p><div class="mg-area"><div class="files">${files.map((c, i) => `<button class="file" data-f="${c}" style="background:${cols[c][0]}"></button>`).join('')}</div><div class="cabs">${cols.map((c, i) => `<button class="cab" data-c="${i}" style="background:${c[0]};color:${i === 2 ? '#111' : '#fff'}">🗄️ ${c[1]}</button>`).join('')}</div></div>`;
+    P.innerHTML = html + close; let sel = null, n = 6;
+    P.querySelector('.mg-area').onclick = e => {
+      const f = e.target.closest('.file'), c = e.target.closest('.cab');
+      if (f) { P.querySelectorAll('.file').forEach(x => x.classList.remove('sel')); f.classList.add('sel'); sel = f; }
+      if (c && sel) { if (c.dataset.c === sel.dataset.f) { sel.remove(); sel = null; if (--n === 0) finishMG(); } else toast('Wrong cabinet!'); }
+    };
+  } else if (id === 'alarm') {
+    const cols = ['#e8432d', '#2fb35a', '#1e88ff', '#ffd23f'], seq = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4));
+    html += `<p class="note">Watch the lights, then press them in the same order.</p><div class="mg-area"><div class="lights">${cols.map((c, i) => `<button class="light" data-li="${i}" style="background:${c};color:${c}"></button>`).join('')}</div><p class="note" id="alarmMsg">Watch...</p></div>`;
+    P.innerHTML = html + close; let pos = 0, ready = false;
+    const flash = (i, ms) => { const b = P.querySelector(`[data-li="${i}"]`); if (!b) return; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), ms); };
+    const play = () => { ready = false; pos = 0; $('#alarmMsg').textContent = 'Watch...'; seq.forEach((v, k) => setTimeout(() => flash(v, 420), 600 + k * 650)); setTimeout(() => { ready = true; if ($('#alarmMsg')) $('#alarmMsg').textContent = 'Your turn!'; }, 600 + seq.length * 650); };
+    play();
+    P.querySelector('.lights').onclick = e => { const b = e.target.closest('[data-li]'); if (!b || !ready) return; flash(+b.dataset.li, 200);
+      if (+b.dataset.li === seq[pos]) { if (++pos === seq.length) finishMG(); } else { toast('Oops! Watch again.'); play(); } };
+  }
+  $('#mg').hidden = false;
+  const c = $('#mgClose'); if (c) c.onclick = closeMG;
+}
+function renderCams() {
+  const box = $('#camList'); if (!box || !G) return;
+  const seeIn = ['cafe', 'lab', 'admin', 'cells'].map(id => R[id]);
+  box.innerHTML = seeIn.map(r => { const who = G.players.filter(p => p.alive && !p.ghostHidden && roomOf(p.x, p.y) === r && !(p.id === G.me.id));
+    return `<div class="cam"><b>CAM · ${esc(r.name)}</b><br>${who.length ? who.map(p => esc(p.label) + (p.emerged > 0 ? ' 👹' : '')).join('<br>') : '<i>nobody</i>'}</div>`; }).join('');
+}
+function finishMG() { const id = MG.id; closeMG(); myDone(id); toast('✅ Task done!'); }
+function closeMG() { MG.open = false; MG.id = null; $('#mg').hidden = true; }
+
+/* ---------- meetings (Floating Text runs the vote) ---------- */
+let meetSeen = 0, myVote = null;
+function renderMeeting() {
+  const m = G.meet, box = $('#meet');
+  if (!m || (G.phase !== 'meeting' && G.phase !== 'eject')) { box.hidden = true; return; }
+  closeMG(); box.hidden = false;
+  if (meetSeen !== m.no) { meetSeen = m.no; myVote = null; }
+  const P = $('#meetPanel'), alive = G.me.alive;
+  if (G.phase === 'eject') {
+    const e = G.eject || {};
+    P.innerHTML = `<img class="ft" src="../images/find/floating-text.png" alt="Floating Text"><h2>${e.who ? `Floating Text threw ${esc(e.who)} into the lava ball!` : 'Nobody was thrown out.'}</h2>
+      <p style="font-size:1.1rem;font-weight:900">${e.who ? (e.was ? `🦷 ${esc(e.who)} WAS EMMETT!` : `${esc(e.who)} was not Emmett.`) : (Object.keys(e.tally || {}).length ? 'It was a tie, or everyone skipped.' : 'Nobody voted.')}</p>`;
+    return;
+  }
+  const votedIds = Object.keys(m.votes || {});
+  P.innerHTML = `<img class="ft" src="../images/find/floating-text.png" alt="Floating Text">
+    <h2>${m.why === 'report' ? `📢 ${esc(m.byLabel)} found ${esc(m.body)}'s body!` : `📞 ${esc(m.byLabel)} made a FLOATING TEXT CALL!`}</h2>
+    <p class="note">Floating Text says: "Who is Emmett? Vote!" · ${Math.max(0, Math.ceil(G.phaseT))}s left${alive ? '' : ' · you can watch, but ghosts can\'t vote.'}</p>
+    <div class="meet-grid">${G.players.map(p => `<button type="button" class="voter ${p.alive ? '' : 'dead'} ${myVote === p.id ? 'picked' : ''}" data-vote="${p.id}" ${!p.alive || !alive || myVote ? 'disabled' : ''}>
+      <img src="${charPic(charById(p.look))}" alt=""><span>${esc(p.label)}${p.id === G.me.id ? ' (you)' : ''}<small>${votedIds.includes(p.id) ? '✔ voted' : p.alive ? '' : 'gone'}</small></span></button>`).join('')}</div>
+    <div class="row" style="justify-content:center"><button class="btn white" data-vote="skip" ${!alive || myVote ? 'disabled' : ''}>⏭ SKIP VOTE</button></div>`;
+}
+$('#meetPanel').addEventListener('click', e => {
+  const b = e.target.closest('[data-vote]'); if (!b || b.disabled || myVote || !G.me.alive) return;
+  myVote = b.dataset.vote;
+  if (G.client) { NET.vote = `${G.meet.no}:${myVote}`; sendInput(true); } else castVote(G.me, myVote);
+  renderMeeting();
+});
+
+/* ---------- drawing ---------- */
+let cv = $('#cv'), g = cv.getContext('2d'), DPR = 1;
+function sizeCanvas() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * DPR); cv.height = Math.round(cv.clientHeight * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); }
+addEventListener('resize', () => { if (G) sizeCanvas(); });
+function frame(now) {
+  if (!G) return;
+  const dt = Math.min(0.05, Math.max(0, (now - G.last) / 1000)); G.last = now;
+  if (G.client) follow(dt); else { step(dt); if (G.host) broadcast(now); }
+  draw(now / 1000);
+  hud();
+  requestAnimationFrame(frame);
+}
+function drawChar(p, x, y, h, time, alpha) {
+  const c = charById(p.look);
+  g.save(); g.globalAlpha = alpha == null ? 1 : alpha;
+  if (p.emerged > 0 && p.alive) {   // Emmett's real form
+    const im = img('img/emmett.png'); const ih = h * 1.35, iw = ih * 94 / 110, bob = 1 + Math.abs(Math.sin(time * 9)) * 0.08;
+    if (ok(im)) g.drawImage(im, x - iw / 2, y - ih * bob, iw, ih * bob); g.restore(); return;
+  }
+  if (c.sep) {
+    const im = img(`img/${c.id}-walk.png`), f = p.moving ? Math.floor(p.walkT * 3.4) % 8 : 0, s = h * 1.05 / 118;
+    if (ok(im)) { g.translate(x, y - 55 * s); if (p.face < 0) g.scale(-1, 1); g.drawImage(im, f * 109, 0, 109, 118, -46 * s, -63 * s, 109 * s, 118 * s); }
+  } else if (WALK[c.id]) {
+    const A = WALK[c.id], a = A.walk, im = img(`../images/lava/${c.id}-walk.png`), f = p.moving ? Math.floor(p.walkT * 3.2) % a[0] : 0;
+    const s = h * (LOOK[c.id] || 1) / Math.max(A.b[1], A.b[0] * 0.5);
+    if (ok(im)) { g.translate(x, y - A.b[2] * s); if (p.face < 0) g.scale(-1, 1); g.drawImage(im, f * a[1], 0, a[1], a[2], -a[3] * s, -a[4] * s, a[1] * s, a[2] * s); }
+  } else { const im = img(charPic(c)); if (ok(im)) { const r = im.naturalWidth / im.naturalHeight, ih = h, iw = ih * r; g.drawImage(im, x - iw / 2, y - ih, iw, ih); } }
+  g.restore();
+}
+function draw(time) {
+  const W = cv.clientWidth, H = cv.clientHeight, U = Math.min(W, H) / (W < 700 ? 9 : 13);
+  const cam = G.me || { x: 30, y: 15 }, ox = W / 2 - cam.x * U, oy = H / 2 - cam.y * U, P = (x, y) => [ox + x * U, oy + y * U];
+  g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H);
+  // floors
+  const x0 = Math.max(0, Math.floor(cam.x - W / 2 / U) - 1), x1 = Math.min(MW - 1, Math.ceil(cam.x + W / 2 / U) + 1), y0 = Math.max(0, Math.floor(cam.y - H / 2 / U) - 1), y1 = Math.min(MH - 1, Math.ceil(cam.y + H / 2 / U) + 1);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (walk[y * MW + x]) { const r = roomAt[y * MW + x]; g.fillStyle = r.floor; const [px, py] = P(x, y); g.fillRect(px, py, U + 1, U + 1); }
+  // walls
+  g.strokeStyle = '#d9d2c3'; g.lineWidth = Math.max(3, U * 0.12); g.lineCap = 'round'; g.beginPath();
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (walk[y * MW + x]) {
+    const [px, py] = P(x, y);
+    if (!isWalk(x, y - 1)) { g.moveTo(px, py); g.lineTo(px + U, py); }
+    if (!isWalk(x, y + 1)) { g.moveTo(px, py + U); g.lineTo(px + U, py + U); }
+    if (!isWalk(x - 1, y)) { g.moveTo(px, py); g.lineTo(px, py + U); }
+    if (!isWalk(x + 1, y)) { g.moveTo(px + U, py); g.lineTo(px + U, py + U); }
+  }
+  g.stroke();
+  // room names
+  g.textAlign = 'center'; g.font = `800 ${Math.max(11, U * 0.32)}px system-ui, sans-serif`; g.fillStyle = 'rgba(255,255,255,.35)';
+  for (const r of ROOMS) { const [px, py] = P(r.cx, r.top ? r.y1 + 0.9 : r.y2 + 0.4); g.fillText(r.name.toUpperCase(), px, py); }
+  { const [px, py] = P(30, 15.4); g.fillText('MAIN HALLWAY', px, py); }
+  // furniture: cafeteria table, Glob, anomaly pens, the water slide, monitors
+  { const [px, py] = P(SPAWN.x, SPAWN.y); g.fillStyle = '#6b4f33'; g.beginPath(); g.ellipse(px, py, U * 1.4, U * 0.9, 0, 0, 7); g.fill(); }
+  { const [px, py] = P(BREAD.x, BREAD.y - 0.8); g.font = `${U * 0.6}px system-ui`; g.fillText('🍞', px, py); }
+  for (const pen of PENS) {
+    const [px, py] = P(pen.x - 1.6, pen.y - 0.4); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(px, py, U * 3.2, U * 2.8);
+    const im = img(`img/${pen.id}.png`); if (ok(im)) { const ih = U * 1.6, iw = ih * im.naturalWidth / im.naturalHeight; g.drawImage(im, px + U * 1.6 - iw / 2, py + U * 0.9, iw, ih); }
+    g.strokeStyle = G.doorsLocked > 0 ? '#ff5544' : '#9aa'; g.lineWidth = G.doorsLocked > 0 ? 5 : 2; g.beginPath();
+    const bars = G.doorsLocked > 0 ? 8 : 3; for (let i = 0; i <= bars; i++) { g.moveTo(px + i * U * 3.2 / bars, py); g.lineTo(px + i * U * 3.2 / bars, py + U * 0.35); } g.moveTo(px, py); g.lineTo(px + U * 3.2, py); g.stroke();
+  }
+  { const im = img('img/glob.png'), [px, py] = P(GLOB.x, GLOB.y); if (ok(im)) { const ih = U * 1.9, iw = ih * im.naturalWidth / im.naturalHeight, w = 1 + Math.sin(time * 2) * 0.03; g.drawImage(im, px - iw * w / 2, py - ih, iw * w, ih); }
+    for (const h of G.hearts) { for (let k = 0; k < 5; k++) { const a = h.t * 1.3 + k; g.globalAlpha = Math.max(0, 1 - h.t / 3); g.font = `${U * 0.5}px system-ui`; g.fillText('❤️', px + Math.sin(a * 2 + k) * U * 0.9, py - U * 1.6 - h.t * U * 0.9 - k * U * 0.2); } g.globalAlpha = 1; } }
+  { const [px, py] = P(42, 23.5); g.strokeStyle = '#4fc3ff'; g.lineWidth = U * 0.35; g.beginPath(); g.moveTo(px, py); g.bezierCurveTo(px + U * 2, py + U * 0.5, px + U * 1, py + U * 3, px + U * 4, py + U * 4); g.stroke(); }
+  for (const [mx, my] of [[39.5, 1.3], [41.5, 1.3], [43.5, 1.3]]) { const [px, py] = P(mx, my); g.fillStyle = '#122'; g.fillRect(px - U * 0.7, py, U * 1.4, U); g.fillStyle = '#3d8'; g.fillRect(px - U * 0.6, py + U * 0.1, U * 1.2, U * 0.8); }
+  // my task spots
+  const mv = meView();
+  for (const id of mv.tasks) {
+    if (mv.done.includes(id) || myRole().emmett) continue;
+    const spots = id === 'feed' && mv.bread ? PENS.map(p => ({ x: p.x, y: p.y - 1 })) : [TASKS[id]];
+    for (const s of spots) { const [px, py] = P(s.x, s.y); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.globalAlpha = 0.6 + Math.sin(time * 5) * 0.3; g.beginPath(); g.arc(px, py, U * 0.45, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  }
+  // bodies
+  for (const b of G.bodies) {
+    const [px, py] = P(b.x, b.y); g.save(); g.translate(px, py); g.rotate(Math.PI / 2); drawChar({ look: b.look, face: 1, moving: false, walkT: 0, alive: true }, 0, U * 0.4, U * 0.9, time, 0.9); g.restore();
+    g.fillStyle = 'rgba(190,20,20,.55)'; g.beginPath(); g.ellipse(px, py + U * 0.3, U * 0.7, U * 0.25, 0, 0, 7); g.fill();
+    g.font = `${U * 0.4}px system-ui`; g.fillText('🦴', px + U * 0.5, py - U * 0.1);
+  }
+  // players (ghosts only show to other ghosts)
+  const meGhost = !G.me.alive;
+  for (const p of G.players.slice().sort((a, b) => a.y - b.y)) {
+    if (!p.alive && !meGhost && p !== G.me) continue;
+    if (p.copied && !meGhost && p !== G.me) continue;
+    const [px, py] = P(p.x, p.y), h = U * 1.05;
+    g.beginPath(); g.ellipse(px, py + h * 0.05, U * 0.38, U * 0.13, 0, 0, 7); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
+    drawChar(p, px, py + h * 0.05, h, time, p.alive ? 1 : 0.4);
+    g.font = `700 ${Math.max(10, U * 0.22)}px system-ui, sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#000';
+    const lab = p.label + (p.alive ? '' : ' 👻'); g.strokeText(lab, px, py - h * 1.1); g.fillStyle = p === G.me ? '#ffd23f' : '#fff'; g.fillText(lab, px, py - h * 1.1);
+  }
+  // chomp pop
+  for (const f of G.fx) if (f.k === 'chomp' && f.t < 0.8) { const im = img('img/emmett.png'), [px, py] = P(f.x, f.y), s = U * (1.4 + f.t * 0.6); if (ok(im)) { g.globalAlpha = 1 - f.t / 0.8; g.drawImage(im, px - s * 0.43, py - s, s * 0.86, s); g.globalAlpha = 1; } }
+  // darkness outside what you can see
+  if (G.me.alive && G.phase === 'play') {
+    const vr = (myRole().emmett ? EM.emmettVision : EM.vision) * U, [px, py] = P(G.me.x, G.me.y);
+    const gr = g.createRadialGradient(px, py, vr * 0.7, px, py, vr); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.93)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  // intro / messages
+  if (G.phase === 'intro') {
+    g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(0, 0, W, H); g.textAlign = 'center';
+    const emm = myRole().emmett;
+    g.font = `900 ${Math.min(46, W * 0.08)}px system-ui, sans-serif`; g.fillStyle = emm ? '#ff6b5b' : '#9fe7ff';
+    g.fillText(emm ? 'YOU ARE EMMETT' : 'FIND EMMETT', W / 2, H * 0.38);
+    g.font = `700 ${Math.min(20, W * 0.045)}px system-ui, sans-serif`; g.fillStyle = '#fff';
+    g.fillText(emm ? (G.mode === 'emerge' ? 'EMERGE, then CHOMP. Don\'t get caught!' : 'CHOMP people when nobody is looking.') : 'Do your tasks. Emmett is disguised as one of you!', W / 2, H * 0.47);
+    const im = img(emm ? 'img/emmett.png' : '../images/find/floating-text.png'); if (ok(im)) { const ih = Math.min(140, H * 0.2), iw = ih * im.naturalWidth / im.naturalHeight; g.drawImage(im, W / 2 - iw / 2, H * 0.52, iw, ih); }
+  }
+  if (G.copiedMe) { g.textAlign = 'center'; g.font = `900 ${Math.min(26, W * 0.05)}px system-ui`; g.fillStyle = '#ff6b5b'; g.fillText('Emmett copied you! You\'re a ghost now.', W / 2, H * 0.16); }
+}
+function hud() {
+  const W = cv.clientWidth, me = G.me, r = myRole(), tb = G.client ? (NET.snap ? { d: NET.snap.tb[0], t: NET.snap.tb[1] } : { d: 0, t: 1 }) : taskBar();
+  // task bar + my tasks
+  g.textAlign = 'left'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(10, 10, Math.min(260, W - 110), 22); g.fillStyle = '#2fb35a'; g.fillRect(12, 12, (Math.min(260, W - 110) - 4) * Math.min(1, tb.d / Math.max(1, tb.t)), 18);
+  g.font = '800 12px system-ui, sans-serif'; g.fillStyle = '#fff'; g.fillText(`TASKS ${tb.d}/${tb.t}`, 18, 26);
+  const mv = meView(); let y = 52;
+  g.font = '700 13px system-ui, sans-serif';
+  if (r.emmett) { g.fillStyle = '#ff8b7a'; g.fillText('🦷 YOU ARE EMMETT. Fake tasks:', 12, y); y += 18; }
+  for (const id of mv.tasks) { const d = mv.done.includes(id), T = TASKS[id]; const name = id === 'feed' && mv.bread && !d ? 'Feed an anomaly (Anomaly Cells)' : `${T.name} (${R[T.room].name})`;
+    g.fillStyle = d ? '#6fdc8c' : '#fff'; g.fillText((d ? '✔ ' : '• ') + name, 12, y); y += 17; }
+  if (!me.alive) { g.fillStyle = '#9fd0ff'; g.fillText('👻 You\'re a ghost. You can still finish your tasks!', 12, y + 4); }
+  if (G.phase === 'play' && G.me.alive && r.emmett) { g.fillStyle = '#ff8b7a'; g.fillText(me.cd > 0 ? `CHOMP in ${Math.ceil(me.cd)}` : me.emerged > 0 ? `EMERGED! ${Math.ceil(me.emerged)}s` : 'CHOMP ready', 12, y + 4); }
+  // buttons
+  const c = canDo();
+  $('#bChomp').hidden = !c.emm; $('#bEmerge').hidden = !(c.emm && G.mode === 'emerge'); $('#bUse').hidden = !!c.emm;
+  $('#bUse').disabled = !c.use; $('#bReport').disabled = !c.report; $('#bChomp').disabled = !c.chomp; $('#bEmerge').disabled = !c.emerge; $('#bCall').disabled = !c.call;
+  $('#bCall').textContent = `FLOATING TEXT CALL (${G.client ? (NET.secret || {}).calls ?? 1 : me.calls})`;
+  renderMeetingThrottled();
+  if (G.phase === 'over') showEnd();
+}
+let lastMeetRender = 0;
+function renderMeetingThrottled() { const now = performance.now(); if (now - lastMeetRender > 300) { lastMeetRender = now; renderMeeting(); } }
+function showEnd() {
+  if (!$('#endBox').hidden) return;
+  const w = G.client ? NET.snap.win : G.win, emName = G.client ? NET.snap.em : (G.players.find(p => p.emmett) || {}).realLabel;
+  const iWasEmmett = myRole().emmett, crewWon = w !== 'emmett', iWon = iWasEmmett ? !crewWon : crewWon;
+  $('#endPanel').innerHTML = `<img class="ft" src="${crewWon ? '../images/find/floating-text.png' : 'img/emmett.png'}" alt=""><h2>${crewWon ? (w === 'tasks' ? 'ALL THE TASKS ARE DONE!' : 'EMMETT GOT CAUGHT!') : 'EMMETT CHOMPED EVERYONE!'}</h2>
+    <p style="font-weight:900;font-size:1.2rem">${iWon ? '🏆 YOU WIN!' : 'You lost this time.'}</p><p>Emmett was <b>${esc(emName || '?')}</b>.</p>
+    <div class="row" style="justify-content:center"><button class="btn red" id="againBtn">${NET.room ? 'BACK TO THE GAME ROOM' : 'PLAY AGAIN'}</button><button class="btn" id="menuBtn">MENU</button></div>`;
+  $('#endBox').hidden = false; $('#meet').hidden = true;
+  $('#againBtn').onclick = () => { if (NET.room) backToRoom(); else { $('#endBox').hidden = true; startGame(); } };
+  $('#menuBtn').onclick = () => { netLeave(); closeStage(); };
+}
+
+/* =========================================================
+   ONLINE (host runs the game; friends send moves)
+   ========================================================= */
+const NET = { room: null, host: false, quick: false, players: {}, inputs: {}, subs: [], meta: {}, act: {}, myDone: [], lastSend: 0, lastIn: '', snap: null, secret: null, vote: null };
+const rref = p => rtdb.ref('emmett/' + p);
+let lobbyList = {};
+function netOn(ref, ev, fn) { ref.on(ev, fn); NET.subs.push(() => ref.off(ev, fn)); }
+function watchLobby() { if (!rtdb || watchLobby.on) return; watchLobby.on = true; rref('lobby').on('value', s => { lobbyList = s.val() || {}; renderLobby(); }); }
+const myNetPlayer = () => ({ name: ME ? ME.username : 'Someone', who: EM.pick.who, t: Date.now() });
+function renderLobby() {
+  const box = $('#lobby'); if (!box) return;
+  if (!rtdb) { box.innerHTML = '<p class="note">Online games are offline right now.</p>'; return; }
+  if (!ME) { box.innerHTML = '<p class="note">Log in on <a href="/" style="color:#9fd0ff">nwaos.com</a> first to play online (same account). You can still play against computer players below.</p>'; return; }
+  watchLobby();
+  if (NET.room) {
+    const ps = Object.entries(NET.players), n = ps.length, m = NET.meta || {};
+    let status = '';
+    if (NET.quick) {
+      const waited = (Date.now() - (m.wait || m.t || Date.now())) / 1000, myV = !!(NET.players[ME.uid] || {}).vote;
+      status = m.cd ? `<p><b>STARTING IN ${Math.max(0, Math.ceil((m.cd - Date.now()) / 1000))}...</b></p>` : `<p class="note">Waiting for players: ${n} / 10. It starts when 3 are here.</p>` +
+        (waited >= 30 ? `<button class="btn small ${myV ? '' : 'yellow'}" id="voteBots">🤖 ${myV ? 'VOTED! (TAP TO UNDO)' : 'VOTE: FILL WITH COMPUTER PLAYERS'}</button> <span class="note">${ps.filter(([, p]) => p.vote).length} / ${n} voted</span>` : `<p class="note">In ${Math.ceil(30 - waited)} seconds you can vote to add computer players.</p>`);
+    }
+    box.innerHTML = `<p><b>${NET.quick ? '⚡ QUICK MATCH' : NET.host ? 'YOUR GAME' : 'IN ' + esc((lobbyList[NET.room] || {}).name || '') + "'S GAME"}</b> · code ${esc(NET.room)} · ${m.mode === 'emerge' ? '👹 EMERGE' : '🦷 REGULAR'}</p>
+      <ul class="room-list">${ps.map(([uid, p]) => `<li>${uid === ME.uid ? '⭐ ' : ''}${esc(p.name)} <span class="note">(${esc(charById(p.who).name)})</span>${p.vote ? ' 🤖✓' : ''}</li>`).join('')}</ul>${status}
+      <div class="row">${NET.quick ? '' : NET.host ? '<button class="btn red" id="netStart">▶ START FOR EVERYONE</button>' : '<span class="note">Waiting for the host to start...</span>'}<button class="btn" id="netLeave">LEAVE</button></div>`;
+    return;
+  }
+  const open = Object.entries(lobbyList).filter(([, g]) => g && g.open && !g.quick && Date.now() - (g.t || 0) < 6 * 3600e3);
+  box.innerHTML = `<div class="row"><button class="btn red" id="quickBtn">⚡ QUICK MATCH</button><button class="btn yellow" id="hostBtn">🏠 HOST A GAME</button></div>
+    ${open.length ? open.map(([code, g]) => `<div class="row" style="margin-top:8px"><span>${esc(g.name)}'s game · ${g.count || 1} player${(g.count || 1) > 1 ? 's' : ''} · ${g.mode === 'emerge' ? 'EMERGE' : 'REGULAR'}</span>${(g.count || 1) < 10 ? `<button class="btn small green" data-join="${esc(code)}">JOIN</button>` : '<span class="note">full</span>'}</div>`).join('') : '<p class="note">No friends\' games to join right now.</p>'}`;
+}
+setInterval(() => { if (NET.room && NET.quick && !G) renderLobby(); }, 1000);
+$('#lobby').addEventListener('click', e => {
+  if (e.target.closest('#quickBtn')) quickMatch();
+  if (e.target.closest('#hostBtn')) hostGame(false);
+  const j = e.target.closest('[data-join]'); if (j) joinRoom(j.dataset.join, false, false);
+  if (e.target.closest('#netStart')) netStart();
+  if (e.target.closest('#netLeave')) { netLeave(); renderLobby(); renderMenu(); }
+  if (e.target.closest('#voteBots')) { const me = NET.players[ME.uid] || myNetPlayer(); rref(`rooms/${NET.room}/players/${ME.uid}`).set({ ...me, vote: !me.vote }); }
+});
+function joinRoom(code, host, quick) {
+  if (!rtdb || !ME || NET.room) return;
+  Object.assign(NET, { room: code, host, quick: !!quick, players: {}, inputs: {}, act: {}, myDone: [], secret: null, snap: null, vote: null });
+  const me = rref(`rooms/${code}/players/${ME.uid}`); me.set(myNetPlayer()); me.onDisconnect().remove(); rref(`rooms/${code}/inputs/${ME.uid}`).onDisconnect().remove();
+  netOn(rref(`rooms/${code}/players`), 'value', s => { NET.players = s.val() || {}; if (NET.host) rref(`lobby/${code}/count`).set(Object.keys(NET.players).length); renderLobby(); quickCheck();
+    if (G && G.host) for (const p of G.players) if (p.ctl !== 'bot' && p.ctl !== 'local' && !NET.players[p.ctl] && p.alive) { p.alive = false; checkWin(); } });
+  netOn(rref(`rooms/${code}/meta`), 'value', s => {
+    const m = s.val();
+    if (!m) { if (!NET.host) { toast('The host left the game.'); netLeave(); if (G) closeStage(); renderLobby(); } return; }
+    NET.meta = m; NET.quick = !!m.quick;
+    if (!NET.host && m.started && m.round !== NET.round) { NET.round = m.round; clientStart(); }
+    renderLobby(); renderMenu();
+  });
+  if (host) netOn(rref(`rooms/${code}/inputs`), 'value', s => { NET.inputs = s.val() || {}; });
+  else {
+    netOn(rref(`rooms/${code}/state`), 'value', s => { const st = s.val(); if (st) NET.snap = st; });
+    netOn(rref(`secret/${code}/${ME.uid}`), 'value', s => { NET.secret = s.val(); });
+  }
+  renderLobby(); renderMenu();
+}
+function hostGame(quick) {
+  if (!rtdb || !ME || NET.room) return;
+  const code = Math.random().toString(36).slice(2, 7).toUpperCase(), now = Date.now();
+  rref(`rooms/${code}/meta`).set({ host: ME.uid, started: false, round: 0, t: now, wait: now, quick: !!quick, mode: EM.pick.mode }).then(() => {
+    rref(`rooms/${code}`).onDisconnect().remove(); rref(`secret/${code}`).onDisconnect().remove();
+    rref(`lobby/${code}`).set({ name: ME.username, host: ME.uid, open: true, count: 1, t: now, quick: !!quick, mode: EM.pick.mode }); rref(`lobby/${code}`).onDisconnect().remove();
+    joinRoom(code, true, quick);
+  }).catch(e => { console.warn(e); toast("Couldn't start a game. Try again!"); });
+}
+function quickMatch() {
+  if (!rtdb || !ME || NET.room) return;
+  const open = Object.entries(lobbyList).filter(([, g]) => g && g.quick && g.open && (g.count || 1) < 10 && Date.now() - (g.t || 0) < 3600e3).sort((a, b) => (b[1].count || 1) - (a[1].count || 1));
+  if (open.length) joinRoom(open[0][0], false, true); else hostGame(true);
+}
+function quickCheck() {
+  if (!NET.host || !NET.quick || !NET.room || G) return;
+  const ps = Object.values(NET.players), n = ps.length, m = NET.meta || {}, meta = rref(`rooms/${NET.room}/meta`);
+  if (n >= 3 && !m.cd) { NET.meta.cd = Date.now() + 5000; meta.update({ cd: NET.meta.cd }); }
+  else if (n < 3 && m.cd && !m.fill) { NET.meta.cd = null; meta.update({ cd: null }); }
+  if (n && n < 3 && ps.every(p => p.vote) && !m.cd && Date.now() - (m.wait || m.t || 0) >= 30000) { NET.meta.cd = Date.now() + 3000; NET.meta.fill = true; meta.update({ cd: NET.meta.cd, fill: true }); }
+}
+setInterval(() => {
+  if (!NET.host || !NET.quick || !NET.room || G) return;
+  quickCheck(); const m = NET.meta || {};
+  if (m.cd && Date.now() >= m.cd) netStart(m.fill ? Math.max(0, 8 - Object.keys(NET.players).length) : 0);
+}, 500);
+function netLeave() {
+  if (!NET.room || !rtdb) return;
+  const code = NET.room; NET.subs.forEach(f => f()); NET.subs = [];
+  if (NET.host) { rref(`rooms/${code}`).remove(); rref(`lobby/${code}`).remove(); rref(`secret/${code}`).remove(); }
+  else { rref(`rooms/${code}/players/${ME.uid}`).remove(); rref(`rooms/${code}/inputs/${ME.uid}`).remove(); }
+  Object.assign(NET, { room: null, host: false, quick: false, players: {}, meta: {}, snap: null, secret: null });
+}
+function netPick() { if (NET.room && ME) rref(`rooms/${NET.room}/players/${ME.uid}`).set(myNetPlayer()); }
+function netStart(fill) {
+  if (!NET.host) return;
+  const humans = Object.entries(NET.players).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)), used = new Set(humans.map(([, p]) => p.who));
+  const list = humans.map(([uid, p]) => ({ id: uid, uid, look: p.who, label: p.name, ctl: uid === ME.uid ? 'local' : uid }));
+  const want = fill != null ? fill : NET.quick ? 0 : EM.pick.bots;
+  shuffle(CHARS.filter(c => !used.has(c.id))).slice(0, Math.min(want, 10 - list.length)).forEach((c, i) => list.push({ id: 'bot' + i, look: c.id, label: c.name, ctl: 'bot', bot: true }));
+  startGame(list, { host: true, mode: NET.meta.mode || EM.pick.mode });
+  NET.round = (NET.round || 0) + 1; NET.lastSend = 0; NET.sentSecret = {};
+  rref(`lobby/${NET.room}/open`).set(false);
+  rref(`rooms/${NET.room}/meta`).update({ started: true, round: NET.round, cd: null, fill: null });
+  broadcast(performance.now(), true);
+}
+// host: what each friend did (counters, so nothing gets done twice)
+function netActions(p, i) {
+  const n = i.n || {}, seen = p.seenN || (p.seenN = {});
+  for (const k of ['report', 'call', 'chomp', 'emerge']) if ((n[k] || 0) > (seen[k] || 0)) { seen[k] = n[k]; if (k === 'report') doReport(p); else if (k === 'call') doCall(p); else if (k === 'chomp') doChomp(p); else doEmerge(p); }
+  for (const id of i.done || []) taskDone(p, id);
+}
+function broadcast(now, force) {
+  if (!NET.room) return;
+  if (!force && now - NET.lastSend < 90) return; NET.lastSend = now;
+  // votes from friends
+  if (G.meet && G.phase === 'meeting') for (const p of G.players) if (p.ctl !== 'bot' && p.ctl !== 'local') { const v = (NET.inputs[p.ctl] || {}).vote; if (v) { const [no, t] = String(v).split(':'); if (+no === G.meet.no) castVote(p, t); } }
+  const r2 = v => Math.round(v * 100) / 100, tb = taskBar(), emm = G.players.find(p => p.emmett);
+  rref(`rooms/${NET.room}/state`).set({
+    t: r2(G.t), ph: G.phase, pt: r2(G.phaseT), mode: G.mode, tb: [tb.d, tb.t], dl: r2(G.doorsLocked), hn: G.hearts.length ? r2(G.hearts[G.hearts.length - 1].t) : -1,
+    p: G.players.map(p => ({ i: p.id, c: p.look, l: p.label, x: r2(p.x), y: r2(p.y), f: p.face, a: p.alive ? 1 : 0, m: p.moving ? 1 : 0, e: p.emerged > 0 ? 1 : 0, cp: p.copied ? 1 : 0 })),
+    b: G.bodies.map(b => [r2(b.x), r2(b.y), b.look, b.label]),
+    fx: G.fx.filter(f => f.k === 'chomp').map(f => [r2(f.x), r2(f.y), r2(f.t)]),
+    mt: G.meet ? { no: G.meet.no, by: G.meet.byLabel, why: G.meet.why, body: G.meet.body, v: G.meet.votes } : null,
+    ej: G.eject && G.phase === 'eject' ? G.eject : null,
+    win: G.win || '', em: G.win && G.phase === 'over' ? emm.realLabel : '',
+  }).catch(() => {});
+  // each friend's secret: am I Emmett, my tasks, what I finished, my calls, my cooldowns
+  for (const p of G.players) if (p.ctl !== 'bot' && p.ctl !== 'local') {
+    const sec = { emmett: !!p.emmett, tasks: p.tasks, done: p.done, calls: p.calls, cd: r2(p.cd), em: r2(p.emerged), kills: p.kills, copied: p.copied ? 1 : 0 };
+    const key = JSON.stringify(sec); if (NET.sentSecret[p.ctl] !== key) { NET.sentSecret[p.ctl] = key; rref(`secret/${NET.room}/${p.ctl}`).set(sec).catch(() => {}); }
+  }
+}
+// friends: show the host's game
+function clientStart() {
+  startGame([{ id: ME.uid, look: EM.pick.who, label: ME.username, ctl: 'local' }]);
+  G.client = true; G.players = []; G.byId = {}; NET.myDone = []; NET.act = {}; NET.vote = null; NET.snap = null; MG.bread = false;
+  G.me = mkPlayer({ id: ME.uid, look: EM.pick.who, label: ME.username }, 0);
+}
+function follow(dt) {
+  const st = NET.snap; if (!st) return;
+  G.phase = st.ph; G.phaseT = st.pt; G.t = st.t; G.mode = st.mode; G.doorsLocked = st.dl || 0;
+  if (st.hn >= 0 && st.hn < 0.2 && !G.hearts.some(h => h.t < 0.3)) G.hearts.push({ t: st.hn }); G.hearts.forEach(h => h.t += dt); G.hearts = G.hearts.filter(h => h.t < 3);
+  const seen = new Set();
+  for (const q of st.p || []) {
+    let p = G.byId[q.i]; seen.add(q.i);
+    if (!p) { p = G.byId[q.i] = mkPlayer({ id: q.i, look: q.c, label: q.l }, 0); p.x = q.x; p.y = q.y; G.players.push(p); loadLook(q.c); }
+    const ox = p.x, oy = p.y;
+    if (q.i === ME.uid) { p.x = q.x; p.y = q.y; }   // my own spot comes back from the host
+    else { p.x += (q.x - p.x) * Math.min(1, dt * 12); p.y += (q.y - p.y) * Math.min(1, dt * 12); }
+    p.walkT += Math.hypot(p.x - ox, p.y - oy); p.look = q.c; p.label = q.l; p.face = q.f; p.alive = !!q.a; p.moving = !!q.m; p.emerged = q.e ? 1 : 0; p.copied = !!q.cp;
+  }
+  G.me = G.byId[ME.uid] || G.me;
+  const sec = NET.secret || {}; G.me.cd = sec.cd || 0; G.me.emerged = sec.em || G.me.emerged; G.me.calls = sec.calls ?? 1;
+  if (sec.copied && !G.copiedMe) G.copiedMe = true;
+  G.bodies = (st.b || []).map(([x, y, look, label]) => ({ x, y, look, label }));
+  G.fx = (st.fx || []).map(([x, y, t]) => ({ k: 'chomp', x, y, t }));
+  G.meet = st.mt ? { no: st.mt.no, byLabel: st.mt.by, why: st.mt.why, body: st.mt.body, votes: st.mt.v || {} } : null;
+  G.eject = st.ej || null;
+  if (st.ph === 'over') G.phase = 'over';
+  sendInput(false);
+}
+function sendInput(force) {
+  if (!NET.room || !ME) return;
+  const x = Math.round(((K.right - K.left) + K.pad.x) * 100) / 100, y = Math.round(((K.down - K.up) + K.pad.y) * 100) / 100;
+  const inp = { x: MG.open ? 0 : x, y: MG.open ? 0 : y, n: NET.act, done: NET.myDone };
+  if (NET.vote) inp.vote = NET.vote;
+  const key = JSON.stringify(inp), now = performance.now();
+  if (!force && (key === NET.lastIn ? now - NET.lastSend < 1000 : now - NET.lastSend < 60)) return;
+  NET.lastIn = key; NET.lastSend = now;
+  rref(`rooms/${NET.room}/inputs/${ME.uid}`).set(inp).catch(() => {});
+}
+function backToRoom() {
+  if (G) closeStage();
+  if (NET.room && ME) netPick();
+  if (NET.host && NET.room) { const now = Date.now(); NET.meta = { ...NET.meta, started: false, wait: now, cd: null, fill: null };
+    rref(`rooms/${NET.room}/meta`).update({ started: false, wait: now, cd: null, fill: null }); rref(`lobby/${NET.room}/open`).set(true); rref(`secret/${NET.room}`).remove(); }
+  renderLobby();
+}
+
+renderMenu(); renderLobby();
+</script>
+</body>
+</html>
