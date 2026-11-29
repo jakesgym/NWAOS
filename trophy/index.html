@@ -423,7 +423,7 @@ const platforms = [
   { x: 60,   y: 220, w: 260, h: 22, color: "#9ca3af" },                  // starting gray platform
   { x: 500,  y: 470, w: 130, h: 22, color: "#9ca3af", trophy: true },    // trophy platform
   { x: -270, y: 400, w: 210, h: 22, color: "#9ca3af", hidden: true },    // secret platform (left)
-  { x: -630, y: 330, w: 50, h: 14, color: "#9ca3af", tiny: true },       // TINY secret platform, off the edge of the screen (only after the ladder)
+  { x: -610, y: 330, w: 110, h: 14, color: "#9ca3af", tiny: true },       // TINY secret platform, off the edge of the screen (only after the ladder)
   { x: -200, y: 2400, w: 1400, h: 40, color: "#2e1a47", void: true }     // void floor: ends just past the ladder (left) and the Void Trophy (right)
 ];
 // The void
@@ -508,7 +508,7 @@ function update(dt) {
     target = { ...WIDE_CAM, cx: Math.max(WIDE_CAM.cx, -520 + innerWidth / 2 / sc) };
   }
   if (!inVoid && !king && p.x < -330) {   // out past the coin platform: camera follows YOU, so the main platform is off screen
-    target = { cx: p.x, cy: 330, vw: 700 };
+    target = { cx: p.x, cy: 330, vw: 620 };
   }
   if (inVoid) {   // camera follows you down into the void
     target = { cx: Math.max(blob.dead ? -100 : 400, Math.min(1250, p.x)), cy: p.y > 2460 ? p.y - 60 : Math.min(p.y - 60, 2240), vw: 800 };
@@ -1629,7 +1629,7 @@ function draw(dt) {
       ctx.fillStyle = "#a855f7"; ctx.fillRect(pl.x, pl.y, pl.w, 3);
       continue;
     }
-    if (pl.tiny && !p.returned) continue;
+    if (pl.tiny && !(p.returned && (p.x < -330 || portalMode))) continue;   // only shows up once you're out there, so it never peeks into view
     ctx.globalAlpha = pl.hidden ? Math.max(reveal, blob.dead ? 1 : 0) : 1;
     ctx.fillStyle = pl === platforms[0] && portalMode && !king ? "#1e3a5f" : pl.color;
     roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill();
