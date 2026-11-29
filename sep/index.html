@@ -333,7 +333,7 @@ function netPre(dt){if(!NET.on)return;if(NET.host)hostGhostDiff();if(NET.client&
  if(NET.host){if(NET.meta&&NET.meta.host&&NET.meta.host!==NET.uid&&Date.now()-(NET.meta.beat||0)<9000){netBecomeClient();msg('📡 Someone else is running the facility now.','#9cf');}}
  else if(NET.client&&NET.meta!==null&&(!NET.meta||!NET.meta.beat||Date.now()-NET.meta.beat>9000)&&Date.now()-(NET.claimT||0)>3000){NET.claimT=Date.now();netClaimHost(false);}
  updGhosts();
- for(const ev of NET.inQ.splice(0)){if(ev.gift){S.eb+=ev.gift.eb||0;S.pts+=ev.gift.pts||0;save();msg('🎁 The creator sent you '+(ev.gift.eb?ev.gift.eb+' e-bucks':'')+(ev.gift.eb&&ev.gift.pts?' and ':'')+(ev.gift.pts?ev.gift.pts+' SEP point'+(ev.gift.pts>1?'s':''):'')+'!','#ffe14a');SFX.cash();if(mode==='menu')menuRefresh();}if(ev.m)msg(ev.m[0],ev.m[1]||undefined);if(ev.earn)earn(ev.earn[0],ev.earn[1]);if(ev.pt&&P&&!P.dead&&P.lid===ev.lid)patchP(ev.pt);if(ev.zb)zbIn(ev.zb);}
+ for(const ev of NET.inQ.splice(0)){if(ev.gift){S.eb+=ev.gift.eb||0;S.pts+=ev.gift.pts||0;save();msg('🎁 The creator sent you '+(ev.gift.eb?ev.gift.eb+' e-bucks':'')+(ev.gift.eb&&ev.gift.pts?' and ':'')+(ev.gift.pts?ev.gift.pts+' SEP point'+(ev.gift.pts>1?'s':''):'')+'!','#ffe14a');SFX.cash();if(mode==='menu')menuRefresh();}if(ev.xray){XRAY=ev.xray>0;S.fogOff=XRAY;msg(XRAY?'👁 An admin let you see through walls!':'🚫 An admin turned off seeing through walls for you.','#9cf');if(mode==='menu')menuRefresh();}if(ev.m)msg(ev.m[0],ev.m[1]||undefined);if(ev.earn)earn(ev.earn[0],ev.earn[1]);if(ev.pt&&P&&!P.dead&&P.lid===ev.lid)patchP(ev.pt);if(ev.zb)zbIn(ev.zb);}
  if(NET.client){if(NET.snapIn){applySnap(NET.snapIn);NET.snapIn=null;}
   for(const e of ents){if(e===P||e.tx===undefined)continue;const k=Math.min(1,dt*10);const ox=e.x,oy=e.y;e.x+=(e.tx-e.x)*k;e.y+=(e.ty-e.y)*k;const mv=Math.hypot(e.x-ox,e.y-oy);if(mv>.2)e.walk=(e.walk||0)+mv*.12;}}
   if(NET.host){
@@ -452,7 +452,7 @@ function onlineMenuHTML(){
   h+=`<p>Signed in as <b>${esc(ACCT.name)}</b>${S.admin?' <span style="color:#b46bff">(creator: admin + E58)</span>':''} · <a href="#" id="lgOut">sign out</a><br><span class="note">${ACCT.dbOk===false?'⚠ Cloud saves aren\'t switched on yet, so progress saves on this device only.':'☁ Progress saves to your account.'}</span></p>`;
   if(NET.on){const n=NET.count();h+=`<p>🟢 Online in <b>${roomName(NET.room)}</b>${NET.room!=='main'?` (code <b style="letter-spacing:2px">${NET.room}</b>)`:''} · ${n} player${n===1?'':'s'} · ${NET.host?'you\'re running it':'connected'} <button class="btn sec" id="netLeave">Leave</button></p>`;
    const names=Object.entries(NET.states).filter(([u,s])=>s&&s.n).map(([u,s])=>esc(s.n)+(s.st&&!s.st.dead?' ('+(s.st.kind==='a'?(AD[decV(s.st.type)]||{}).name||'anomaly':decV(s.st.role))+')':' (picking)'));h+=`<p class="note">${names.join(' · ')}</p>`;
-   if(S.admin){const others=Object.entries(NET.states).filter(([u,s])=>u!==NET.uid&&s&&s.n);if(others.length)h+=`<p style="margin-top:8px"><b>🎁 Send to players</b></p>`+others.map(([u,s])=>`<div class="row" style="gap:5px;margin:3px 0;align-items:center"><span style="min-width:110px">${esc(s.n)}</span>${[[10,0],[100,0],[0,1],[0,5]].map(([e,p])=>`<button class="btn sec" style="padding:3px 8px;font-size:12px" data-gift="${u}" data-eb="${e}" data-pts="${p}">+${e?e+' E$':p+' pt'+(p>1?'s':'')}</button>`).join('')}</div>`).join('');}}
+   if(S.admin){const others=Object.entries(NET.states).filter(([u,s])=>u!==NET.uid&&s&&s.n);if(others.length)h+=`<p style="margin-top:8px"><b>🎁 Send to players</b></p>`+others.map(([u,s])=>`<div class="row" style="gap:5px;margin:3px 0;align-items:center"><span style="min-width:110px">${esc(s.n)}</span>${[[10,0],[100,0],[0,1],[0,5]].map(([e,p])=>`<button class="btn sec" style="padding:3px 8px;font-size:12px" data-gift="${u}" data-eb="${e}" data-pts="${p}">+${e?e+' E$':p+' pt'+(p>1?'s':'')}</button>`).join('')}<button class="btn sec" style="padding:3px 8px;font-size:12px" data-xray="${u}" data-on="1">👁 See through walls</button><button class="btn sec" style="padding:3px 8px;font-size:12px" data-xray="${u}" data-on="0">🚫 No seeing through walls</button></div>`).join('');}}
   else h+=`<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" id="netMain">🌐 Join the main facility</button><button class="btn sec" id="netNew">＋ New empty facility</button><input id="netCode" placeholder="code" maxlength="8" style="width:80px;text-transform:uppercase"><button class="btn sec" id="netJoin">Join code</button></div><p class="note">Or just pick a role below to play single player.</p>`;}
  if(NET.err)h+=`<p style="color:#ff9a9a">${esc(NET.err)}</p>`;
  return h+'</div>';}
@@ -472,7 +472,9 @@ function bindOnlineMenu(m){const $=id=>document.getElementById(id);let quid=null
  if($('netNew'))$('netNew').onclick=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let id='';for(let i=0;i<5;i++)id+=c[Math.floor(Math.random()*c.length)];netJoin(id);};
  if($('netJoin'))$('netJoin').onclick=()=>{const v=($('netCode').value||'').trim().toUpperCase();if(!/^[A-Z0-9]{4,8}$/.test(v)){NET.err='Type the facility code your friend sees.';menuRefresh();return;}netJoin(v);};
  m.querySelectorAll('[data-gift]').forEach(b=>b.onclick=()=>{NET.ref('inbox/'+b.dataset.gift).push({gift:{eb:+b.dataset.eb,pts:+b.dataset.pts}});b.textContent='Sent! ✓';});
+ m.querySelectorAll('[data-xray]').forEach(b=>b.onclick=()=>{NET.ref('inbox/'+b.dataset.xray).push({xray:b.dataset.on==='1'?1:-1});b.textContent='Sent! ✓';});
  if($('netLeave'))$('netLeave').onclick=()=>{netLeave();menuRefresh();};}
+let XRAY=false;const fogFree=()=>!NET.on||!!S.admin||XRAY;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ================= map =================
@@ -1002,10 +1004,10 @@ function axes(){let ax=((K.d||K.arrowright)?1:0)-((K.a||K.arrowleft)?1:0),ay=((K
  joy.addEventListener('pointermove',ev=>{if(ev.pointerId===JOY.id)mv(ev);});
  const end=ev=>{if(ev.pointerId===JOY.id){JOY.id=null;JOY.x=JOY.y=0;knob.style.transform='';}};joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);})();
 function hotbarTap(x,y){if(!P||P.dead||!(P.kind==='h'||P.type==='ee3'||(P.type==='ee140'&&P.disguised))||P.sticky||mode!=='play')return false;const n=6,sz=50,x0=VW/2-n*(sz+6)/2;if(y<VH-sz-16||y>VH-16)return false;const i=Math.floor((x-x0)/(sz+6));if(i<0||i>5)return false;if(P.items[i])P.sel=i;return true;}
-function touchButtons(){if(!P||P.dead)return[];if(P.kind==='h'&&P.camView)return[['camprev','◀','Cam'],['camnext','▶','Cam'],['camoff','✖','Stop'],['r','↺','Respawn']];if(P.kind==='h'){if(P.sticky)return[['e','✋','Use'],['t','✏️','Draw'],['b','🛒','Shop'],['r','↺','Respawn']];return[['e','✋','Use'],['p','👊','Punch'],...(P.steven?[['q','💥','Slam'],['f','😋','Eat']]:[]),['next','🔄','Item'],['sprint','🏃','Sprint'],['g','⬇️','Drop'],['c','🔲','Cage'],['b','🛒','Shop'],['r','↺','Respawn']];}
+function touchButtons(){if(!P||P.dead)return[];if(P.arcade)return[['e','✋','Use'],['q','🌱','Seed'],['escape','✖','Stop playing']];if(P.in193&&P.in193.arc)return[['e','✋','Use'],['q','🌱','Seed'],['r','↺','Respawn']];if(P.kind==='h'&&P.camView)return[['camprev','◀','Cam'],['camnext','▶','Cam'],['camoff','✖','Stop'],['r','↺','Respawn']];if(P.kind==='h'){if(P.sticky)return[['e','✋','Use'],['t','✏️','Draw'],['b','🛒','Shop'],['r','↺','Respawn']];return[['e','✋','Use'],['p','👊','Punch'],...(P.steven?[['q','💥','Slam'],['f','😋','Eat']]:[]),['next','🔄','Item'],['sprint','🏃','Sprint'],['g','⬇️','Drop'],['c','🔲','Cage'],['b','🛒','Shop'],['r','↺','Respawn']];}
  const m={ee140:[['f','💪','Pull/struggle'],['q','👻','Phase/possess'],['g','🫥','Invisible'],['t','🐙','Tentacle']],ee144:[['e','🍕','Eat'],['q','➗','Split'],['g','🔗','Merge'],['tab','🔄','Switch'],['f','👥','All'],['h','😠','Angry']],ee42:[['h','😡','Roar']],ee103:[['f','🔁','Auto'],['q','⬇️','Pull in']],ee8:[['g','🟢','Goo'],['h','😢','Sad']],ee3:[['q','🦵','Kick'],['f','🗡️','Stab'],['h','😤','Argh'],['e','✋','Pick up'],['g','⬇️','Drop'],['next','🔄','Item']],ee88:[['h','😡','Roar']],ee12:[['q','😬','Emerge'],['h','😡','Roar']],ee24:[['q','🍞','Eat door'],[' ','⭕','Bake'],['h','😡','Roar']],ee9:[['tab','👆','Who'],['h','😡','Roar']],ee20:[['f','☄️','Death ray'],['g','🧟','Alive'],['q','💥','Blow door']],ee27:[['q','📣','Call out']],ee40:[['q','📞','Ring'],['e','💬','Chat'],['t','📍','Move']],ee334:[['q','📞','Ring'],['e','💬','Chat'],['t','📍','Move']],ee58:[['l','🛗','Floors']]}[P.type]||[];const ex=[];if(P.type==='ee140'&&P.disguised&&P.items&&P.items.length)ex.push(['p','🔫','Shoot'],['next','🔄','Item']);if(anomEatOpt(P)&&!m.some(x=>x[0]==='e'))ex.push(['e','😋','Eat']);if(!AD[P.type].stat&&P.type!=='ee58')ex.push(['sprint','🏃','Sprint']);return ex.concat(m,[['r','↺','Respawn']]);}
 let tbKey='';
-const KEYNAME={e:'E',p:'Click',q:'Q',f:'F',next:'Wheel',sprint:'Shift',g:'G',c:'C',b:'B',r:'R',h:'H',' ':'Space',tab:'Tab',camprev:'A',camnext:'D',camoff:'Esc',t:'T',mayo:'R-click',chat:'Enter',l:'L'};
+const KEYNAME={e:'E',p:'Click',q:'Q',f:'F',next:'Wheel',sprint:'Shift',g:'G',c:'C',b:'B',r:'R',h:'H',' ':'Space',tab:'Tab',camprev:'A',camnext:'D',camoff:'Esc',t:'T',mayo:'R-click',chat:'Enter',l:'L',escape:'Esc'};
 let dbKey='';
 function updDeskBar(){let el=document.getElementById('deskBar');if(!el){el=document.createElement('div');el.id='deskBar';document.body.appendChild(el);}
  const show=!TOUCH&&!S.deskOff&&mode==='play'&&!uiOpen()&&P&&!P.dead;el.style.display=show?'flex':'none';if(!show){dbKey='';return;}
@@ -1505,33 +1507,68 @@ function slotSpin(e){if((e.slotCd||0)>gameT){msg('🎰 Still spinning...');retur
   else msg('No match. You\'re still not allergic to anything new.');},900);}
 function bottleFlip(){S.flips=(S.flips||0)+1;save();msg('🍾 You flip the E29 Noob Bottle... it spins... and spins... and '+pick(['bounces off the table.','lands on its side.','rolls away.','almost lands! ...no.','lands on its cap for 0.1 seconds, then falls.'])+' (Flips: '+S.flips+' · Landed: 0. It never lands.)','#cfe');}
 // ---- 166 Arcade Machine: it traps you inside the game ----
-const CROPS=['🥕','🌽','🍅','🥔'];
-function newFarm(){return{plots:Array.from({length:12},()=>({s:0,t:0,c:0})),coins:0,seeds:6};}
-function farmTick(f,dt){for(const p of f.plots){if(p.s===1||p.s===2){p.t+=dt*(p.w?1.8:1);if(p.t>6){p.t=0;p.s++;p.w=false;}}}}
-function farmClick(f,i){const p=f.plots[i];if(p.s===0){if(f.seeds<=0){if(f.coins>=2){f.coins-=2;f.seeds+=3;}else return 'Out of seeds! Harvest something first.';}f.seeds--;p.s=1;p.t=0;p.c=Math.floor(Math.random()*CROPS.length);tone(500,.05,'square',.03);return 'Planted a seed!';}
- if(p.s<3){p.w=true;tone(700,.04,'sine',.03);return 'Watered 💧 (it grows faster)';}p.s=0;f.coins+=3;tone(880,.07,'square',.04);return 'Harvested '+CROPS[p.c]+' +3 coins';}
-function arcadeStart(){if(!P||P.arcade||P.in193)return;P.arcade={farm:newFarm(),play:0,suck:rnd(25,55),note:'Click a plot to plant. Click again to water. Click ripe crops to harvest!'};arcadeDraw();openOv('arcdlg');}
-function arcadeDraw(){const a=P&&P.arcade;const el=document.getElementById('arcP');if(!a){closeOv('arcdlg');return;}const f=a.farm;
- const ic=p=>p.s===0?'':p.s===1?'🌱':p.s===2?'🌿':CROPS[p.c];
- el.innerHTML=`<h2 style="margin:0">🕹️ Ě66 · HAPPY FARM</h2><p style="margin:4px 0;color:#c9e8b0">🪙 ${f.coins} coins · 🌰 ${f.seeds} seeds <small style="color:#9aa4ae">(out of seeds? planting buys 3 for 2 coins)</small></p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;background:#5a8a3a;border:4px solid #3a2a1a;border-radius:10px">${f.plots.map((p,i)=>`<button data-p="${i}" style="height:62px;font-size:30px;background:${p.w?'#4a3424':'#6b4a2a'};border:2px solid #3a2a1a;border-radius:8px;cursor:pointer">${ic(p)}</button>`).join('')}</div><p style="margin:6px 0;color:#ffe9a0;min-height:18px">${esc(a.note)}</p><button class="card" id="arcX" style="width:100%">Stop playing</button>`;
- el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{a.note=farmClick(f,+b.dataset.p)||'';arcadeDraw();});document.getElementById('arcX').onclick=()=>{P.arcade=null;closeOv('arcdlg');};}
-function arcTick(dt){const a=P&&P.arcade;if(!a)return;if(P.dead){P.arcade=null;closeOv('arcdlg');return;}if(!document.getElementById('arcdlg').classList.contains('on')){P.arcade=null;return;}farmTick(a.farm,dt);a.play+=dt;
- if(Math.floor(a.play)!==Math.floor(a.play-dt))arcadeDraw();
- if(a.play>=a.suck){const f=a.farm;P.arcade=null;closeOv('arcdlg');suckArcade(P,f);}}
-function suckArcade(e,f){e.in193={arc:true,x:0,y:40,farm:f||newFarm(),holes:[],climb:0};e.r193={x:e.x,y:e.y};e.x=(R.fun.x1+2)*T;e.y=(R.fun.y1-2.5)*T;e.path=null;tone(90,.6,'sawtooth',.06,-60);}
-function tickArc(e,dt){const s2=e.in193,f=s2.farm;farmTick(f,dt);const[ax,ay]=uiOpen()?[0,0]:axes();s2.x=clamp(s2.x+ax*120*dt,-230,230);s2.y=clamp(s2.y+ay*120*dt,-150,150);if(ax||ay){e.walk+=dt*8;}
- if(pressed.has('e')){let bi=-1,bd=44;f.plots.forEach((p,i)=>{const px=-150+(i%4)*100,py=-75+Math.floor(i/4)*75;const d=Math.hypot(px-s2.x,py-s2.y);if(d<bd){bd=d;bi=i;}});if(bi>=0)s2.note=farmClick(f,bi);}}
-function drawArc(){const c=ctx,s2=P.in193,f=s2.farm,Z=Math.min(VW,VH)/560;c.fillStyle='#120a24';c.fillRect(0,0,VW,VH);c.save();c.translate(VW/2,VH/2);c.scale(Z,Z);
- c.fillStyle='#6ab04c';c.fillRect(-260,-180,520,360);c.fillStyle='#78c058';for(let k=0;k<80;k++)c.fillRect(-255+(k*67)%510,-175+(k*41)%350,6,6);
- c.fillStyle='#b5651d';c.fillRect(170,-170,80,60);c.fillStyle='#c0392b';c.beginPath();c.moveTo(165,-170);c.lineTo(210,-200);c.lineTo(255,-170);c.fill();c.fillStyle='#8b5a2b';for(let x=-260;x<260;x+=20)c.fillRect(x,168,4,12);c.fillRect(-260,172,520,3);
- f.plots.forEach((p,i)=>{const px=-150+(i%4)*100,py=-75+Math.floor(i/4)*75;c.fillStyle=p.w?'#4a3424':'#6b4a2a';c.fillRect(px-34,py-24,68,48);c.font='30px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.s===0?'':p.s===1?'🌱':p.s===2?'🌿':CROPS[p.c],px,py);});
- const others=ents.filter(o=>o.in193&&o.in193.arc&&!o.dead&&o!==P);for(const o of others){const p=o.in193;c.fillStyle=o.color;c.fillRect(p.x-7,p.y-4,14,16);c.fillStyle='#fff';c.font='9px system-ui';c.textAlign='center';c.fillText(o.name,p.x,p.y-28);}
- c.fillStyle=P.color||'#ff8c1a';c.fillRect(s2.x-7,s2.y-4+Math.sin(P.walk||0)*1.5,14,16);c.fillStyle=P.skin||'#151515';c.beginPath();c.arc(s2.x,s2.y-11,8,0,7);c.fill();c.fillStyle='#e8c050';c.fillRect(s2.x-11,s2.y-20,22,4);c.fillRect(s2.x-6,s2.y-26,12,7);
- c.restore();c.textBaseline='alphabetic';
- c.fillStyle='rgba(0,0,0,.25)';for(let y=0;y<VH;y+=4)c.fillRect(0,y,VW,1);
- c.fillStyle='rgba(8,10,14,.7)';rrect(c,VW/2-280,18,560,50,10);c.fill();c.fillStyle='#ffe14a';c.font='bold 15px system-ui';c.textAlign='center';c.fillText('🪙 '+f.coins+'   🌰 '+f.seeds+'   HAPPY FARM',VW/2,38);c.fillStyle='#c9d1d9';c.font='13px system-ui';c.fillText((s2.note||'WASD: walk · E: plant / water / harvest')+'   ·   R R: respawn',VW/2,58);}
+// ===== Ě66 HAPPY FARM: a little farming game with a house, flowers and townsfolk =====
+const SEEDS={daisy:{n:'Daisy',ic:'🌼',cost:2,sell:4,grow:5},tulip:{n:'Tulip',ic:'🌷',cost:5,sell:11,grow:7},rose:{n:'Rose',ic:'🌹',cost:10,sell:24,grow:9},sun:{n:'Sunflower',ic:'🌻',cost:20,sell:50,grow:12}};
+const SKEYS=Object.keys(SEEDS);
+function newFarm(){return{plots:Array.from({length:12},()=>({s:0,t:0,k:'daisy',w:false})),coins:0,seeds:{daisy:4,tulip:0,rose:0,sun:0},flowers:{daisy:0,tulip:0,rose:0,sun:0},sel:'daisy',can:false,big:false,hat:false,sleepT:0};}
+function myFarm(){if(!S.farm||!S.farm.plots)S.farm=newFarm();return S.farm;}
+const FW=680,FH=420;
+function plotPos(i){const c=i%4,r=Math.floor(i/4);return{x:250+c*66,y:110+r*60};}
+const FSPOTS=[{k:'house',x:105,y:150,lab:'Sleep in your house (all your flowers grow)'},{k:'rosa',x:585,y:105,lab:'Talk to Rosa (seeds & stuff)'},{k:'bo',x:585,y:300,lab:'Talk to Bo (he buys flowers)'}];
+function farmTick(f,dt){for(const p of f.plots){if(p.s===1||p.s===2){p.t+=dt*(p.w?(f.can?3:2):1);if(p.t>=SEEDS[p.k].grow){p.t=0;p.s++;p.w=false;}}}}
+function farmNear(st){const f=st.farm;let best=null,bd=40;for(const sp of FSPOTS){const d=Math.hypot(sp.x-st.x,sp.y-st.y);if(d<bd){bd=d;best={spot:sp,lab:sp.lab};}}
+ f.plots.forEach((p,i)=>{const q=plotPos(i);const d=Math.hypot(q.x-st.x,q.y-st.y);if(d<bd){bd=d;const lab=p.s===0?(f.seeds[f.sel]>0?'Plant a '+SEEDS[f.sel].n+' seed':'No '+SEEDS[f.sel].n+' seeds (Q: switch, or buy from Rosa)'):p.s<3?'Water the '+SEEDS[p.k].n:'Pick the '+SEEDS[p.k].n;best={plot:i,lab};}});return best;}
+function farmUse(e,st){const f=st.farm,n=farmNear(st);if(!n)return;
+ if(n.plot!=null){const p=f.plots[n.plot];if(p.s===0){if(f.seeds[f.sel]>0){f.seeds[f.sel]--;p.s=1;p.t=0;p.k=f.sel;p.w=false;tone(500,.05,'square',.03);st.note='Planted a '+SEEDS[f.sel].n+'.';}else st.note='Out of '+SEEDS[f.sel].n+' seeds! Press Q to switch, or buy more from Rosa.';}
+  else if(p.s<3){p.w=true;tone(700,.04,'sine',.03);st.note='Watered 💧';}else{f.flowers[p.k]++;st.note='Picked a '+SEEDS[p.k].ic+' '+SEEDS[p.k].n+'! Sell it to Bo.';p.s=0;tone(880,.07,'square',.04);}save();return;}
+ const k=n.spot.k;if(k==='house'){if((f.sleepT||0)>Date.now()){st.note='You\'re not sleepy yet.';return;}f.sleepT=Date.now()+30000;for(const p of f.plots)if(p.s===1||p.s===2){p.s++;p.t=0;}st.note='💤 You took a nap. Everything grew!';save();return;}
+ farmShop(e,st,k);}
+function farmShop(e,st,k){const f=st.farm,el=document.getElementById('arcP');const row=(id,txt,ok)=>`<button class="card" data-fs="${id}" ${ok?'':'disabled'} style="display:block;width:100%;margin:4px 0;text-align:left">${txt}</button>`;
+ let h='';if(k==='rosa'){h=`<h2 style="margin:0">🌸 Rosa's Seed Stall</h2><p style="margin:4px 0;color:#c9e8b0">🪙 ${f.coins} coins</p>`+SKEYS.map(s2=>row('s1_'+s2,`${SEEDS[s2].ic} ${SEEDS[s2].n} seed · ${SEEDS[s2].cost} coins <small>(sells for ${SEEDS[s2].sell})</small>`,f.coins>=SEEDS[s2].cost)+row('s5_'+s2,`${SEEDS[s2].ic} ×5 ${SEEDS[s2].n} seeds · ${SEEDS[s2].cost*5} coins`,f.coins>=SEEDS[s2].cost*5)).join('')+
+  (f.can?'':row('can','🚿 Shiny Watering Can · 40 coins <small>(watered flowers grow 3× faster)</small>',f.coins>=40))+(f.big?'':row('big','🧱 Bigger Farm · 80 coins <small>(4 more plots)</small>',f.coins>=80))+(f.hat?'':row('hat','👒 Straw Hat · 15 coins',f.coins>=15));}
+ else{const tot=SKEYS.reduce((a,s2)=>a+f.flowers[s2]*SEEDS[s2].sell,0);h=`<h2 style="margin:0">🧑‍🌾 Bo's Flower Shop</h2><p style="margin:4px 0;color:#c9e8b0">🪙 ${f.coins} coins · You have: ${SKEYS.map(s2=>SEEDS[s2].ic+f.flowers[s2]).join(' ')}</p>`+row('sell','💰 Sell ALL my flowers for '+tot+' coins',tot>0);}
+ el.innerHTML=h+`<button class="card" data-fs="x" style="display:block;width:100%;margin-top:8px">Bye!</button>`;
+ el.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const id=b.dataset.fs;if(id==='x'){closeOv('arcdlg');return;}
+  if(/^s[15]_/.test(id)){const n=id[1]==='5'?5:1,s2=id.slice(3),c=SEEDS[s2].cost*n;if(f.coins>=c){f.coins-=c;f.seeds[s2]+=n;f.sel=s2;}}
+  else if(id==='can'&&f.coins>=40){f.coins-=40;f.can=true;}else if(id==='big'&&f.coins>=80){f.coins-=80;f.big=true;for(let i=0;i<4;i++)f.plots.push({s:0,t:0,k:'daisy',w:false});}else if(id==='hat'&&f.coins>=15){f.coins-=15;f.hat=true;}
+  else if(id==='sell'){for(const s2 of SKEYS){f.coins+=f.flowers[s2]*SEEDS[s2].sell;f.flowers[s2]=0;}tone(990,.1,'square',.04);}
+  tone(660,.05,'square',.03);save();farmShop(e,st,k);});openOv('arcdlg');}
+function tickFarm(e,st,dt){farmTick(st.farm,dt);const[ax,ay]=uiOpen()?[0,0]:axes();st.x=clamp(st.x+ax*140*dt,20,FW-20);st.y=clamp(st.y+ay*140*dt,30,FH-20);if(ax||ay){e.walk+=dt*8;st.face=ax<0?-1:ax>0?1:st.face||1;}
+ if(pressed.has('q')){const own=SKEYS.filter(s2=>st.farm.seeds[s2]>0);const L=own.length?own:SKEYS;st.farm.sel=L[(L.indexOf(st.farm.sel)+1)%L.length];st.note='Seed: '+SEEDS[st.farm.sel].ic+' '+SEEDS[st.farm.sel].n;}
+ if(pressed.has('e')&&!uiOpen())farmUse(e,st);}
+function drawFarmer(c,x,y,col,skin,walk,hat,name,me){c.fillStyle=col||'#ff8c1a';c.fillRect(x-7,y-4+Math.sin(walk||0)*1.5,14,16);c.fillStyle='#3a2a1a';c.fillRect(x-6,y+12,5,5);c.fillRect(x+1,y+12,5,5);c.fillStyle=skin||'#151515';c.beginPath();c.arc(x,y-11,8,0,7);c.fill();c.fillStyle='#fff';c.fillRect(x-4,y-13,3,4);c.fillRect(x+1,y-13,3,4);if(hat){c.fillStyle='#e8c050';c.fillRect(x-12,y-20,24,4);c.fillRect(x-6,y-27,12,8);}
+ c.font=(me?'bold ':'')+'10px system-ui';c.textAlign='center';const w=c.measureText(name).width+8;c.fillStyle='rgba(8,10,14,.6)';rrect(c,x-w/2,y-44,w,14,4);c.fill();c.fillStyle=me?'#ffe14a':'#fff';c.fillText(name,x,y-33);}
+function drawFarm(st,trapped){const c=ctx,f=st.farm,Z=Math.min((VW-60)/FW,(VH-260)/FH);c.fillStyle='#120a24';c.fillRect(0,0,VW,VH);
+ c.save();c.translate(VW/2-FW*Z/2,160+(VH-260-FH*Z)/2);c.scale(Z,Z);
+ if(!trapped){c.fillStyle='#24124a';rrect(c,-18,-18,FW+36,FH+36,18);c.fill();c.strokeStyle='#b46bff';c.lineWidth=4;c.stroke();}
+ c.save();c.beginPath();c.rect(0,0,FW,FH);c.clip();
+ c.fillStyle='#6ab04c';c.fillRect(0,0,FW,FH);c.fillStyle='#78c058';for(let k=0;k<140;k++)c.fillRect((k*97)%FW,(k*53)%FH,5,5);
+ c.fillStyle='#c9a66b';c.fillRect(0,200,FW,26);c.fillRect(520,0,30,FH);
+ // house
+ c.fillStyle='#d9cdb4';c.fillRect(45,60,120,80);c.fillStyle='#c0392b';c.beginPath();c.moveTo(35,62);c.lineTo(105,15);c.lineTo(175,62);c.fill();c.fillStyle='#6b4a2a';c.fillRect(93,105,24,35);c.fillStyle='#9fd3ff';c.fillRect(58,80,24,20);c.fillRect(128,80,24,20);c.fillStyle='#fff';c.font='bold 11px system-ui';c.textAlign='center';c.fillText('YOUR HOUSE',105,55);
+ // plots
+ f.plots.forEach((p,i)=>{const q=plotPos(i);c.fillStyle=p.w?'#4a3424':'#7a5434';c.fillRect(q.x-28,q.y-22,56,44);c.strokeStyle='#3a2a1a';c.lineWidth=2;c.strokeRect(q.x-28,q.y-22,56,44);c.font='26px system-ui';c.textBaseline='middle';c.fillText(p.s===0?'':p.s===1?'🌱':p.s===2?'🌿':SEEDS[p.k].ic,q.x,q.y+2);c.textBaseline='alphabetic';});
+ // townsfolk
+ for(const[x,y,col,nm,awn]of [[585,105,'#e84393','Rosa (seeds)','#ff7ab8'],[585,300,'#2f6fd6','Bo (buys flowers)','#7fb8ff']]){c.fillStyle='#7a5a3a';c.fillRect(x-40,y-50,80,40);c.fillStyle=awn;for(let k=0;k<5;k++){c.fillStyle=k%2?'#fff':awn;c.fillRect(x-40+k*16,y-62,16,14);}drawFarmer(c,x,y,col,'#f5d0b0',gameT*2,false,nm,false);}
+ // pond, trees, fence
+ c.fillStyle='#4aa3d8';c.beginPath();c.ellipse(110,330,60,32,0,0,7);c.fill();for(const[tx,ty]of [[30,250],[200,380],[470,380],[470,40],[660,200]]){c.fillStyle='#5a3a1a';c.fillRect(tx-3,ty,6,14);c.fillStyle='#2e6e2e';c.beginPath();c.arc(tx,ty-4,15,0,7);c.fill();}
+ // people in the game (the ones who got trapped)
+ for(const o of ents){if(!o.in193||!o.in193.arc||o.dead||o===P)continue;const p=o.in193;drawFarmer(c,p.x,p.y,o.color,o.skin,o.walk,false,o.name,false);}
+ drawFarmer(c,st.x,st.y,P.color,P.skin,P.walk,f.hat,P.name+' (you)',true);
+ const n=farmNear(st);if(n){const tx=n.plot!=null?plotPos(n.plot):n.spot;c.strokeStyle='#ffe14a';c.lineWidth=3;c.setLineDash([6,4]);c.beginPath();c.arc(tx.x,tx.y,30,0,7);c.stroke();c.setLineDash([]);c.lineWidth=1;}
+ c.restore();c.restore();
+ if(n){c.font='bold 15px system-ui';const w=c.measureText('E: '+n.lab).width+24;c.fillStyle='rgba(8,10,14,.85)';rrect(c,VW/2-w/2,VH-108,w,28,8);c.fill();c.strokeStyle='#ffe14a';c.lineWidth=1.5;c.stroke();c.fillStyle='#ffe14a';c.textAlign='center';c.fillText('E: '+n.lab,VW/2,VH-89);}
+ if(trapped){c.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<VH;y+=4)c.fillRect(0,y,VW,1);}
+ c.fillStyle='rgba(8,10,14,.78)';rrect(c,VW/2-300,76,600,64,10);c.fill();c.textAlign='center';c.fillStyle='#ffe14a';c.font='bold 15px system-ui';c.fillText('🕹️ Ě66 HAPPY FARM   🪙 '+f.coins+'   Seed: '+SEEDS[f.sel].ic+'×'+f.seeds[f.sel]+'   Flowers: '+SKEYS.map(s2=>SEEDS[s2].ic+f.flowers[s2]).join(' '),VW/2,98);
+ c.fillStyle='#c9d1d9';c.font='12px system-ui';c.fillText(st.note||('WASD: walk · E: use · Q: switch seed'+(trapped?' · R R: respawn':' · Esc: stop playing')),VW/2,118);c.fillStyle='#9aa4ae';c.fillText(st.note?('WASD: walk · E: use · Q: switch seed'+(trapped?' · R R: respawn':' · Esc: stop playing')):'',VW/2,134);}
+function arcadeStart(){if(!P||P.arcade||P.in193)return;S.farmPlay=S.farmPlay||0;P.arcade={farm:myFarm(),x:105,y:175,note:'Welcome to Happy Farm! Plant your flower seeds in the dirt.',suck:rnd(40,80)};}
+function arcTick(dt){const a=P&&P.arcade;if(!a)return;if(P.dead){P.arcade=null;return;}S.farmPlay=(S.farmPlay||0)+dt;a.played=(a.played||0)+dt;if(a.played>=a.suck){const st=a;P.arcade=null;closeOv('arcdlg');suckArcade(P,st);}}
+function suckArcade(e,st){const f=e===P?myFarm():newFarm();e.in193={arc:true,x:st?st.x:FW/2,y:st?st.y:FH/2+60,farm:f,holes:[],climb:0,note:''};e.r193={x:e.x,y:e.y};e.x=(R.fun.x1+2)*T;e.y=(R.fun.y1-2.5)*T;e.path=null;tone(90,.6,'sawtooth',.06,-60);}
+function tickArc(e,dt){tickFarm(e,e.in193,dt);}
+function drawArc(){drawFarm(P.in193,true);}
+function farmNPCs(dt){for(const o of ents){if(!o.in193||!o.in193.arc||o.dead||o===P||o.isPlayer)continue;const p=o.in193;if(!p.tx||Math.hypot(p.tx-p.x,p.ty-p.y)<6){p.tx=rnd(30,FW-30);p.ty=rnd(40,FH-30);}const d=Math.hypot(p.tx-p.x,p.ty-p.y);p.x+=(p.tx-p.x)/d*60*dt;p.y+=(p.ty-p.y)/d*60*dt;o.walk=(o.walk||0)+dt*8;}}
 function eggDome(){const a=ents.find(x=>x.type==='ee4'&&!x.dead);if(!a)return;if(a.domeUp>gameT){msg('The dome is already up.');return;}if(!(P.kind==='h'&&P.card>=1)){msg('🔒 You need a keycard to lift the glass dome.','#ff9a9a');return;}a.domeUp=gameT+25;tone(700,.15,'sine',.05);msg('🔼 The glass dome lifts off the egg (for 25 seconds).','#ffe9b0');}
-function floorsTick(dt){arcTick(dt);
+function floorsTick(dt){arcTick(dt);farmNPCs(dt);
  if(!NET.client&&R.ee193){floorsTick.s=(floorsTick.s||120)-dt;if(floorsTick.s<=0){floorsTick.s=rnd(150,300);const sc=ents.find(h=>h.kind==='h'&&!h.isPlayer&&!h.remote&&!h.dead&&!h.job&&h.role==='scientist'&&floorOf(h)===2);if(sc&&Math.random()<.5)enter193(sc);}}
  // dance mat: anyone who steps on it dances
  for(const e of ents){if(e.dead||e.ghost||(e.kind!=='h'))continue;if(e.x>MAT.x1&&e.x<MAT.x1+MAT.w&&e.y>MAT.y1&&e.y<MAT.y1+MAT.h){if(!(e.danceT>0)){say(e,pick(['I can\'t stop dancing!','♪ ♫ ♪','My feet!!','Woo!']),2);if(e===P)msg('💃 You stepped on Ě09 Dance Mat. DANCE!','#ff7ab8');}e.danceT=.6;}}
@@ -1601,7 +1638,8 @@ function startBanana(e,a){if(e.flags)e.flags.add('banana');a.ringing=0;a.ringT=r
 let LAST_INPUT=Date.now();addEventListener('keydown',()=>{LAST_INPUT=Date.now();},true);addEventListener('pointerdown',()=>{LAST_INPUT=Date.now();},true);
 const slideTH=()=>Math.min(VH*.42,250);
 function slideTick(e,s,dt){if(s.y===undefined){s.y=0;s.vy=0;s.lvl=0;}const TH=slideTH();let [ax,ay]=uiOpen()?[0,0]:axes();
- s.vx=clamp(s.vx+ax*800*dt,-280,280)*.93;s.vy=clamp(s.vy+ay*800*dt,-240,240)*.93;s.x=clamp(s.x+s.vx*dt,-VW*.38,VW*.38);s.y=clamp(s.y+s.vy*dt,-TH/2+20,TH/2-20);s.d+=dt*(16+Math.min(20,s.d/40));
+ s.vx=clamp(s.vx+ax*800*dt,-280,280)*.93;const wl=TH*.15,inW=s.y>wl;if(inW){s.vy=clamp(s.vy+ay*700*dt-120*dt,-260,240)*.93;}else{s.vy=Math.min(420,s.vy+(620+(ay>0?400:0))*dt);}s.x=clamp(s.x+s.vx*dt,-VW*.38,VW*.38);s.y=clamp(s.y+s.vy*dt,-TH/2+20,TH/2-20);if(s.y<=-TH/2+20)s.vy=Math.max(0,s.vy);s.d+=dt*(16+Math.min(20,s.d/40))*(s.ev&&s.ev.k==='drop'?3:1);
+ s.evT=(s.evT===undefined?rnd(10,25):s.evT)-dt;if(s.ev){s.ev.t+=dt;if(s.ev.t>=s.ev.dur)s.ev=null;}else if(s.evT<=0){s.evT=rnd(15,35);const k=pick(['loop','loop','drop','twist','bump']);s.ev={k,t:0,dur:{loop:2.2,drop:1.6,twist:2.6,bump:.8}[k]};if(k==='bump')s.vy=-320;tone(k==='drop'?300:500,.3,'sine',.05,k==='drop'?-200:300);}
  for(let i=1;i<=6;i++)if(pressed.has(String(i))&&e.items.length>=i)e.sel=i-1;
  if(s.cutT>0){s.cutT-=dt;if(s.cutT<=0){s.lvl+=s.dir;s.y=-s.dir*(TH/2-24);SFX.whoosh();msg('🔪 You cut through... and fell into slide #'+(s.lvl>0?'+':'')+s.lvl+'. It\'s just another slide. It goes on forever up and down.','#7fd0ff');}}
  else if(M.click&&!uiOpen()){if(e.items[e.sel]==='knife'){const up=M.y<VH/2;s.cutT=.7;s.dir=up?-1:1;s.cutX=VW/2+s.x;tone(900,.15,'sawtooth',.04,-500);}else if(hasItem(e,'knife'))msg('Pick your knife (1–6) to cut through the slide.');}
@@ -1722,6 +1760,7 @@ function playerJob(e,dt){const j=e.job;if(!j||j.type!=='test')return false;const
   default:if(near&&hasItem(e,j.act)){takeItem(e,j.act);a.hunger=100;say(a,'*nom*');SFX.munch();done();}}
  return false;}
 function updPlayerHuman(e,dt){
+ if(e.arcade){tickFarm(e,e.arcade,dt);return;}
  if(e.in193){tick193(e,dt);return;}
  if(e.poss94>0){poss94AI(e,dt);if(e===P&&Math.random()<dt*.4)msg('🍫 Ě94 is controlling you... ('+Math.ceil(e.poss94)+'s)','#ff9a9a');return;}
  if(e.returning&&(roomOf(e)===R.cafe||roomOf(e)===R.dblock)){e.returning=false;e.testPass=null;}
@@ -2061,7 +2100,7 @@ function buildMenu(){const m=document.getElementById('menuP');const pts=S.pts,ad
  <span class="swl">Skin ${SKINS.concat(['#2f6fd6','#ff8a14']).map((c,i)=>`<button class="sw ${S.skin===c?'on':''}" data-skin="${c}" title="${i===0?'Classic black':c==='#2f6fd6'?'Blue (EE2 HATES this!)':c==='#ff8a14'?'Orange (EE2 likes this)':'Tone '+i}" style="background:${c}"></button>`).join('')}</span>
  <label>Janitor <input type="color" id="uJ" value="${S.uni.janitor}"></label><label>Scientist <input type="color" id="uS" value="${S.uni.scientist}"></label><label>Guard <input type="color" id="uG" value="${S.uni.guard}"></label>
  </div><div style="color:#8494a6;font-size:12px;margin-top:6px">D-class always wear orange. Careful with blue: EE2 hates it.</div>
- <h3>Controls & sound</h3><div class="row"><button class="btn sec" id="tTog">Touch controls: ${S.touchOff?'OFF':'ON (shows on touch screens)'}</button><button class="btn sec" id="dTog">Computer action buttons: ${S.deskOff?'OFF':'ON'}</button><button class="btn sec" id="tfTog">🧪 Scientists/guards come to take D-class for tests: ${({vfreq:'VERY OFTEN',often:'OFTEN',some:'RARE',rare:'RARE',vrare:'VERY RARE',never:'NEVER'})[S.testFreq||'often']}</button><button class="btn sec" id="fogTog">Can't see through walls: ${S.fogOff?'OFF':'ON'}</button>${S.admin?`<button class="btn sec" id="xmasTog">🎄 Christmas early (just you): ${S.xmasEarly?'ON':'OFF'}</button>`:''}<button class="btn sec" id="annTog">📢 Announcer voice: ${S.annOff?'OFF':'ON'}</button><button class="btn sec" id="annTest">Test announcer</button></div>
+ <h3>Controls & sound</h3><div class="row"><button class="btn sec" id="tTog">Touch controls: ${S.touchOff?'OFF':'ON (shows on touch screens)'}</button><button class="btn sec" id="dTog">Computer action buttons: ${S.deskOff?'OFF':'ON'}</button><button class="btn sec" id="tfTog">🧪 Scientists/guards come to take D-class for tests: ${({vfreq:'VERY OFTEN',often:'OFTEN',some:'RARE',rare:'RARE',vrare:'VERY RARE',never:'NEVER'})[S.testFreq||'often']}</button><button class="btn sec" id="fogTog" ${fogFree()?'':'disabled'}>Can't see through walls: ${S.fogOff&&fogFree()?'OFF':'ON'}${fogFree()?'':' (online, only admins can turn this off)'}</button>${S.admin?`<button class="btn sec" id="xmasTog">🎄 Christmas early (just you): ${S.xmasEarly?'ON':'OFF'}</button>`:''}<button class="btn sec" id="annTog">📢 Announcer voice: ${S.annOff?'OFF':'ON'}</button><button class="btn sec" id="annTest">Test announcer</button></div>
  ${adm?`<h3>Admin</h3><div class="row"><button class="btn sec" id="aMoney">+100 e-bucks</button><button class="btn sec" id="aPts">+5 SEP points</button></div>`:''}
  <div class="help"><kbd>WASD</kbd> move · <kbd>Mouse</kbd> aim · <kbd>Click</kbd> use/attack · <kbd>E</kbd> interact (hold to clean) · <kbd>1–6</kbd> switch item · <kbd>G</kbd> drop/spill · <kbd>C</kbd> cage · <kbd>B</kbd> shop · <kbd>R</kbd> respawn · <kbd>Esc</kbd> close<br>
  <b>Touch screen:</b> left stick moves, tap the screen to aim/attack/use your item, buttons on the right for everything else, tap the hotbar to switch items.<br> On a computer, every action also has a button on the right side of the screen (with its key). Press Enter to chat with people nearby.<br> Online: when 3 real players have the same job, the computer stops adding more of that job. Only one player can be each anomaly at a time.</div>`;
@@ -2073,7 +2112,7 @@ function buildMenu(){const m=document.getElementById('menuP');const pts=S.pts,ad
  const bind=(id,f)=>{const el=document.getElementById(id);if(el)el.onchange=el.oninput=()=>{f(el.value);save();};};
  bind('cName',v=>{S.name=v.trim().slice(0,16)||ACCT.name||'Player';S.nameSet=true;});m.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{S.eye=b.dataset.eye;save();m.querySelectorAll('[data-eye]').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('eyeWarn').textContent=S.eye==='#2f6fd6'?'⚠ Blue is risky: EE2 hates it!':'';});m.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{S.skin=b.dataset.skin;save();m.querySelectorAll('[data-skin]').forEach(x=>x.classList.toggle('on',x===b));});bind('uJ',v=>S.uni.janitor=v);bind('uS',v=>S.uni.scientist=v);bind('uG',v=>S.uni.guard=v);
  {const a=document.getElementById('annTog');if(a)a.onclick=()=>{S.annOff=!S.annOff;save();buildMenu();};const b=document.getElementById('annTest');if(b)b.onclick=()=>{ac();const m=mode;mode='play';announce('Attention all personnel. This is a test of the facility announcement system.');mode=m;};}
- const tt=document.getElementById('tTog');if(tt)tt.onclick=()=>{S.touchOff=!S.touchOff;save();buildMenu();};const dtg=document.getElementById('dTog');if(dtg)dtg.onclick=()=>{S.deskOff=!S.deskOff;save();buildMenu();};const tft=document.getElementById('tfTog');if(tft)tft.onclick=()=>{const L=['vfreq','often','rare','vrare','never'];const cur=S.testFreq==='some'?'rare':(S.testFreq||'often');S.testFreq=L[(L.indexOf(cur)+1)%L.length];if(S.testFreq==='never'&&P)P.wantTest=false;save();buildMenu();};const fgt=document.getElementById('fogTog');if(fgt)fgt.onclick=()=>{S.fogOff=!S.fogOff;save();buildMenu();};const xt=document.getElementById('xmasTog');if(xt)xt.onclick=()=>{S.xmasEarly=!S.xmasEarly;save();mapDirty=true;buildMenu();};
+ const tt=document.getElementById('tTog');if(tt)tt.onclick=()=>{S.touchOff=!S.touchOff;save();buildMenu();};const dtg=document.getElementById('dTog');if(dtg)dtg.onclick=()=>{S.deskOff=!S.deskOff;save();buildMenu();};const tft=document.getElementById('tfTog');if(tft)tft.onclick=()=>{const L=['vfreq','often','rare','vrare','never'];const cur=S.testFreq==='some'?'rare':(S.testFreq||'often');S.testFreq=L[(L.indexOf(cur)+1)%L.length];if(S.testFreq==='never'&&P)P.wantTest=false;save();buildMenu();};const fgt=document.getElementById('fogTog');if(fgt)fgt.onclick=()=>{if(!fogFree())return;S.fogOff=!S.fogOff;save();buildMenu();};const xt=document.getElementById('xmasTog');if(xt)xt.onclick=()=>{S.xmasEarly=!S.xmasEarly;save();mapDirty=true;buildMenu();};
  const am=document.getElementById('aMoney');if(am)am.onclick=()=>{S.eb+=100;save();buildMenu();};
  const ap=document.getElementById('aPts');if(ap)ap.onclick=()=>{S.pts+=5;save();buildMenu();};
  }
@@ -2172,7 +2211,7 @@ function update(dt){gameT+=dt;
  if(alarmT>0)alarmT-=dt;for(const m of msgs)m.life-=dt;msgs=msgs.filter(m=>m.life>0);
  if(P&&!P.dead&&mode==='play'){{S.prog+=dt*(P.kind==='a'&&(isOut(P)||P.breached)?2:1);if(S.prog>=600){S.prog-=600;S.pts++;msg('⭐ +1 SEP point!','#ffe14a');save();}}if(Math.floor(gameT)%10===0&&Math.floor(gameT-dt)%10!==0)save();}
  if(pressed.has('l')&&P&&P.type==='ee58'&&mode==='play'&&!uiOpen())openLift(true);
- if(pressed.has('escape')){if(P)P.camView=null;closeOv('liftdlg');for(const id of ['file96','shop','calc','calcp','prank','console','testdlg','notedlg'])closeOv(id);}
+ if(pressed.has('escape')){if(P){P.camView=null;if(P.arcade){P.arcade=null;closeOv('arcdlg');msg('🕹️ You stopped playing Happy Farm. (Your farm is saved.)','#c9b6ff');save();}}closeOv('liftdlg');for(const id of ['file96','shop','calc','calcp','prank','console','testdlg','notedlg'])closeOv(id);}
  if(pressed.has('r')&&mode==='play'&&!uiOpen()){if(P.rT&&gameT-P.rT<2)respawnPlayer();else{P.rT=gameT;msg('Press R again to respawn as a new role.');}}
  // camera
  if(P&&!P.dead&&mode==='play'&&P.camView&&R[P.camView]){const r=R[P.camView],cc=r.id==='ee1'?MAYO_C:roomCenter(r);cam.x=cc.x;cam.y=cc.y;if(pressed.has('a')||pressed.has('arrowleft'))camStep(-1);if(pressed.has('d')||pressed.has('arrowright'))camStep(1);if(pressed.has('w')||pressed.has('s'))P.camView=null;}
@@ -2433,6 +2472,7 @@ function drawLabels(e){const c=ctx;if(e.type==='ee103'&&e!==P)return;if(e.type==
  if(e.cage>0){c.fillStyle='#9cf';c.font='bold 11px system-ui';c.fillText('CAGED '+Math.ceil(e.cage)+'s',e.x,e.y+e.r+20);}}
 function render(){const vf=VFL();if(mapDirty||mapF!==vf)renderMap(vf);const FY=FL[vf].y0*T,FH=(FL[vf].y1-FL[vf].y0+1)*T;const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#07090b';c.fillRect(0,0,VW,VH);
  if(P&&P.inSlide&&mode==='play'){drawSlide();drawHUD();return;}
+ if(P&&P.arcade&&mode==='play'){drawFarm(P.arcade,false);drawHUD();return;}
  if(P&&P.in193&&mode==='play'){if(P.in193.arc)drawArc();else draw193();drawHUD();return;}
  c.save();c.translate(VW/2,VH/2);c.scale(ZOOM,ZOOM);let jx=0,jy=0;if(P&&P.goggles&&mode==='play'){jx=rnd(-3,3);jy=rnd(-3,3);c.filter='hue-rotate(140deg) blur(1.2px) contrast(1.3)';}c.translate(-cam.x+jx,-cam.y+jy);
  const vx0=cam.x-VW/2/ZOOM-T,vy0=cam.y-VH/2/ZOOM-T,vw=VW/ZOOM+2*T,vh=VH/ZOOM+2*T;
@@ -2453,7 +2493,7 @@ function render(){const vf=VFL();if(mapDirty||mapF!==vf)renderMap(vf);const FY=F
  for(const p of pickups){if(!inView(p.x,p.y,30))continue;const by=p.y+Math.sin(gameT*4)*2;if(ITEMS[p.item].bc){c.fillStyle=ITEMS[p.item].bc;rrect(c,p.x-12,by-7,24,14,6);c.fill();c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=2;for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(p.x+k*6-2,by-4);c.lineTo(p.x+k*6+2,by+4);c.stroke();}}else drawIcon(c,p.item,p.x,by,18);if(p.pranked){c.font='11px system-ui';c.fillText('✨',p.x+12,by-10);}if(p.glow){c.fillStyle=`rgba(255,240,120,${.25+.15*Math.sin(gameT*6)})`;c.beginPath();c.arc(p.x,by,16,0,7);c.fill();}}c.textBaseline='alphabetic';
  c.font='bold 15px system-ui';c.textAlign='center';c.fillStyle='#ff4b4b';{const a=R.ee1_al,ax=(a.x2+1)*T;if(inView(ax,a.y1*T,200))c.fillText('NO MAYO PAST THIS POINT',ax,a.y1*T+6);if(inView(ax,a.y2*T,200))c.fillText('EE1 · NO MAYO IN THIS CORRIDOR',ax,a.y2*T);}
  const tw=ents.find(a=>a.type==='ee20'&&!a.dead);if(tw&&!tw.breached&&!isOut(tw)){const d=tw.home.door;c.font='bold 15px system-ui';c.textAlign='center';c.fillStyle=tw.timer<20?(Math.floor(gameT*4)%2?'#ff4d4d':'#fff'):'#c08bff';c.fillText(tw.sleep>0?'TWIG: ASLEEP 💤':'TWIG BREACH IN '+Math.max(0,Math.ceil(tw.timer))+'s',d.cx,d.cy+T*1.6);}
- const fogOn=P&&!P.dead&&mode==='play'&&!P.camView&&P.type!=='ee58'&&!S.fogOff,canSee=e=>!fogOn||e===P||e.carried===P||P.carried===e||dist(e,P)<34||los(P,e,true);
+ const fogOn=P&&!P.dead&&mode==='play'&&!P.camView&&P.type!=='ee58'&&!(S.fogOff&&fogFree()),canSee=e=>!fogOn||e===P||e.carried===P||P.carried===e||dist(e,P)<34||los(P,e,true);
  const vis=ents.filter(e=>!e.dead&&!e.inSlide&&!e.in193&&inView(e.x,e.y,80)&&canSee(e)).sort((a,b)=>a.y-b.y);
  for(const e of vis){if(e.kind==='h')drawHuman(e,e.color);else drawAnom(e);}
  drawRays();drawMagnets();drawXmas(vx0,vy0,vw,vh);
@@ -2486,9 +2526,11 @@ function drawSlide(){const c=ctx,s=P.inSlide;const TH=slideTH(),cy=VH/2,lvl=s.lv
   c.save();c.clip();c.fillStyle=`hsla(${hu},80%,45%,.35)`;for(let k=-2;k<VW/60+2;k++){const x=k*60-(t%60);c.fillRect(x,oy-h2,10,h2*2);}
   c.fillStyle='rgba(160,220,255,.22)';c.beginPath();c.moveTo(-20,oy+h2*.15);for(let x=-20;x<=VW+20;x+=12)c.lineTo(x,oy+h2*.15+Math.sin((x+t*2)*.03)*6);c.lineTo(VW+20,oy+h2);c.lineTo(-20,oy+h2);c.closePath();c.fill();c.restore();
   c.strokeStyle=`hsl(${hu},60%,16%)`;c.lineWidth=10;c.beginPath();for(const p of top)c.lineTo(p[0],p[1]);c.stroke();c.beginPath();for(const p of bot)c.lineTo(p[0],p[1]);c.stroke();c.globalAlpha=1;};
- tube(cy-TH*1.25,TH*.8,.35,((hue-53)%360+360)%360);tube(cy+TH*1.25,TH*.8,.35,(hue+53)%360);tube(cy,TH,1,hue);
+ const ev=s.ev,ep=ev?clamp(ev.t/ev.dur,0,1):0;c.save();c.translate(VW/2,cy);if(ev&&ev.k==='loop')c.rotate(ep*Math.PI*2);if(ev&&ev.k==='twist')c.rotate(Math.sin(ep*Math.PI*3)*.42);if(ev&&ev.k==='drop')c.translate(0,Math.sin(ep*Math.PI)*TH*.6);c.translate(-VW/2,-cy);
+ tube(cy,TH,1,hue);
  c.fillStyle='rgba(255,255,255,.4)';for(let k=0;k<26;k++){const x=((k*97-t*1.6)%(VW+40)+VW+40)%(VW+40)-20,y=cy+Math.sin(k*7.3)*TH*.38;c.beginPath();c.arc(x,y,2+(k%3),0,7);c.fill();}
  c.save();c.translate(VW/2+s.x,cy+s.y+Math.sin(s.d*.2)*3);c.rotate(s.vx*.0015);drawHuman({x:0,y:0,walk:s.d,skin:P.skin,eye:P.eye,role:P.role,items:P.items[P.sel]?[P.items[P.sel]]:[],sel:0,aim:0},P.color);c.restore();
+ c.restore();if(ev&&ev.t<1.4){c.fillStyle='rgba(8,10,14,.6)';rrect(c,VW/2-150,VH-150,300,36,10);c.fill();c.fillStyle='#ffe14a';c.font='bold 18px system-ui';c.textAlign='center';c.fillText(({loop:'🌀 LOOP-DE-LOOP!',drop:'⬇ BIG DROP! WHOOSH!',twist:'🌪 TWISTY BIT!',bump:'💥 BUMP!'})[ev.k],VW/2,VH-126);}
  if(s.cutT>0){const k=1-s.cutT/.7,yy=s.dir>0?cy+TH/2:cy-TH/2;c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();c.moveTo(s.cutX-60*k,yy);c.lineTo(s.cutX+60*k,yy);c.stroke();}
  c.fillStyle='#fff';c.textAlign='center';c.font='bold 22px system-ui';c.fillText('E10 · THE INFINITE WATER SLIDE',VW/2,42);c.font='bold 16px system-ui';c.fillText('Slide #'+(lvl>0?'+':'')+lvl+'  ·  '+Math.floor(s.d).toLocaleString()+' m',VW/2,68);
  c.font='13px system-ui';c.fillStyle='#ffd9d9';c.fillText('⏱ Escape in '+slideClock()+' of real sliding (only counts if you do something every 30 min)',VW/2,92);
