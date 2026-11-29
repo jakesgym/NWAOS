@@ -169,6 +169,7 @@
     <div id="endNew"></div>
     <div><span class="diff" id="endDiff"></span></div>
     <p class="sub" id="endText" style="margin-top:12px"></p>
+    <a class="btn" id="endLink" href="https://nwaos.com/trophybadge" target="_blank" rel="noopener" style="display:none;text-decoration:none;text-align:center;background:#22d3ee">🏅 Claim your NWAOS badge</a>
     <button class="btn" id="againBtn">Play again</button>
     <button class="btn plain" id="endHomeBtn">🏠 See all endings</button>
   </div>
@@ -230,6 +231,11 @@ const ENDINGS = [
     id: "good", name: "Good Ending", difficulty: "Ultimate", trophy: "good",
     text: "Your real friend broke free and punched the Void King to dust. Together, you saved the world from the void.",
     hint: "Decline the friend from the cage. Read what's left behind... then face the Void King one more time."
+  },
+  {
+    id: "nwaos", name: "NWAOS", difficulty: "Super Hard",
+    text: "You found the secret portal and jumped right through it... all the way to NWAOS!",
+    hint: "After you climb out of the void, don't go straight home. Jump the other way first... then look back."
   },
   {
     id: "irritated", name: "Irritated Void", difficulty: "Super Hard",
@@ -417,6 +423,7 @@ const platforms = [
   { x: 60,   y: 220, w: 260, h: 22, color: "#9ca3af" },                  // starting gray platform
   { x: 500,  y: 470, w: 130, h: 22, color: "#9ca3af", trophy: true },    // trophy platform
   { x: -270, y: 400, w: 210, h: 22, color: "#9ca3af", hidden: true },    // secret platform (left)
+  { x: -415, y: 330, w: 50, h: 14, color: "#9ca3af", tiny: true },       // TINY secret platform (only after the ladder)
   { x: -200, y: 2400, w: 1400, h: 40, color: "#2e1a47", void: true }     // void floor: ends just past the ladder (left) and the Void Trophy (right)
 ];
 // The void
@@ -436,6 +443,8 @@ const GRAVITY = 1800, SPEED = 230, SUPER_SPEED = 300, JUMP = 680, SUPER_JUMP = 1
 const NORMAL_CAM = { cx: 400, cy: 300, vw: 800 };
 const WIDE_CAM   = { cx: 155, cy: 330, vw: 1330 };
 
+let portalMode = false;   // you stood on the tiny platform: the main platform turned into a portal platform
+const PORTAL_X = 190, NWAOS_BADGE_URL = "https://nwaos.com/trophybadge";
 let curDark = 0, p, coin, blob, king, state, zoomed, inVoid, cut, shake = 0, popups = [], t = 0;
 let cam = { ...NORMAL_CAM };
 
@@ -443,7 +452,7 @@ function reset() {
   p = { x: START.x, y: START.y, vx: 0, vy: 0, onGround: true, face: 1, walk: 0, glow: false, on: platforms[0], hops: 0 };
   coin = { x: -175, y: 368, taken: false };
   blob = { dead: false, squish: 0 };
-  king = null; irr = null;
+  king = null; irr = null; portalMode = false;
   $("choice").classList.remove("show");
   platforms[0].y = 220; platforms[0].x = 60; platforms[0].w = 260;
   for (let i = platforms.length - 1; i >= 0; i--) if (platforms[i].pole) platforms.splice(i, 1);
@@ -554,12 +563,17 @@ function update(dt) {
   p.onGround = false;
   if (p.vy >= 0) {
     for (const pl of platforms) {
+      if (pl.tiny && !p.returned) continue;
       const over = x => x > pl.x - 12 && x < pl.x + pl.w + 12;
       // over(prevX) only counts if you were coming down from above, so you can still walk off edges
       if ((over(p.x) || (over(prevX) && prevY < pl.y - 0.5)) && prevY <= pl.y + 1 && p.y >= pl.y) {
         if (!over(p.x)) p.x = prevX;
         p.voidFall = false;
-        if (pl === platforms[0] && p.returned && !king) { declined ? startConfront() : startKing(); return; }
+        if (pl.tiny && !portalMode) {   // while you're up here, the main platform secretly changes...
+          portalMode = true;
+          popups.push({ text: "*whoosh* ...did something just change?", x: 150, y: 150, life: 2.6 });
+        }
+        if (pl === platforms[0] && p.returned && !king && !portalMode) { declined ? startConfront() : startKing(); return; }
         p.y = pl.y; p.vy = 0; p.onGround = true;
         if (p.hopping && pl === platforms[0]) p.hops++;   // a hop = jump that lands back on the start platform
         p.hopping = false; p.on = pl;
@@ -567,6 +581,13 @@ function update(dt) {
         break;
       }
     }
+  }
+
+  // the secret portal on the main platform
+  if (portalMode && !king && Math.abs(p.x - PORTAL_X) < 24 && p.y <= platforms[0].y + 1 && p.y > platforms[0].y - 70) {
+    burst(PORTAL_X, platforms[0].y - 35, "34,211,238"); burst(PORTAL_X, platforms[0].y - 35, "168,85,247");
+    p.gone = true; shake = .5;
+    return triggerEnding("nwaos");
   }
 
   if (king) return updateFight(dt);
@@ -1322,6 +1343,7 @@ function updateFight(dt) {         // you can move! (runs inside the normal game
 
 function showComingSoon(icon = "💥", title = "Void King defeated?!", text = "You blew up the Void King! But is he really gone? And where is your friend? The story continues soon...") {
   $("endIcon").innerHTML = `<div style="font-size:72px">${icon}</div>`;
+  $("endLink").style.display = "none";
   $("endName").textContent = "More coming soon...";
   $("endNew").innerHTML = "";
   $("endDiff").textContent = title;
@@ -1601,11 +1623,16 @@ function draw(dt) {
       ctx.fillStyle = "#a855f7"; ctx.fillRect(pl.x, pl.y, pl.w, 3);
       continue;
     }
+    if (pl.tiny && !p.returned) continue;
     ctx.globalAlpha = pl.hidden ? Math.max(reveal, blob.dead ? 1 : 0) : 1;
-    ctx.fillStyle = pl.color;
+    ctx.fillStyle = pl === platforms[0] && portalMode && !king ? "#1e3a5f" : pl.color;
     roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill();
     ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(pl.x + 4, pl.y + pl.h - 6, pl.w - 8, 4);
     if (pl.trophy && !silly) drawTrophy(pl.x + pl.w / 2 + 25, pl.y);
+    if (pl === platforms[0] && portalMode && !king) {
+      ctx.fillStyle = "#22d3ee"; ctx.fillRect(pl.x, pl.y, pl.w, 3);
+      drawPortal(PORTAL_X, pl.y);
+    }
   }
   ctx.globalAlpha = reveal;
   if (!coin.taken) drawCoin(coin.x, coin.y);
@@ -1676,6 +1703,23 @@ function drawVoidTrophy(x, y) {
   ctx.beginPath(); ctx.arc(-12, -28, 5, Math.PI * .5, Math.PI * 1.5); ctx.stroke();
   ctx.beginPath(); ctx.arc(12, -28, 5, -Math.PI * .5, Math.PI * .5); ctx.stroke();
   ctx.fillStyle = "#e9d5ff"; ctx.beginPath(); ctx.arc(0, -26, 2.5, 0, 7); ctx.fill();   // void eye
+  ctx.restore();
+}
+
+function drawPortal(x, y) {
+  ctx.save();
+  const cy = y - 38;
+  const g = ctx.createRadialGradient(x, cy, 4, x, cy, 70);
+  g.addColorStop(0, "rgba(34,211,238,.5)"); g.addColorStop(1, "rgba(34,211,238,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, cy, 70, 0, 7); ctx.fill();
+  for (let i = 0; i < 5; i++) {       // swirling rings
+    const k = 1 - i * .17;
+    ctx.strokeStyle = i % 2 ? "#a855f7" : "#22d3ee"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(x, cy, 22 * k, 38 * k, Math.sin(t * 2 + i) * .3, t * (i % 2 ? -3 : 3), t * (i % 2 ? -3 : 3) + 5); ctx.stroke();
+  }
+  ctx.fillStyle = "#0b1120"; ctx.beginPath(); ctx.ellipse(x, cy, 9, 18, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#e0f2fe"; ctx.font = "bold 14px Fredoka, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("NWAOS", x, cy - 50);
   ctx.restore();
 }
 
@@ -1805,6 +1849,8 @@ function triggerEnding(id) {
   $("endDiff").textContent = e.difficulty;
   $("endDiff").style.background = diffColor(e.difficulty);
   $("endText").textContent = e.text;
+  $("endLink").style.display = id === "nwaos" ? "block" : "none";
+  $("endLink").href = NWAOS_BADGE_URL;
   if (id === "good") $("endText").innerHTML += `<div style="margin-top:12px;padding:10px;border-radius:12px;background:#ecfdf5;color:#065f46;font-weight:600">
     📖 You unlocked the whole story! Check the Story tab in 🏠 Home.<br>🎉 Now go back and find all the fun endings!</div>`;
   setTimeout(() => { if (state === "ended") $("endOverlay").classList.add("show"); }, id === "fell" ? 0 : 400);
