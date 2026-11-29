@@ -232,6 +232,11 @@ const ENDINGS = [
     hint: "Decline the friend from the cage. Read what's left behind... then face the Void King one more time."
   },
   {
+    id: "doublevoid", name: "Double Void", difficulty: "Hard",
+    text: "You fell into the void... and then fell into the void AGAIN. Just how deep does this go?",
+    hint: "The void floor doesn't go on forever. Try going past the end of it... either end."
+  },
+  {
     id: "disintegrated", name: "Disintegrated", difficulty: "Super Hard",
     text: "Zapped by a laser or dunked in void acid... you crumbled into dust. Disintegrated.",
     hint: "In the final battle, the lasers and the rising void don't just knock you out..."
@@ -407,7 +412,7 @@ const platforms = [
   { x: 60,   y: 220, w: 260, h: 22, color: "#9ca3af" },                  // starting gray platform
   { x: 500,  y: 470, w: 130, h: 22, color: "#9ca3af", trophy: true },    // trophy platform
   { x: -270, y: 400, w: 210, h: 22, color: "#9ca3af", hidden: true },    // secret platform (left)
-  { x: -200, y: 2400, w: 1700, h: 40, color: "#2e1a47", void: true }     // void floor (way down below)
+  { x: -200, y: 2400, w: 1400, h: 40, color: "#2e1a47", void: true }     // void floor: ends just past the ladder (left) and the Void Trophy (right)
 ];
 // The void
 const VOID_TOP = 700;              // glowing + past the trophy platform + below this = into the void
@@ -485,7 +490,7 @@ function update(dt) {
   let target = zoomed ? WIDE_CAM : NORMAL_CAM;
   let k = 1 - Math.exp(-4 * dt);
   if (inVoid) {   // camera follows you down into the void
-    target = { cx: Math.max(blob.dead ? 100 : 400, Math.min(1100, p.x)), cy: Math.min(p.y - 60, 2240), vw: 800 };
+    target = { cx: Math.max(blob.dead ? -100 : 400, Math.min(1250, p.x)), cy: p.y > 2460 ? p.y - 60 : Math.min(p.y - 60, 2240), vw: 800 };
     k = 1 - Math.exp(-8 * dt);
   }
   if (king) {      // camera rises with the flying platform
@@ -534,7 +539,7 @@ function update(dt) {
   if (inVoid) p.vy = Math.min(p.vy, 1100);       // long, steady fall into the void
   p.x += p.vx * dt;
   p.y += p.vy * dt;
-  if (inVoid) p.x = Math.max(blob.dead ? -180 : VOID_WALL_X + 12, Math.min(VOID_RIGHT, p.x));   // void wall (opens when blob is squished)
+  if (inVoid) { if (!blob.dead) p.x = Math.max(VOID_WALL_X + 12, p.x); }   // void wall (opens when blob is squished); the floor's ends are open drops
   else p.x = Math.max(WORLD_LEFT, Math.min(WORLD_RIGHT, p.x));
 
   // land on platforms (checks where you were AND where you are, with a little extra room at the edges)
@@ -596,6 +601,9 @@ function update(dt) {
   if (p.onGround && dir) p.walk += dt * 12; else if (p.onGround) p.walk = 0;
 
   if (!inVoid && p.y > 980) triggerEnding("fell");
+  // fell off the void floor: into the void... again
+  if (inVoid && p.y > 2480 && !p.doubleFall) { p.doubleFall = true; popups.push({ text: "Falling... AGAIN?!", x: p.x, y: p.y - 60, life: 2 }); }
+  if (inVoid && p.y > 3500) triggerEnding("doublevoid");
 }
 
 // ============ VOID SMASH CUTSCENE ============
@@ -1472,6 +1480,7 @@ function draw(dt) {
   // the deeper you fall into the void, the darker it gets
   const dark = inVoid ? Math.max(0, Math.min(1, (cam.cy - 500) / 1300)) : (king ? king.dark : 0);
   curDark = dark;
+  const deeper = inVoid ? Math.max(0, Math.min(1, (cam.cy - 2400) / 900)) : 0;
   const g = ctx.createLinearGradient(0, 0, 0, innerHeight);
   g.addColorStop(0, mix("#bfdbfe", "#05020c", dark)); g.addColorStop(1, mix("#eef4fb", "#1a0b2e", dark));
   ctx.fillStyle = g; ctx.fillRect(0, 0, innerWidth, innerHeight);
@@ -1564,6 +1573,7 @@ function draw(dt) {
   }
   ctx.restore();
   drawFade();
+  if (deeper > 0) { ctx.fillStyle = `rgba(0,0,0,${deeper * .85})`; ctx.fillRect(0, 0, innerWidth, innerHeight); }
 }
 
 function cloud(x, y) {
