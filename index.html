@@ -3029,7 +3029,7 @@ const LAVA = {
     'giant-snail': [2, 9, 8], 'heart-balloon': [9, 9, 1], cloudini: [5, 4, 8], skibidi: [4, 5, 6], gd: [8, 6, 5],
     robot: [8, 4, 6.5], 'mr-face-man': [7, 7, 7], 'face-mister': [6, 4, 7], 'cyfatg-paper': [7, 4, 6],
     'find-the-fire': [4, 9, 6], piece2763: [2.763, 8, 8], 'baby-giant-snail': [1, 5, 10], ball: [8, 6, 3],
-    'sep-guard': [6, 5, 5], team: [7, 5, 8], 'floating-text': [6, 0, 10],
+    'sep-guard': [6, 5, 5], team: [7, 5, 8], 'floating-text': [6, 10, 10],
   },
   // special pushes
   power: {
@@ -3048,7 +3048,7 @@ const LAVA = {
     dash: 'PUSH dashes forward and knocks over whoever it runs into.',
     laser: 'PUSH fires a laser: whoever it hits turns to stone for a moment, then flies back.',
     mini: 'PUSH spits out a bouncy mini Mr. Face Man that knocks people away.',
-    field: 'It can\'t push. Turn on its force field so the lava can\'t pop it, tap to pop anyone, and pick its speed.',
+    field: 'PUSH shoots out the words "is awesome" and zips them back (push 10, even in Balanced). Turn on its force field so the lava can\'t pop it, tap to pop anyone, and pick its speed.',
     team: 'Online only. Two friends both pick it: the first one walks (Piece 1), the second one pushes (Piece 2).',
   },
   // how big each one LOOKS (LAVA.size is the hitbox)
@@ -3074,7 +3074,7 @@ function lavaNums(id, mode = lavaMode()) {
   const n = LAVA.stats[id] || [5, 5, 5], size = LAVA.size[id] || LAVA.bodyR;
   if (mode !== 'balanced') return { s: n[0], p: n[1], r: n[2], size };
   const q = v => Math.round((5 + (v - 5) * LAVA.balanced.squish) * 10) / 10;
-  return { s: Math.round((5 + (n[0] - 5) * LAVA.balanced.speedSquish) * 10) / 10, p: id === 'floating-text' ? 0 : q(n[1]), r: q(n[2]), size: LAVA.bodyR + (size - LAVA.bodyR) * LAVA.balanced.sizeSquish };
+  return { s: Math.round((5 + (n[0] - 5) * LAVA.balanced.speedSquish) * 10) / 10, p: id === 'floating-text' ? 10 : q(n[1]), r: q(n[2]), size: LAVA.bodyR + (size - LAVA.bodyR) * LAVA.balanced.sizeSquish };
 }
 // turn the 1-10 numbers into game numbers
 function lavaStats(id, mode = lavaMode()) {
@@ -3171,7 +3171,6 @@ function lavaFtControls() {
   const ft = !!(lava && lava.me && lava.me.ch === 'floating-text');
   $('#lavaPopMode').hidden = !ft; $('#lavaSpeedWrap').hidden = !ft; $('#lavaField').hidden = !ft;
   if (ft) { lava.popMode = false; lavaPopModeLabel(); lavaFieldLabel(); $('#lavaSpeed').value = 1; $('#lavaSpeedVal').textContent = '1x'; }
-  $('#lavaPush').hidden = ft;
 }
 function lavaFieldLabel() { const on = !!(lava && lava.me && lava.me.field); $('#lavaField').textContent = `🛡️ FORCE FIELD: ${on ? 'ON' : 'OFF'}`; $('#lavaField').classList.toggle('on', on); }
 $('#lavaField').addEventListener('click', e => { e.stopPropagation(); if (!lava || !lava.me) return; lava.me.field = !lava.me.field; lavaFieldLabel(); if (lava.client) lavaSendInput(true); });
@@ -3253,8 +3252,7 @@ function lavaKnock(o, p, dx, dy, power) {
 function lavaPush(p) {
   if (p.cd > 0 || p.stone > 0 || !p.alive) return;
   const pw = p.st.power;
-  if (pw === 'field') return;                     // Floating Text can't push
-  p.cd = LAVA.pushCd; p.swing = 0.18; p.pushT = 0;
+  p.cd = LAVA.pushCd; p.swing = 0.18; p.pushT = 0; if (p.ch === 'gd') p.gdTurn = ((p.gdTurn || 0) + 1) % 4;
   if (p.sprinting) p.tired = lavaTune().pushTired;   // sprint or push: pushing while sprinting slows you down for a moment
   if (pw === 'dash') { p.cd = lavaTune().dashCd; p.dash = lavaTune().dashTime; p.dashHit = new Set(); return; }
   if (pw === 'mini') { const T = lavaTune(); p.cd = T.miniCd; lava.minis.push({ x: p.x + p.fx * 0.6, y: p.y + p.fy * 0.6, vx: p.fx * T.miniSpeed, vy: p.fy * T.miniSpeed, life: T.miniLife, by: p, t: 0, hit: new Set() }); return; }
@@ -3270,7 +3268,7 @@ function lavaPush(p) {
     if (best) { best.stone = lavaTune().stone; best.stoneKick = { x: p.fx, y: p.fy, power: p.st.push * T.laserKick, by: p }; best.vx = best.vy = 0; best.hitBy = p; best.hitAt = lava.t; }
     return;
   }
-  const reach = pw === 'wind' ? lavaTune().windReach : pw === 'headbutt' ? lavaTune().headReach : LAVA.reach, front = pw === 'wind' ? 0.45 : pw === 'headbutt' ? 0.6 : 0.25;
+  const reach = pw === 'wind' ? lavaTune().windReach : pw === 'headbutt' ? lavaTune().headReach : pw === 'field' ? 2.3 : LAVA.reach, front = pw === 'wind' ? 0.45 : pw === 'headbutt' || pw === 'field' ? 0.55 : 0.25;
   for (const o of lava.players) {
     if (o === p || !o.alive) continue;
     const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy);
@@ -3525,21 +3523,12 @@ function lavaFrameOf(p, time) {
   else if (moving) { name = 'walk'; f = Math.floor(p.walkT * 3.2); }
   else if (A.idle) { name = 'idle'; f = Math.floor(time * 7 + (p.seed || 0)); }
   else { name = 'walk'; f = 0; }
-  const a = A[name]; return { src: `images/lava/${p.ch}-${name}${a[5] || ''}.png`, n: a[0], w: a[1], h: a[2], ax: a[3], ay: a[4], f: ((f % a[0]) + a[0]) % a[0], b: A.b };
+  const a = A[name]; return { name, src: `images/lava/${p.ch}-${name}${a[5] || ''}.png`, n: a[0], w: a[1], h: a[2], ax: a[3], ay: a[4], f: ((f % a[0]) + a[0]) % a[0], b: A.b };
 }
 function lavaDrawChar(g, p, x, y, h, time, alpha) {
   // x,y = the spot on the floor under the character
   const fr = lavaFrameOf(p, time);
   g.save(); g.globalAlpha = alpha == null ? 1 : alpha;
-  if (p.ch === 'gd') {   // GD: his To The Top picture, pointing the way he's zooming. He flips when he pushes.
-    const im = lavaImg('images/ttt/gd.png');
-    if (im.complete && im.naturalWidth) {
-      const ih = h * 1.0, iw = ih * im.naturalWidth / im.naturalHeight, flip = p.pushT < 0.35 ? (p.pushT / 0.35) * Math.PI * 2 : 0;
-      g.translate(x, y - ih * 0.45); g.rotate(Math.atan2(p.fy || 0, p.fx || 1) + Math.PI / 2 + flip);
-      g.drawImage(im, -iw / 2, -ih / 2, iw, ih);
-    }
-    g.restore(); return;
-  }
   if (p.ch === 'ball' && fr) {   // Ball bounces: in place when standing, across the floor when moving, and off people when pushing
     const moving = Math.hypot(p.vx || 0, p.vy || 0) > 0.35, k = p.pushT < 0.4 ? p.pushT / 0.4 : -1;
     const hop = Math.abs(Math.sin(time * (moving ? 9 : 6) + (p.seed || 0))) * h * (moving ? 0.38 : 0.22);
@@ -3550,12 +3539,21 @@ function lavaDrawChar(g, p, x, y, h, time, alpha) {
     const im = lavaImg(fr.src), look = LAVA.look[p.ch] || 1, s = h * look / Math.max(fr.b[1], fr.b[0] * 0.5);
     if (im.complete && im.naturalWidth) {
       g.translate(x, y - fr.b[2] * s); if (p.face < 0) g.scale(-1, 1);
+      if (p.ch === 'gd' && fr.name !== 'push') g.rotate((p.gdTurn || 0) * Math.PI / 2);   // GD lands a quarter turn over after each push
       g.drawImage(im, fr.f * fr.w, 0, fr.w, fr.h, -fr.ax * s, -fr.ay * s, fr.w * s, fr.h * s);
     } else { g.beginPath(); g.arc(0, -h * 0.4, h * 0.38, 0, 7); g.fillStyle = '#ccc'; g.fill(); }
   } else {   // no animation (Floating Text): just floats
     const im = lavaImg(TTT.src(p.ch));
     g.translate(x, y - h * 0.55 + Math.sin(time * 2.4 + (p.seed || 0)) * h * 0.06);
-    if (im.complete && im.naturalWidth) { const r = im.naturalWidth / im.naturalHeight, iw = Math.min(h * 1.6, h * 0.8 * r); g.drawImage(im, -iw / 2, -iw / r / 2, iw, iw / r); }
+    let iw = h * 1.4;
+    if (im.complete && im.naturalWidth) { const r = im.naturalWidth / im.naturalHeight; iw = Math.min(h * 1.6, h * 0.8 * r); g.drawImage(im, -iw / 2, -iw / r / 2, iw, iw / r); }
+    if (p.st.power === 'field' && p.pushT < 0.45) {   // PUSH: "IS AWESOME" shoots out the way it's facing, then zips back in
+      const k = Math.sin(Math.min(1, p.pushT / 0.45) * Math.PI), fx = p.fx || 1, fy = p.fy || 0;
+      g.save(); g.font = `900 ${h * 0.32}px "Orbitron", "Arial Black", system-ui, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center';
+      const tw = g.measureText('IS AWESOME').width, dist = (iw / 2 + tw / 2 + h * 0.1) * k;
+      g.translate(fx * dist, fy * dist * 0.7); g.scale(Math.max(0.05, k), Math.max(0.05, k));
+      g.lineWidth = h * 0.06; g.strokeStyle = '#fff'; g.strokeText('IS AWESOME', 0, 0); g.fillStyle = '#111'; g.fillText('IS AWESOME', 0, 0); g.restore();
+    }
   }
   g.restore();
 }
@@ -3831,7 +3829,7 @@ function lavaFollow(dt) {
     const moved = Math.hypot(p.x - ox, p.y - oy); p.walkT += moved; p.vx = dt ? (p.x - ox) / dt : 0; p.vy = dt ? (p.y - oy) / dt : 0;
     p.kills = q.k; p.coins = q.n;
     const z = q.z || 0;
-    if (z & 1 && !(p.lastZ & 1)) p.pushT = 0;
+    if (z & 1 && !(p.lastZ & 1)) { p.pushT = 0; if (p.ch === 'gd') p.gdTurn = ((p.gdTurn || 0) + 1) % 4; }
     p.pushT += dt; p.lastZ = z; p.stun = z & 2 ? 0.2 : 0; p.stone = z & 4 ? 0.2 : 0; if (p !== L.me) p.field = !!(z & 8);
     if (p.alive && !q.a) {   // popped!
       p.alive = false; p.cause = q.c || ''; lavaPopFx(p);
@@ -4256,6 +4254,8 @@ const PFPS = [
   { id: 'p2763-voice', name: 'Piece 2763 (voice actor)', badge: 'p2763-voice' },
   // unlocks with the SEP Foundation badge (talk to Spikester in SEP Foundation). 
   { id: 'sep-foundation', name: 'SEP Foundation', badge: 'sep-foundation' },
+  { id: 'lava-ball', name: 'Lava Ball', badge: 'lava-first-win' },
+  { id: 'lava-master', name: 'Lava Master', badge: 'lava-master' },
   { id: 'snail-palooza', name: 'Snail Palooza', creatorOnly: true },
 ];
 const DEFAULT_PFP = 'giant-snail';
