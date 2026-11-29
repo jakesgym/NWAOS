@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Emmett Disguised: The Crossover</title>
 <meta name="description" content="NWAOS x SEP Foundation: Emmett is disguised as one of you. Do your tasks and vote him out before he chomps everyone.">
 <style>
@@ -29,12 +29,23 @@ h1 small{display:block;font-size:.45em;color:var(--yellow);letter-spacing:2px;ma
 .chars button{background:#262a33;border:2px solid #3a404c;border-radius:12px;color:#eee;padding:6px 4px;cursor:pointer;font-size:.72rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px}
 .chars button img{height:52px;width:auto;max-width:84px;object-fit:contain}
 .chars button[aria-pressed="true"]{border-color:var(--yellow);background:#3a3420}
+.chars button.locked{opacity:.5}.chars button small{font-weight:600;color:#ffcf7a;font-size:.62rem}
+.colors{display:flex;flex-wrap:wrap;gap:8px}
+.colors button{width:40px;height:40px;border-radius:50%;border:3px solid #111;cursor:pointer;box-shadow:0 0 0 2px #555}
+.colors button[aria-pressed="true"]{box-shadow:0 0 0 4px var(--yellow)}
+.chat{background:#fff;border:3px solid var(--ink);border-radius:10px;height:130px;overflow:auto;text-align:left;padding:6px 8px;font-size:.85rem;margin:8px 0}
+.chat p{margin:2px 0}.chat b{color:#333}
+.chat-row{display:flex;gap:6px}.chat-row input{flex:1;min-width:0;border:3px solid var(--ink);border-radius:10px;padding:8px;font:inherit}
+.quick-chat{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px}
+.quick-chat button{background:#eee;border:2px solid #111;border-radius:8px;padding:3px 7px;font-size:.72rem;font-weight:700;cursor:pointer}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{background:#262a33;border:2px solid #3a404c;border-radius:10px;color:#eee;padding:8px 12px;font-weight:800;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--yellow);color:var(--ink);border-color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .room-list{margin:6px 0 10px;padding-left:20px}
-#stage{position:fixed;inset:0;height:100dvh;z-index:10;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:10;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
+#stage *{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #stage[hidden]{display:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud-btns{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:10px;max-width:280px;z-index:3}
@@ -93,6 +104,7 @@ h1 small{display:block;font-size:.45em;color:var(--yellow);letter-spacing:2px;ma
   <div class="box">
     <h3>PICK WHO YOU ARE</h3>
     <div class="chars" id="chars"></div>
+    <div id="colorRow" hidden><h3 style="margin-top:14px">UNIFORM COLOR</h3><div class="colors" id="colors"></div></div>
   </div>
   <div class="box">
     <h3>EMMETT MODE</h3>
@@ -111,7 +123,7 @@ h1 small{display:block;font-size:.45em;color:var(--yellow);letter-spacing:2px;ma
   </div>
   <div class="box">
     <h3>HOW TO PLAY</h3>
-    <p class="note"><b>Everyone:</b> walk with arrows/WASD or the joystick. Go to your tasks (yellow on the map) and press USE (E). Find a body? REPORT (R). Everyone gets ONE Floating Text call (C) to start a vote. If all the tasks get done, or Emmett gets voted out, you win!<br><br>
+    <p class="note"><b>Everyone:</b> walk with arrows/WASD or the joystick. Go to your tasks (yellow on the map) and press USE (E). Find a body? REPORT (R). Everyone gets ONE Floating Text call: go to the 📞 phone in the Cafeteria and press CALL (C) to start a vote. If all the tasks get done, or Emmett gets voted out, you win!<br><br>
     <b>Emmett:</b> you look like everybody else. CHOMP (Q) someone close to you, but don't get caught. In EMERGE mode you have to EMERGE (F) first, and everyone can see your real form until you chomp. Your third chomp copies that person: you take their look and name, and there's no body. Emmett wins when there's only one other player left.</p>
   </div>
 </div>
@@ -159,7 +171,7 @@ const EM = {
   smallGameCd: 6,   // the chomp wait: 6 s longer for each player under 8 (and shorter for each one over)
   vision: 5.6, emmettVision: 7,
   botTask: [8, 13], loneR: 3.5, huntR: 9,   // computer players: seconds per task; Emmett hunts someone with nobody else within loneR
-  pick: { who: store.get('who', 'sweater'), mode: store.get('mode', 'regular'), bots: 7 },
+  pick: { who: store.get('who', 'sweater'), mode: store.get('mode', 'regular'), bots: 7, colors: store.get('colors', {}) },
 };
 // characters: NWAOS (animations from the Lava Ball video) + SEP Foundation staff (drawn like the SEP game, plain black skin)
 const WALK = {"bba":{"walk":[10,128,128,64,46],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"b":[102,113,65]},"cyfatg-paper":{"walk":[11,171,126,86,50],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"b":[108,113,58]}};
@@ -168,10 +180,22 @@ const CHARS = [
   ['heart-balloon', 'Heart Balloon'], ['cyfatg-paper', 'CYFATG Paper'], ['gd', 'GD'], ['skibidi', 'Skibidi'], ['ball', 'Ball'], ['cloudini', 'Cloudini'],
   ['robot', 'Robot Cube Thing'], ['mr-face-man', 'Mr. Face Man'], ['face-mister', 'Face Mister'], ['baby-giant-snail', 'Baby Giant Snail'], ['find-the-fire', 'Find the Fire'], ['piece2763', 'Piece 2763'],
   ['guard', 'SEP Guard', 'sep'], ['scientist', 'SEP Scientist', 'sep'], ['janitor', 'SEP Janitor', 'sep'], ['dclass', 'D-Class', 'sep'],
+  ['stickman', 'Trophy Stickman'],
 ].map(([id, name, sep]) => ({ id, name, sep: !!sep }));
-const charById = id => CHARS.find(c => c.id === id) || CHARS[1];
+// SEP staff can pick their uniform color (like Among Us). A look is "guard@red", "piece1", "stickman"...
+const COLORS = { red: '#d63a2f', orange: '#ff8a14', yellow: '#f2c81e', green: '#1f8a3a', cyan: '#29b6c9', blue: '#1f2a9c', purple: '#7b3fc4', pink: '#ff6fb5', white: '#f4f4f4', black: '#3a3a3a' };
+const DEFAULT_COLOR = { guard: 'blue', scientist: 'white', janitor: 'green', dclass: 'orange' };
+const baseOf = look => String(look || '').split('@')[0];
+const colorOf = look => { const b = baseOf(look), c = String(look || '').split('@')[1]; return COLORS[c] ? c : DEFAULT_COLOR[b] || 'blue'; };
+const charById = look => CHARS.find(c => c.id === baseOf(look)) || CHARS[1];
 const LOOK = { 'giant-snail': 1.3, 'baby-giant-snail': 0.75, spikester: 1.1 };
-const charPic = c => c.sep ? `img/${c.id}.png` : c.id === 'mr-face-man' ? '../images/find/mr-face-man-v2.png' : `../images/find/${c.id}.png`;
+// the picture for a look (buttons, votes): a frame from their game animation (Piece 2: his colored picture)
+const charPic = look => { const c = charById(look);
+  return c.sep ? `img/${c.id}-${colorOf(look)}.png` : c.id === 'piece2' ? '../images/ttt/piece2.png' : c.id === 'stickman' ? 'img/btn-stickman.png' : `img/btn-${c.id}.png`; };
+// Trophy Stickman: only with the NWAOS Ending badge (from Get the Trophy), or for the creator
+const hasTrophyBadge = () => { try { return localStorage.getItem('nwaos_trophyBadge') === 'true'; } catch { return false; } };
+const canPlay = id => id !== 'stickman' || hasTrophyBadge() || (ME && ME.username.toLowerCase() === 'nwaosmaker372');
+const myLook = () => { const c = charById(EM.pick.who); return c.sep ? `${c.id}@${EM.pick.colors[c.id] || DEFAULT_COLOR[c.id]}` : c.id; };
 const imgs = {};
 const img = src => { if (!imgs[src]) { const i = new Image(); i.src = src; imgs[src] = i; } return imgs[src]; };
 const ok = i => i && i.complete && i.naturalWidth;
@@ -225,6 +249,8 @@ const TASKS = {
 };
 const BREAD = { x: 4, y: 4.5 };
 const SPAWN = { x: 6, y: 7 };
+const PHONE = { x: 9.6, y: 2.4 };   // call Floating Text from here (one call each)
+const nearPhone = p => Math.hypot(p.x - PHONE.x, p.y - PHONE.y) < 1.7;
 
 /* ---------- accounts (shared with nwaos.com) + live games ---------- */
 const FB = { apiKey: 'AIzaSyB5w-Jf6PyAUIVlRA7YrroTd3gokDiUIKE', authDomain: 'nwaos-65265.firebaseapp.com', projectId: 'nwaos-65265', storageBucket: 'nwaos-65265.firebasestorage.app',
@@ -242,7 +268,12 @@ try {
 
 /* ---------- the menu ---------- */
 function renderMenu() {
-  $('#chars').innerHTML = CHARS.map(c => `<button type="button" data-who="${c.id}" aria-pressed="${c.id === EM.pick.who}"><img src="${charPic(c)}" alt="">${esc(c.name)}</button>`).join('');
+  if (!canPlay(EM.pick.who)) EM.pick.who = 'sweater';
+  $('#chars').innerHTML = CHARS.map(c => { const open = canPlay(c.id), look = c.sep ? `${c.id}@${EM.pick.colors[c.id] || DEFAULT_COLOR[c.id]}` : c.id;
+    return `<button type="button" data-who="${c.id}" aria-pressed="${c.id === EM.pick.who}" ${open ? '' : 'class="locked"'}><img src="${charPic(look)}" alt="">${esc(c.name)}${open ? '' : '<small>🔒 NWAOS Ending badge</small>'}</button>`; }).join('');
+  const sel = charById(EM.pick.who);
+  $('#colorRow').hidden = !sel.sep;
+  if (sel.sep) $('#colors').innerHTML = Object.entries(COLORS).map(([n, hex]) => `<button type="button" data-color="${n}" aria-pressed="${(EM.pick.colors[sel.id] || DEFAULT_COLOR[sel.id]) === n}" title="${n}" style="background:${hex}"></button>`).join('');
   $$('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === EM.pick.mode));
   $('#modeNote').textContent = EM.pick.mode === 'emerge' ? 'EMERGE: Emmett has to EMERGE first, and everyone can see his real form until he chomps someone.' : 'REGULAR: Emmett just CHOMPS whoever is next to him and goes right back into his disguise.';
   $('#bots').innerHTML = [3, 5, 7, 9].map(n => `<button type="button" data-bots="${n}" aria-pressed="${n === EM.pick.bots}">${n} computer players</button>`).join('');
@@ -251,7 +282,11 @@ function renderMenu() {
   $('#startBtn').hidden = inRoom;
   $('#modes').style.opacity = inRoom && !NET.host ? .5 : 1;
 }
-$('#chars').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (!b) return; EM.pick.who = b.dataset.who; store.set('who', EM.pick.who); renderMenu(); netPick(); });
+$('#chars').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (!b) return;
+  if (!canPlay(b.dataset.who)) return toast('🔒 Get the NWAOS Ending in Get the Trophy, then claim the badge on nwaos.com, to play as Trophy Stickman!');
+  EM.pick.who = b.dataset.who; store.set('who', EM.pick.who); renderMenu(); netPick(); });
+$('#colors').addEventListener('click', e => { const b = e.target.closest('[data-color]'); if (!b) return; const id = charById(EM.pick.who).id;
+  EM.pick.colors[id] = b.dataset.color; store.set('colors', EM.pick.colors); renderMenu(); netPick(); });
 $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b || (NET.room && !NET.host)) return; EM.pick.mode = b.dataset.mode; store.set('mode', EM.pick.mode); renderMenu(); if (NET.host) rref(`rooms/${NET.room}/meta`).update({ mode: EM.pick.mode }); });
 $('#bots').addEventListener('click', e => { const b = e.target.closest('[data-bots]'); if (b) { EM.pick.bots = +b.dataset.bots; renderMenu(); } });
 $('#startBtn').addEventListener('click', () => startGame());
@@ -270,9 +305,9 @@ function mkPlayer(o, i) {
 function startGame(list, opts = {}) {
   const me = charById(EM.pick.who);
   if (!list) {   // offline: you + computer players
-    const pool = shuffle(CHARS.filter(c => c.id !== me.id));
-    list = [{ id: 'me', uid: ME ? ME.uid : 'me', look: me.id, label: ME ? ME.username : 'YOU', ctl: 'local' },
-      ...pool.slice(0, EM.pick.bots).map((c, i) => ({ id: 'bot' + i, look: c.id, label: c.name, ctl: 'bot', bot: true }))];
+    const pool = shuffle(CHARS.filter(c => c.id !== me.id && c.id !== 'stickman'));
+    list = [{ id: 'me', uid: ME ? ME.uid : 'me', look: myLook(), label: ME ? ME.username : 'YOU', ctl: 'local' },
+      ...pool.slice(0, EM.pick.bots).map((c, i) => ({ id: 'bot' + i, look: botLook(c), label: c.name, ctl: 'bot', bot: true }))];
   }
   const players = list.map((o, i) => mkPlayer(o, i));
   const emm = opts.emmett ? players.find(p => p.id === opts.emmett) : pick(players);
@@ -287,14 +322,15 @@ function startGame(list, opts = {}) {
   ['img/emmett.png', 'img/glob.png', 'img/egg.png', 'img/twig.png', 'img/yeast.png', 'img/spik.png', '../images/find/floating-text.png'].forEach(img);
   openStage();
 }
-function loadLook(id) { const c = charById(id); img(c.sep ? `img/${c.id}-walk.png` : WALK[c.id] ? `../images/lava/${c.id}-walk.png` : charPic(c)); }
+const botLook = c => c.sep ? `${c.id}@${pick(Object.keys(COLORS))}` : c.id;
+function loadLook(look) { const c = charById(look); img(c.sep ? `img/${c.id}-${colorOf(look)}-walk.png` : WALK[c.id] ? `../images/lava/${c.id}-walk.png` : charPic(look)); }
 function openStage() {
-  $('#menu').hidden = true; $('#stage').hidden = false; $('#endBox').hidden = true; $('#meet').hidden = true; $('#mg').hidden = true;
+  $('#menu').hidden = true; $('#stage').hidden = false; document.body.classList.add('playing'); $('#endBox').hidden = true; $('#meet').hidden = true; $('#mg').hidden = true;
   const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window; $('#pad').hidden = !touch;
   sizeCanvas(); requestAnimationFrame(frame);
 }
 function closeStage() {
-  G = null; $('#stage').hidden = true; $('#menu').hidden = false; closeMG(); renderMenu(); renderLobby();
+  G = null; $('#stage').hidden = true; $('#menu').hidden = false; document.body.classList.remove('playing'); closeMG(); renderMenu(); renderLobby();
 }
 $('#quitBtn').addEventListener('click', () => { if (NET.room) backToRoom(); else closeStage(); });
 
@@ -362,7 +398,7 @@ function doEmerge(p) {
   p.emerged = EM.emergeTime;
 }
 function doReport(p) { if (!p.alive || G.phase !== 'play') return; const b = nearBody(p); if (b) startMeeting(p, 'report', b); }
-function doCall(p) { if (!p.alive || G.phase !== 'play' || p.calls <= 0 || G.t < 10) return; p.calls--; startMeeting(p, 'call'); }
+function doCall(p) { if (!p.alive || G.phase !== 'play' || p.calls <= 0 || G.t < 10 || !nearPhone(p)) return; p.calls--; startMeeting(p, 'call'); }
 function taskDone(p, id) {
   if (p.emmett || !p.tasks.includes(id) || p.done.includes(id)) return;
   p.done.push(id);
@@ -372,10 +408,10 @@ function taskDone(p, id) {
 }
 function startMeeting(by, why, body) {
   G.meetNo++; G.phase = 'meeting'; G.phaseT = EM.meetTime;
-  G.meet = { no: G.meetNo, by: by.id, byLabel: by.label, why, body: body ? body.label : '', votes: {} };
+  G.meet = { no: G.meetNo, by: by.id, byLabel: by.label, why, body: body ? body.label : '', snail: !!body && /snail/.test(baseOf(body.look)), votes: {}, chat: [] };
   for (const p of G.players) { p.path = []; p.taskT = 0; }
   // bots make up their minds
-  for (const p of G.players) if (p.bot && p.alive) p.voteAt = rnd(4, 16);
+  for (const p of G.players) if (p.bot && p.alive) { p.voteAt = rnd(8, 22); p.chatAt = Math.random() < 0.7 ? rnd(2, 12) : 99; }
 }
 function castVote(p, target) { if (!G.meet || !p.alive || G.phase !== 'meeting' || G.meet.votes[p.id]) return; G.meet.votes[p.id] = target; }
 function endMeeting() {
@@ -458,7 +494,8 @@ function step(dt) {
   G.doorsLocked = Math.max(0, G.doorsLocked - dt);
   if (G.phase === 'intro') { if (G.phaseT <= 0) { G.phase = 'play'; } return; }
   if (G.phase === 'meeting') {
-    for (const p of G.players) if (p.bot && p.alive && !G.meet.votes[p.id]) { p.voteAt -= dt; if (p.voteAt <= 0) castVote(p, botVote(p)); }
+    for (const p of G.players) if (p.bot && p.alive) { p.chatAt -= dt; if (p.chatAt <= 0) { p.chatAt = Math.random() < 0.25 ? rnd(5, 12) : 99; addChat(p, botLine(p)); }
+      if (!G.meet.votes[p.id]) { p.voteAt -= dt; if (p.voteAt <= 0) castVote(p, botVote(p)); } }
     const alive = G.players.filter(p => p.alive);
     if (G.phaseT <= 0 || alive.every(p => G.meet.votes[p.id])) endMeeting();
     return;
@@ -487,6 +524,7 @@ function step(dt) {
 const KEYS = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
 addEventListener('keydown', e => {
   if (!G || MG.open) { if (MG.open && e.key === 'Escape') closeMG(); return; }
+  if (e.target.closest && e.target.closest('input, textarea')) return;
   if (KEYS[e.key]) { K[KEYS[e.key]] = 1; e.preventDefault(); }
   else if (e.key === 'e' || e.key === 'E' || e.key === ' ') { e.preventDefault(); act('use'); }
   else if (e.key === 'r' || e.key === 'R') act('report');
@@ -510,12 +548,19 @@ $('#bReport').addEventListener('click', () => act('report'));
 $('#bCall').addEventListener('click', () => act('call'));
 $('#bChomp').addEventListener('click', () => act('chomp'));
 $('#bEmerge').addEventListener('click', () => act('emerge'));
-document.addEventListener('dblclick', e => { if (e.target.closest('#stage')) e.preventDefault(); }, { passive: false });
+// no zooming by double-tapping (or pinching) while playing
+['dblclick', 'gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+let lastTap = 0;
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  if (now - lastTap < 350 && !(e.target.closest && e.target.closest('input, textarea, select'))) { e.preventDefault(); const b = e.target.closest && e.target.closest('button'); if (b) b.click(); }
+  lastTap = now;
+}, { passive: false });
 // what I can do right now (for the buttons)
 function canDo() {
   const me = G && G.me; if (!me || G.phase !== 'play') return {};
   const emm = myRole().emmett;
-  return { use: !!(me.alive || true) && !emm && !!nearestStation(meView()), report: me.alive && !!nearBody(me), call: me.alive && (myRole().calls ?? me.calls) > 0 && G.t > 10,
+  return { use: !!(me.alive || true) && !emm && !!nearestStation(meView()), report: me.alive && !!nearBody(me), call: me.alive && (myRole().calls ?? me.calls) > 0 && G.t > 10 && nearPhone(me),
     chomp: emm && me.alive && (G.mode !== 'emerge' || me.emerged > 0) && me.cd <= 0 && !!nearVictim(me), emerge: emm && me.alive && G.mode === 'emerge' && me.emerged <= 0 && me.cd <= 0, emm };
 }
 function act(what) {
@@ -624,29 +669,73 @@ function renderCams() {
 function finishMG() { const id = MG.id; closeMG(); myDone(id); toast('✅ Task done!'); }
 function closeMG() { MG.open = false; MG.id = null; $('#mg').hidden = true; }
 
-/* ---------- meetings (Floating Text runs the vote) ---------- */
-let meetSeen = 0, myVote = null;
+/* ---------- meetings (Floating Text runs the vote, and everyone can chat) ---------- */
+let meetSeen = 0, meetShown = '', myVote = null, chatSeen = -1;
+const BAD = ['fuck', 'shit', 'bitch', 'damn', 'crap', 'dick', 'ass ', 'bastard', 'piss', 'slut', 'whore', 'stupid', 'idiot', 'dumb', 'hate you', 'kill yourself', 'kys'];
+function cleanChat(t) {
+  t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 70);
+  if (!t) return '';
+  const low = ' ' + t.toLowerCase() + ' ';
+  if (BAD.some(w => low.includes(w))) return null;
+  if (/\b\d{3}[\s.-]?\d{3}[\s.-]?\d{4}\b|@[a-z0-9-]+\.[a-z]{2,}|https?:|www\./i.test(t)) return null;
+  return t;
+}
+function addChat(p, text) {
+  if (!G.meet || G.phase !== 'meeting' || !p.alive) return;
+  const t = cleanChat(text); if (!t) return;
+  G.meet.chat.push({ w: p.label, t }); if (G.meet.chat.length > 40) G.meet.chat.shift();
+}
+const QUICK = ["I was doing tasks.", "Where?", "Who was near the body?", "It's not me!", "Skip?", "I think I know who it is!", "I saw them!"];
+function botLine(p) {
+  const room = roomOf(p.x, p.y).name, others = G.players.filter(o => o.alive && o !== p);
+  let best = null, hi = 0; for (const [id, sc] of Object.entries(p.sus || {})) { const o = G.players.find(q => q.id === id); if (o && o.alive && sc > hi) { hi = sc; best = o; } }
+  if (!p.emmett && best && hi >= 8) return pick([`I saw ${best.label} chomp someone!`, `It's ${best.label}!`, `${best.label} was right there!`]);
+  if (p.emmett && others.length && Math.random() < 0.3) return `I think it's ${pick(others).label}...`;
+  return pick([`I was in the ${room}.`, 'I was doing my tasks.', "I didn't see anything.", 'Where was it?', 'Skip?', "It's not me!", 'Hmm...', 'Who called?']);
+}
 function renderMeeting() {
   const m = G.meet, box = $('#meet');
-  if (!m || (G.phase !== 'meeting' && G.phase !== 'eject')) { box.hidden = true; return; }
+  if (!m || (G.phase !== 'meeting' && G.phase !== 'eject')) { box.hidden = true; meetShown = ''; return; }
   closeMG(); box.hidden = false;
-  if (meetSeen !== m.no) { meetSeen = m.no; myVote = null; }
-  const P = $('#meetPanel'), alive = G.me.alive;
+  if (meetSeen !== m.no) { meetSeen = m.no; myVote = null; chatSeen = -1; }
+  const P = $('#meetPanel'), alive = G.me.alive, key = m.no + G.phase;
   if (G.phase === 'eject') {
+    if (meetShown === key) return; meetShown = key;
     const e = G.eject || {};
     P.innerHTML = `<img class="ft" src="../images/find/floating-text.png" alt="Floating Text"><h2>${e.who ? `Floating Text threw ${esc(e.who)} into the lava ball!` : 'Nobody was thrown out.'}</h2>
       <p style="font-size:1.1rem;font-weight:900">${e.who ? (e.was ? `🦷 ${esc(e.who)} WAS EMMETT!` : `${esc(e.who)} was not Emmett.`) : (Object.keys(e.tally || {}).length ? 'It was a tie, or everyone skipped.' : 'Nobody voted.')}</p>`;
     return;
   }
-  const votedIds = Object.keys(m.votes || {});
-  P.innerHTML = `<img class="ft" src="../images/find/floating-text.png" alt="Floating Text">
-    <h2>${m.why === 'report' ? `📢 ${esc(m.byLabel)} found ${esc(m.body)}'s body!` : `📞 ${esc(m.byLabel)} made a FLOATING TEXT CALL!`}</h2>
-    <p class="note">Floating Text says: "Who is Emmett? Vote!" · ${Math.max(0, Math.ceil(G.phaseT))}s left${alive ? '' : ' · you can watch, but ghosts can\'t vote.'}</p>
-    <div class="meet-grid">${G.players.map(p => `<button type="button" class="voter ${p.alive ? '' : 'dead'} ${myVote === p.id ? 'picked' : ''}" data-vote="${p.id}" ${!p.alive || !alive || myVote ? 'disabled' : ''}>
-      <img src="${charPic(charById(p.look))}" alt=""><span>${esc(p.label)}${p.id === G.me.id ? ' (you)' : ''}<small>${votedIds.includes(p.id) ? '✔ voted' : p.alive ? '' : 'gone'}</small></span></button>`).join('')}</div>
-    <div class="row" style="justify-content:center"><button class="btn white" data-vote="skip" ${!alive || myVote ? 'disabled' : ''}>⏭ SKIP VOTE</button></div>`;
+  if (meetShown !== key) {   // build the meeting screen once (so typing in the chat isn't interrupted)
+    meetShown = key;
+    P.innerHTML = `<img class="ft" src="../images/find/floating-text.png" alt="Floating Text">
+      <h2>${m.why === 'report' ? (m.snail ? `📢 ${esc(m.byLabel)} found ${esc(m.body)} hiding in their shell!` : `📢 ${esc(m.byLabel)} found what's left of ${esc(m.body)}!`) : `📞 ${esc(m.byLabel)} called Floating Text!`}</h2>
+      <p class="note" id="mTime"></p>
+      <div class="meet-grid" id="mGrid"></div>
+      <div class="row" style="justify-content:center"><button class="btn" data-vote="skip" id="mSkip">⏭ SKIP VOTE</button></div>
+      <div class="chat" id="mChat"></div>
+      ${alive ? `<form class="chat-row" id="mChatForm"><input id="mChatIn" maxlength="70" autocomplete="off" placeholder="Say something... (be nice!)"><button class="btn small blue">SEND</button></form>
+      <div class="quick-chat">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : '<p class="note">Ghosts can watch, but can\'t talk or vote.</p>'}`;
+  }
+  $('#mTime').textContent = `Floating Text says: "Who is Emmett? Talk it out, then vote!" · ${Math.max(0, Math.ceil(G.phaseT))}s left`;
+  const votedIds = Object.keys(m.votes || {}), sig = votedIds.join() + '|' + myVote + '|' + G.players.map(p => p.alive ? 1 : 0).join('');
+  if ($('#mGrid').dataset.sig !== sig) $('#mGrid').dataset.sig = sig, $('#mGrid').innerHTML = G.players.filter(p => !p.copied).map(p => `<button type="button" class="voter ${p.alive ? '' : 'dead'} ${myVote === p.id ? 'picked' : ''}" data-vote="${p.id}" ${!p.alive || !alive || myVote ? 'disabled' : ''}>
+      <img src="${charPic(p.look)}" alt=""><span>${esc(p.label)}${p.id === G.me.id ? ' (you)' : ''}<small>${votedIds.includes(p.id) ? '✔ voted' : p.alive ? '' : 'gone'}</small></span></button>`).join('');
+  $('#mSkip').disabled = !alive || !!myVote;
+  const chat = m.chat || [];
+  if (chat.length !== chatSeen) { chatSeen = chat.length; const c = $('#mChat'); c.innerHTML = chat.map(x => `<p><b>${esc(x.w)}:</b> ${esc(x.t)}</p>`).join('') || '<p class="note">No messages yet.</p>'; c.scrollTop = c.scrollHeight; }
 }
+function sendChat(text) {
+  const t = cleanChat(text);
+  if (t === null) return toast("Let's keep it friendly! (No bad words, phone numbers or links.)");
+  if (!t) return;
+  if (G.client) { NET.chatN = (NET.chatN || 0) + 1; NET.chat = { n: NET.chatN, m: G.meet.no, t }; sendInput(true); }
+  else addChat(G.me, t);
+  setTimeout(renderMeeting, 50);
+}
+$('#meetPanel').addEventListener('submit', e => { if (e.target.id !== 'mChatForm') return; e.preventDefault(); const i = $('#mChatIn'); sendChat(i.value); i.value = ''; });
 $('#meetPanel').addEventListener('click', e => {
+  const q = e.target.closest('[data-q]'); if (q) return sendChat(q.dataset.q);
   const b = e.target.closest('[data-vote]'); if (!b || b.disabled || myVote || !G.me.alive) return;
   myVote = b.dataset.vote;
   if (G.client) { NET.vote = `${G.meet.no}:${myVote}`; sendInput(true); } else castVote(G.me, myVote);
@@ -659,6 +748,7 @@ function sizeCanvas() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = Mat
 addEventListener('resize', () => { if (G) sizeCanvas(); });
 function frame(now) {
   if (!G) return;
+  if (Math.abs(cv.width - Math.round(cv.clientWidth * DPR)) > 1 || Math.abs(cv.height - Math.round(cv.clientHeight * DPR)) > 1) sizeCanvas();
   const dt = Math.min(0.05, Math.max(0, (now - G.last) / 1000)); G.last = now;
   if (G.client) follow(dt); else { step(dt); if (G.host) broadcast(now); }
   draw(now / 1000);
@@ -672,14 +762,61 @@ function drawChar(p, x, y, h, time, alpha) {
     const im = img('img/emmett.png'); const ih = h * 1.35, iw = ih * 94 / 110, bob = 1 + Math.abs(Math.sin(time * 9)) * 0.08;
     if (ok(im)) g.drawImage(im, x - iw / 2, y - ih * bob, iw, ih * bob); g.restore(); return;
   }
+  if (c.id === 'stickman') {   // Trophy Stickman, drawn like in Get the Trophy
+    const s = h / 62, sw = p.moving ? Math.sin(p.walkT * 3.2) : 0;
+    g.translate(x, y); g.scale(s, s); g.strokeStyle = '#f2f2f2'; g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath();
+    g.moveTo(0, -40); g.lineTo(0, -20); g.moveTo(0, -20); g.lineTo(sw * 10, 0); g.moveTo(0, -20); g.lineTo(-sw * 10, 0);
+    g.moveTo(0, -36); g.lineTo(-sw * 10, -18); g.moveTo(0, -36); g.lineTo(sw * 10, -18); g.stroke();
+    g.fillStyle = '#fff'; g.strokeStyle = '#1f2937'; g.beginPath(); g.arc(0, -50, 10, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#1f2937'; g.beginPath(); g.arc((p.face || 1) * 4, -51, 1.8, 0, 7); g.fill(); g.restore(); return;
+  }
   if (c.sep) {
-    const im = img(`img/${c.id}-walk.png`), f = p.moving ? Math.floor(p.walkT * 3.4) % 8 : 0, s = h * 1.05 / 118;
+    const im = img(`img/${c.id}-${colorOf(p.look)}-walk.png`), f = p.moving ? Math.floor(p.walkT * 3.4) % 8 : 0, s = h * 1.05 / 118;
     if (ok(im)) { g.translate(x, y - 55 * s); if (p.face < 0) g.scale(-1, 1); g.drawImage(im, f * 109, 0, 109, 118, -46 * s, -63 * s, 109 * s, 118 * s); }
   } else if (WALK[c.id]) {
     const A = WALK[c.id], a = A.walk, im = img(`../images/lava/${c.id}-walk.png`), f = p.moving ? Math.floor(p.walkT * 3.2) % a[0] : 0;
     const s = h * (LOOK[c.id] || 1) / Math.max(A.b[1], A.b[0] * 0.5);
     if (ok(im)) { g.translate(x, y - A.b[2] * s); if (p.face < 0) g.scale(-1, 1); g.drawImage(im, f * a[1], 0, a[1], a[2], -a[3] * s, -a[4] * s, a[1] * s, a[2] * s); }
-  } else { const im = img(charPic(c)); if (ok(im)) { const r = im.naturalWidth / im.naturalHeight, ih = h, iw = ih * r; g.drawImage(im, x - iw / 2, y - ih, iw, ih); } }
+  } else { const im = img(charPic(p.look)); if (ok(im)) { const r = im.naturalWidth / im.naturalHeight, ih = h, iw = ih * r; g.drawImage(im, x - iw / 2, y - ih, iw, ih); } }
+  g.restore();
+}
+// what each character leaves behind when Emmett chomps them
+const MESS = {
+  piece1: ['shards', ['#e8432d', '#c22f1c']], piece2: ['shards', ['#1e88ff', '#1565c0']], robot: ['shards', ['#777', '#5c5c5c', '#ff2a1a']],
+  gd: ['shards', ['#fff']], skibidi: ['shards', ['#fff', '#e8f4ff']], 'cyfatg-paper': ['paper'], 'find-the-fire': ['paper'],
+  sweater: ['fabric', ['#1b1b1b', '#2b2b2b']], 'heart-balloon': ['rubber', ['#ff2fa5', '#e8143c']], bba: ['splat', ['#fff']], ball: ['rubber', ['#fff']],
+  'mr-face-man': ['splat', ['#fff']], cloudini: ['puff', ['#d8d8d8']], spikester: ['sticks', ['#f0a65a', '#9a9a9a']], 'face-mister': ['sticks', ['#111']],
+  piece2763: ['paper', null, 'zig'],
+};
+function rng(seed) { let x = 0; for (const ch of String(seed)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return () => { x = (x * 1103515245 + 12345) >>> 0; return (x >>> 8) / 16777216; }; }
+function drawBody(b, px, py, U) {
+  const c = charById(b.look), r = rng(b.id || b.label);
+  g.save();
+  if (c.sep) {   // SEP staff: the body from the SEP game
+    const im = img(`img/${c.id}-${colorOf(b.look)}-dead.png`); if (ok(im)) { const h = U * 1.3, w = h * im.naturalWidth / im.naturalHeight; g.drawImage(im, px - w / 2, py - h / 2, w, h); }
+  } else if (c.id === 'giant-snail' || c.id === 'baby-giant-snail') {   // snails don't die: they hide in their shell
+    const im = img('../images/characters/baby-giant-snail.png'), w = U * (c.id === 'giant-snail' ? 1.5 : 0.8);
+    if (ok(im)) { const h = w * im.naturalHeight / im.naturalWidth; g.drawImage(im, px - w / 2, py - h * 0.7, w, h); }
+    g.font = `${U * 0.3}px system-ui`; g.textAlign = 'center'; g.fillText('💤', px + w * 0.45, py - w * 0.45);
+  } else if (c.id === 'stickman') {   // Trophy Stickman: a broken "Eaten Ending" trophy
+    const im = img('img/eaten-ending.png'); if (ok(im)) { const h = U * 1.4, w = h * im.naturalWidth / im.naturalHeight; g.drawImage(im, px - w / 2, py - h * 0.75, w, h); }
+  } else {
+    const [kind, cols, sub] = MESS[c.id] || ['splat', ['#fff']];
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    for (let i = 0; i < (kind === 'puff' ? 7 : 11); i++) {
+      const a = r() * 6.28, d = (0.15 + r() * 0.75) * U, x = px + Math.cos(a) * d, y = py + Math.sin(a) * d * 0.55, sz = U * (0.12 + r() * 0.16), rot = r() * 6.28;
+      g.save(); g.translate(x, y); g.rotate(rot); g.lineWidth = Math.max(1.5, U * 0.04); g.strokeStyle = '#111';
+      if (kind === 'shards') { g.fillStyle = cols[i % cols.length]; g.beginPath(); g.moveTo(-sz, -sz * 0.4); g.lineTo(sz * 0.8, -sz * 0.7); g.lineTo(sz * 0.3, sz * 0.8); g.closePath(); g.fill(); g.stroke(); }
+      else if (kind === 'paper') { g.fillStyle = '#f3efe4'; g.fillRect(-sz * 1.4, -sz * 0.3, sz * 2.8, sz * 0.6); g.strokeRect(-sz * 1.4, -sz * 0.3, sz * 2.8, sz * 0.6);
+        g.strokeStyle = sub === 'zig' ? '#999' : ['#e8432d', '#1e88ff', '#2fb35a', '#ffb000'][i % 4]; g.beginPath(); g.moveTo(-sz, 0); g.lineTo(-sz * 0.3, -sz * 0.15); g.lineTo(sz * 0.3, sz * 0.15); g.lineTo(sz, 0); g.stroke(); }
+      else if (kind === 'fabric') { g.fillStyle = cols[i % cols.length]; g.beginPath(); g.moveTo(-sz, -sz * 0.5); g.lineTo(sz, -sz * 0.6); g.lineTo(sz * 0.6, sz * 0.2); g.lineTo(sz, sz * 0.6); g.lineTo(-sz * 0.8, sz * 0.5); g.closePath(); g.fill(); g.strokeStyle = '#555'; g.stroke(); }
+      else if (kind === 'rubber') { g.fillStyle = cols[i % cols.length]; g.beginPath(); g.moveTo(-sz, 0); g.quadraticCurveTo(-sz * 0.2, -sz, sz, -sz * 0.2); g.quadraticCurveTo(0, sz * 0.2, -sz, 0); g.fill(); g.stroke(); }
+      else if (kind === 'sticks') { g.strokeStyle = cols[i % cols.length]; g.lineWidth = sz * 0.6; g.beginPath(); g.moveTo(-sz, 0); g.lineTo(sz, 0); g.stroke(); }
+      else if (kind === 'puff') { g.fillStyle = cols[0]; g.globalAlpha = 0.8; g.beginPath(); g.arc(0, 0, sz * 1.6, 0, 7); g.fill(); g.globalAlpha = 1; g.strokeStyle = '#777'; g.stroke(); }
+      else { g.fillStyle = cols[0]; g.beginPath(); g.ellipse(0, 0, sz * 1.3, sz * 0.8, 0, 0, 7); g.fill(); g.stroke(); }
+      g.restore();
+    }
+  }
   g.restore();
 }
 function draw(time) {
@@ -706,6 +843,10 @@ function draw(time) {
   // furniture: cafeteria table, Glob, anomaly pens, the water slide, monitors
   { const [px, py] = P(SPAWN.x, SPAWN.y); g.fillStyle = '#6b4f33'; g.beginPath(); g.ellipse(px, py, U * 1.4, U * 0.9, 0, 0, 7); g.fill(); }
   { const [px, py] = P(BREAD.x, BREAD.y - 0.8); g.font = `${U * 0.6}px system-ui`; g.fillText('🍞', px, py); }
+  { const [px, py] = P(PHONE.x, PHONE.y); g.fillStyle = '#5a4630'; g.fillRect(px - U * 0.7, py - U * 0.2, U * 1.4, U * 0.8);   // the Floating Text phone
+    g.font = `${U * 0.7}px system-ui`; g.fillText('📞', px, py + U * 0.3); const ft = img('../images/find/floating-text.png');
+    if (ok(ft)) { const w = U * 1.8, h2 = w * ft.naturalHeight / ft.naturalWidth; g.drawImage(ft, px - w / 2, py - U * 0.75 - h2, w, h2); }
+    if (G.me.alive && nearPhone(G.me) && G.phase === 'play') { g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.arc(px, py + U * 0.1, U * 0.85, 0, 7); g.stroke(); } }
   for (const pen of PENS) {
     const [px, py] = P(pen.x - 1.6, pen.y - 0.4); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(px, py, U * 3.2, U * 2.8);
     const im = img(`img/${pen.id}.png`); if (ok(im)) { const ih = U * 1.6, iw = ih * im.naturalWidth / im.naturalHeight; g.drawImage(im, px + U * 1.6 - iw / 2, py + U * 0.9, iw, ih); }
@@ -724,11 +865,7 @@ function draw(time) {
     for (const s of spots) { const [px, py] = P(s.x, s.y); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.globalAlpha = 0.6 + Math.sin(time * 5) * 0.3; g.beginPath(); g.arc(px, py, U * 0.45, 0, 7); g.stroke(); g.globalAlpha = 1; }
   }
   // bodies
-  for (const b of G.bodies) {
-    const [px, py] = P(b.x, b.y); g.save(); g.translate(px, py); g.rotate(Math.PI / 2); drawChar({ look: b.look, face: 1, moving: false, walkT: 0, alive: true }, 0, U * 0.4, U * 0.9, time, 0.9); g.restore();
-    g.fillStyle = 'rgba(190,20,20,.55)'; g.beginPath(); g.ellipse(px, py + U * 0.3, U * 0.7, U * 0.25, 0, 0, 7); g.fill();
-    g.font = `${U * 0.4}px system-ui`; g.fillText('🦴', px + U * 0.5, py - U * 0.1);
-  }
+  for (const b of G.bodies) { const [px, py] = P(b.x, b.y); drawBody(b, px, py, U); }
   // players (ghosts only show to other ghosts)
   const meGhost = !G.me.alive;
   for (const p of G.players.slice().sort((a, b) => a.y - b.y)) {
@@ -776,7 +913,7 @@ function hud() {
   const c = canDo();
   $('#bChomp').hidden = !c.emm; $('#bEmerge').hidden = !(c.emm && G.mode === 'emerge'); $('#bUse').hidden = !!c.emm;
   $('#bUse').disabled = !c.use; $('#bReport').disabled = !c.report; $('#bChomp').disabled = !c.chomp; $('#bEmerge').disabled = !c.emerge; $('#bCall').disabled = !c.call;
-  $('#bCall').textContent = `FLOATING TEXT CALL (${G.client ? (NET.secret || {}).calls ?? 1 : me.calls})`;
+  $('#bCall').textContent = `📞 CALL (${G.client ? (NET.secret || {}).calls ?? 1 : me.calls})`; $('#bCall').title = 'Go to the phone in the Cafeteria to call Floating Text';
   renderMeetingThrottled();
   if (G.phase === 'over') showEnd();
 }
@@ -802,7 +939,7 @@ const rref = p => rtdb.ref('emmett/' + p);
 let lobbyList = {};
 function netOn(ref, ev, fn) { ref.on(ev, fn); NET.subs.push(() => ref.off(ev, fn)); }
 function watchLobby() { if (!rtdb || watchLobby.on) return; watchLobby.on = true; rref('lobby').on('value', s => { lobbyList = s.val() || {}; renderLobby(); }); }
-const myNetPlayer = () => ({ name: ME ? ME.username : 'Someone', who: EM.pick.who, t: Date.now() });
+const myNetPlayer = () => ({ name: ME ? ME.username : 'Someone', who: myLook(), t: Date.now() });
 function renderLobby() {
   const box = $('#lobby'); if (!box) return;
   if (!rtdb) { box.innerHTML = '<p class="note">Online games are offline right now.</p>'; return; }
@@ -890,10 +1027,10 @@ function netLeave() {
 function netPick() { if (NET.room && ME) rref(`rooms/${NET.room}/players/${ME.uid}`).set(myNetPlayer()); }
 function netStart(fill) {
   if (!NET.host) return;
-  const humans = Object.entries(NET.players).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)), used = new Set(humans.map(([, p]) => p.who));
+  const humans = Object.entries(NET.players).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)), used = new Set(humans.map(([, p]) => baseOf(p.who)));
   const list = humans.map(([uid, p]) => ({ id: uid, uid, look: p.who, label: p.name, ctl: uid === ME.uid ? 'local' : uid }));
   const want = fill != null ? fill : NET.quick ? 0 : EM.pick.bots;
-  shuffle(CHARS.filter(c => !used.has(c.id))).slice(0, Math.min(want, 10 - list.length)).forEach((c, i) => list.push({ id: 'bot' + i, look: c.id, label: c.name, ctl: 'bot', bot: true }));
+  shuffle(CHARS.filter(c => !used.has(c.id) && c.id !== 'stickman')).slice(0, Math.min(want, 10 - list.length)).forEach((c, i) => list.push({ id: 'bot' + i, look: botLook(c), label: c.name, ctl: 'bot', bot: true }));
   startGame(list, { host: true, mode: NET.meta.mode || EM.pick.mode });
   NET.round = (NET.round || 0) + 1; NET.lastSend = 0; NET.sentSecret = {};
   rref(`lobby/${NET.room}/open`).set(false);
@@ -910,14 +1047,15 @@ function broadcast(now, force) {
   if (!NET.room) return;
   if (!force && now - NET.lastSend < 90) return; NET.lastSend = now;
   // votes from friends
-  if (G.meet && G.phase === 'meeting') for (const p of G.players) if (p.ctl !== 'bot' && p.ctl !== 'local') { const v = (NET.inputs[p.ctl] || {}).vote; if (v) { const [no, t] = String(v).split(':'); if (+no === G.meet.no) castVote(p, t); } }
+  if (G.meet && G.phase === 'meeting') for (const p of G.players) if (p.ctl !== 'bot' && p.ctl !== 'local') { const i = NET.inputs[p.ctl] || {}, v = i.vote; if (v) { const [no, t] = String(v).split(':'); if (+no === G.meet.no) castVote(p, t); }
+    if (i.chat && i.chat.m === G.meet.no && i.chat.n > (p.chatSeen || 0)) { p.chatSeen = i.chat.n; addChat(p, i.chat.t); } }
   const r2 = v => Math.round(v * 100) / 100, tb = taskBar(), emm = G.players.find(p => p.emmett);
   rref(`rooms/${NET.room}/state`).set({
     t: r2(G.t), ph: G.phase, pt: r2(G.phaseT), mode: G.mode, tb: [tb.d, tb.t], dl: r2(G.doorsLocked), hn: G.hearts.length ? r2(G.hearts[G.hearts.length - 1].t) : -1,
     p: G.players.map(p => ({ i: p.id, c: p.look, l: p.label, x: r2(p.x), y: r2(p.y), f: p.face, a: p.alive ? 1 : 0, m: p.moving ? 1 : 0, e: p.emerged > 0 ? 1 : 0, cp: p.copied ? 1 : 0 })),
-    b: G.bodies.map(b => [r2(b.x), r2(b.y), b.look, b.label]),
+    b: G.bodies.map(b => [r2(b.x), r2(b.y), b.look, b.label, b.id]),
     fx: G.fx.filter(f => f.k === 'chomp').map(f => [r2(f.x), r2(f.y), r2(f.t)]),
-    mt: G.meet ? { no: G.meet.no, by: G.meet.byLabel, why: G.meet.why, body: G.meet.body, v: G.meet.votes } : null,
+    mt: G.meet ? { no: G.meet.no, by: G.meet.byLabel, why: G.meet.why, body: G.meet.body, sn: G.meet.snail ? 1 : 0, v: G.meet.votes, ch: G.meet.chat.slice(-30) } : null,
     ej: G.eject && G.phase === 'eject' ? G.eject : null,
     win: G.win || '', em: G.win && G.phase === 'over' ? emm.realLabel : '',
   }).catch(() => {});
@@ -929,9 +1067,9 @@ function broadcast(now, force) {
 }
 // friends: show the host's game
 function clientStart() {
-  startGame([{ id: ME.uid, look: EM.pick.who, label: ME.username, ctl: 'local' }]);
+  startGame([{ id: ME.uid, look: myLook(), label: ME.username, ctl: 'local' }]);
   G.client = true; G.players = []; G.byId = {}; NET.myDone = []; NET.act = {}; NET.vote = null; NET.snap = null; MG.bread = false;
-  G.me = mkPlayer({ id: ME.uid, look: EM.pick.who, label: ME.username }, 0);
+  G.me = mkPlayer({ id: ME.uid, look: myLook(), label: ME.username }, 0);
 }
 function follow(dt) {
   const st = NET.snap; if (!st) return;
@@ -949,9 +1087,9 @@ function follow(dt) {
   G.me = G.byId[ME.uid] || G.me;
   const sec = NET.secret || {}; G.me.cd = sec.cd || 0; G.me.emerged = sec.em || G.me.emerged; G.me.calls = sec.calls ?? 1;
   if (sec.copied && !G.copiedMe) G.copiedMe = true;
-  G.bodies = (st.b || []).map(([x, y, look, label]) => ({ x, y, look, label }));
+  G.bodies = (st.b || []).map(([x, y, look, label, id]) => ({ x, y, look, label, id }));
   G.fx = (st.fx || []).map(([x, y, t]) => ({ k: 'chomp', x, y, t }));
-  G.meet = st.mt ? { no: st.mt.no, byLabel: st.mt.by, why: st.mt.why, body: st.mt.body, votes: st.mt.v || {} } : null;
+  G.meet = st.mt ? { no: st.mt.no, byLabel: st.mt.by, why: st.mt.why, body: st.mt.body, snail: !!st.mt.sn, votes: st.mt.v || {}, chat: st.mt.ch || [] } : null;
   G.eject = st.ej || null;
   if (st.ph === 'over') G.phase = 'over';
   sendInput(false);
@@ -961,6 +1099,7 @@ function sendInput(force) {
   const x = Math.round(((K.right - K.left) + K.pad.x) * 100) / 100, y = Math.round(((K.down - K.up) + K.pad.y) * 100) / 100;
   const inp = { x: MG.open ? 0 : x, y: MG.open ? 0 : y, n: NET.act, done: NET.myDone };
   if (NET.vote) inp.vote = NET.vote;
+  if (NET.chat) inp.chat = NET.chat;
   const key = JSON.stringify(inp), now = performance.now();
   if (!force && (key === NET.lastIn ? now - NET.lastSend < 1000 : now - NET.lastSend < 60)) return;
   NET.lastIn = key; NET.lastSend = now;

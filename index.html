@@ -4230,6 +4230,7 @@ const BADGES = [
   { id: 'pole-wrecker',       name: 'Pole Wrecker',      how: 'Knock 100 things off the pole in To The Top' },
   { id: 'perfect-climb',      name: 'Perfect Climb',     how: 'Beat HARD in To The Top without losing a single heart' },
   { id: 'sep-foundation',     name: 'SEP-Foundation',            how: 'In SEP Foundation, ask Spikester what he likes doing, then click his link' },
+  { id: 'nwaos-ending',       name: 'NWAOS Ending',      how: 'Find the NWAOS Ending in Get the Trophy, then claim it with the button there' },
   // Don't Touch the Lava Ball
   { id: 'lava-first-win',     name: 'First Win',         how: "Win a round of Don't Touch the Lava Ball" },
   { id: 'menace',             name: 'Menace',            how: 'Push 10 people into the lava' },
@@ -4257,6 +4258,7 @@ const PFPS = [
   // unlocks with the SEP Foundation badge (talk to Spikester in SEP Foundation). 
   { id: 'sep-foundation', name: 'SEP Foundation', badge: 'sep-foundation' },
   { id: 'lava-ball', name: 'Lava Ball', badge: 'lava-first-win' },
+  { id: 'stickman-head', name: 'Stickman', badge: 'nwaos-ending' },
   { id: 'lava-master', name: 'Lava Master', badge: 'lava-master' },
   { id: 'snail-palooza', name: 'Snail Palooza', creatorOnly: true },
 ];
@@ -4279,6 +4281,21 @@ const badgeSrc = id => `images/badges/${id}.png`;
     if (ME) { syncProfile(true); checkNewBadges(); }
   }, 1500);
 })();
+// The NWAOS Ending badge: Get the Trophy sends you to nwaos.com/trophybadge (which comes here as ?trophy=1).
+// It only counts if this device really found the NWAOS ending in Get the Trophy (the game saves its endings here).
+(function trophyBadgeLink() {
+  let on = null; try { on = new URLSearchParams(location.search).get('trophy'); } catch {}
+  if (!on) return;
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+  let found = []; try { found = JSON.parse(localStorage.getItem('stickman_endings') || '[]'); } catch {}
+  setTimeout(() => {
+    if (!found.includes('nwaos')) return toast('Find the NWAOS Ending in Get the Trophy first (on this device), then press its claim button!');
+    const had = store.get('trophyBadge', false); store.set('trophyBadge', true);
+    if (had) return toast('You already have the NWAOS Ending badge! 🏆');
+    toast(ME && (ME.admin || ME.status === 'approved') ? '🏆 You got the NWAOS Ending badge! (And Trophy Stickman in Emmett Disguised!)' : '🏆 You got the NWAOS Ending badge! Log in (and get approved) to show it on your profile.');
+    if (ME) { syncProfile(true); checkNewBadges(); }
+  }, 1500);
+})();
 const pfpSrc = id => `images/pfp/${(PFPS.find(p => p.id === id) || PFPS.find(p => p.id === DEFAULT_PFP)).id}.jpg`;
 const isCreatorName = n => (n || '').toLowerCase() === CONFIG.creatorNickname.toLowerCase();
 const isCreatorUid = uid => !!DB.profiles[uid] && isCreatorName(DB.profiles[uid].username);
@@ -4287,7 +4304,7 @@ const isCreatorUid = uid => !!DB.profiles[uid] && isCreatorName(DB.profiles[uid]
 function myStats() {
   const P = tttProgress();
   return { best: Math.floor(P.best.endless || 0), pokes: store.get('pokes', 0), foundAll: findWon() || !!store.get('foundAll', false), rich: (P.bought || []).includes('diamond'), orbs: P.orbs || 0, knocked: P.knocked || 0,
-    coins: lbCoinsEarned(P), climbed: Math.floor(P.climbed || 0), perfect: !!P.perfect, sep: !!store.get('sepBadge', false),
+    coins: lbCoinsEarned(P), climbed: Math.floor(P.climbed || 0), perfect: !!P.perfect, sep: !!store.get('sepBadge', false), trophy: !!store.get('trophyBadge', false),
     lavaWins: (P.lava || {}).wins || 0, lavaKills: (P.lava || {}).kills || 0, claus: !!(P.lava || {}).claus, crowded: !!(P.lava || {}).crowded };
 }
 const statsOf = uid => (ME && uid === ME.uid) ? myStats() : ((DB.profiles[uid] || {}).stats || {});
@@ -4336,6 +4353,7 @@ function badgesOf(uid, holders = badgeHolders()) {
   if ((s.knocked || 0) >= 100) got.push('pole-wrecker');
   if (s.perfect) got.push('perfect-climb');
   if (s.sep) got.push('sep-foundation');
+  if (s.trophy) got.push('nwaos-ending');
   if ((s.lavaWins || 0) >= 1) got.push('lava-first-win');
   if ((s.lavaKills || 0) >= 10) got.push('menace');
   if ((s.lavaKills || 0) >= 100 && (s.knocked || 0) >= 100) got.push('harbinger');
