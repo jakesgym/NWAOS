@@ -93,6 +93,27 @@
     transform: translateX(-50%) rotate(-1.5deg);
   }
   .note.show { display: block; }
+  /* multiplayer */
+  .mp-btn { left: 128px; }
+  .mp-chip { position: fixed; top: 64px; right: 16px; z-index: 5; display: none; font-weight: 600; font-size: 14px;
+    background: #1f2937; color: #fff; padding: 6px 12px; border-radius: 999px; }
+  .mp-chip.show { display: block; }
+  .mp-invite { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 12; display: none; width: min(420px, 92vw);
+    background: #fff; border: 3px solid #1f2937; border-radius: 16px; box-shadow: 0 5px 0 #1f2937; padding: 14px; text-align: center; font-weight: 600; }
+  .mp-invite.show { display: block; }
+  .mp-invite .row, .mp-row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+  .mp-invite .btn, .mp-row .btn { margin: 0; width: auto; flex: 1; font-size: 16px; padding: 9px; }
+  .mp-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+  .mp-player { display: flex; align-items: center; gap: 10px; border: 2px solid #e5e7eb; border-radius: 12px; padding: 8px 12px; font-weight: 600; }
+  .mp-player span { flex: 1; }
+  .mp-player .btn { width: auto; margin: 0; font-size: 15px; padding: 6px 14px; }
+  .mp-rules { font-size: 14px; color: #374151; line-height: 1.5; background: #f9fafb; border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+  .mp-err { color: #b91c1c; font-weight: 600; font-size: 14px; }
+  a.btn { display: block; text-align: center; text-decoration: none; }
+  .tbtn.tug { display: none; background: #93c5fd; font-size: 16px; }
+  body.mp-on .tbtn.tug { display: flex; }
+  .tbtn.tug.cool { opacity: .45; }
+  @media (max-width: 560px) { .mp-btn { left: auto; right: 16px; top: 64px; font-size: 14px; padding: 6px 10px; } .mp-chip { top: 110px; } }
   .toast {
     position: fixed; left: 50%; bottom: 120px; transform: translate(-50%, 20px); z-index: 20; opacity: 0; pointer-events: none;
     background: #1f2937; color: #fff; font-weight: 600; padding: 10px 16px; border-radius: 999px; transition: .3s;
@@ -123,6 +144,10 @@
 <canvas id="game"></canvas>
 
 <button class="home-btn" id="homeBtn">🏠 Home</button>
+<button class="home-btn mp-btn" id="mpBtn">👥 Multiplayer</button>
+<div class="mp-chip" id="mpChip"></div>
+<div class="mp-invite" id="mpInvite"></div>
+<div class="overlay" id="mpOverlay"><div class="panel" id="mpPanel"></div></div>
 <div class="game-title">Get the Trophy</div>
 <div class="count" id="count">Endings: 0 / 0</div>
 <div class="note" id="note"></div>
@@ -138,6 +163,7 @@
   <div class="tbtn" data-key="right">▶</div>
 </div>
 <div class="touch right">
+  <div class="tbtn tug" id="tugBtn" data-tug="1">TUG</div>
   <div class="tbtn jump" data-key="jump">JUMP</div>
 </div>
 
@@ -231,6 +257,11 @@ const ENDINGS = [
     id: "good", name: "Good Ending", difficulty: "Ultimate", trophy: "good",
     text: "Your real friend broke free and punched the Void King to dust. Together, you saved the world from the void.",
     hint: "Decline the friend from the cage. Read what's left behind... then face the Void King one more time."
+  },
+  {
+    id: "free", name: "Free", difficulty: "Super Hard",
+    text: "A laser sliced right through your chain. SNAP! You're both free!",
+    hint: "Multiplayer only: chained up in the final battle? Let a laser pass right between you..."
   },
   {
     id: "nwaos", name: "NWAOS", difficulty: "Super Hard",
@@ -450,6 +481,7 @@ let cam = { ...NORMAL_CAM };
 
 function reset() {
   p = { x: START.x, y: START.y, vx: 0, vy: 0, onGround: true, face: 1, walk: 0, glow: false, on: platforms[0], hops: 0 };
+  if (window.MP && MP.room && !MP.room.host) p.x += 50;   // multiplayer: the guest starts next to the host
   coin = { x: -175, y: 368, taken: false };
   blob = { dead: false, squish: 0 };
   king = null; irr = null; portalMode = false;
@@ -480,6 +512,7 @@ const KEYMAP = {
   Space: "jump", ArrowUp: "jump", KeyW: "jump"
 };
 addEventListener("keydown", e => {
+  if (e.code === "KeyT" && window.MP) MP.tug();
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
   if (e.code === "Enter" && state === "ended") { closeAll(); reset(); }
 });
@@ -561,7 +594,8 @@ function update(dt) {
   const prevY = p.y, prevX = p.x;
   p.vy += GRAVITY * dt;
   if (inVoid) p.vy = Math.min(p.vy, 1100);       // long, steady fall into the void
-  p.x += p.vx * dt;
+  p.x += (p.vx + (p.tugVx || 0)) * dt;
+  if (p.tugVx) { p.tugVx *= Math.exp(-3 * dt); if (Math.abs(p.tugVx) < 5) p.tugVx = 0; }
   p.y += p.vy * dt;
   if (inVoid) { if (!blob.dead) p.x = Math.max(VOID_WALL_X + 12, p.x); }   // void wall (opens when blob is squished); the floor's ends are open drops
   else p.x = Math.max(WORLD_LEFT, Math.min(WORLD_RIGHT, p.x));
@@ -579,7 +613,7 @@ function update(dt) {
         if (pl.tiny && !portalMode) {   // while you're up here, the main platform secretly changes...
           portalMode = true;
         }
-        if (pl === platforms[0] && p.returned && !king && !portalMode) { declined ? startConfront() : startKing(); return; }
+        if (pl === platforms[0] && p.returned && !king && !portalMode) { if (window.MP) MP.send({ type: "scene", confront: declined }); declined ? startConfront() : startKing(); return; }
         p.y = pl.y; p.vy = 0; p.onGround = true;
         if (p.hopping && pl === platforms[0]) p.hops++;   // a hop = jump that lands back on the start platform
         p.hopping = false; p.on = pl;
@@ -588,6 +622,8 @@ function update(dt) {
       }
     }
   }
+
+  if (window.MP) MP.chain(dt);   // multiplayer: the chain pulls you toward your partner
 
   // the secret portal on the main platform
   if (portalMode && !king && Math.abs(p.x - PORTAL_X) < 24 && p.y <= platforms[0].y + 1 && p.y > platforms[0].y - 70) {
@@ -600,6 +636,7 @@ function update(dt) {
 
   // glowing + flew past the trophy platform = fall into the void
   if (!inVoid && p.glow && p.x > 640 && p.y > VOID_TOP) { inVoid = true; p.voidFall = true; }
+  if (window.MP) MP.voidSync();   // dragged into (or out of) the void by your partner
 
   // walk into the void trophy
   if (inVoid && p.onGround && Math.abs(p.x - VOID_TROPHY_X) < 24) return triggerEnding("voidwin");
@@ -616,6 +653,7 @@ function update(dt) {
     const top = 2400 - BLOB_H;
     if (p.vy > 0 && dx < BLOB_W / 2 + 6 && prevY <= top + 8 && p.y >= top) {
       blob.dead = true; p.vy = -650; p.y = top; p.onGround = false;
+      if (window.MP) MP.send({ type: "squish" });
       burst(BLOB_X, top, "168,85,247");
       popups.push({ text: "SQUISH!", x: BLOB_X, y: top - 30, life: 1.2 });
       popups.push({ text: "The wall is gone...", x: BLOB_X - 120, y: top - 110, life: 2.5 });
@@ -630,6 +668,7 @@ function update(dt) {
   // coin pickup
   if (!coin.taken && Math.hypot(p.x - coin.x, (p.y - 25) - coin.y) < 28) {
     coin.taken = true; p.glow = true;
+    if (window.MP) MP.send({ type: "coin" });
     burst(coin.x, coin.y);
   }
 
@@ -911,8 +950,9 @@ function walkFriend(dt, targetX) {
   f.x += Math.sign(dx) * Math.min(Math.abs(dx), 110 * dt);
   f.walk += dt * 10;
 }
-function choose(accept) {
+function choose(accept, fromNet = false) {
   if (!king || king.phase !== "choice") return;
+  if (!fromNet && window.MP) MP.send({ type: "choose", accept });
   $("choice").classList.remove("show");
   king.phase = accept ? "accept" : "decline"; king.pt = 0; king.say = "";
 }
@@ -1031,7 +1071,12 @@ function updateFinal(dt) {
     }
     F.cur = { ...F.queue.shift(), st: 0 };
     const a = F.cur;
-    if (a.type === "zap") a.x = Math.max(pl.x + 30, Math.min(pl.x + pl.w - 30, Math.random() < .6 ? p.x + (Math.random() - .5) * 200 : pl.x + Math.random() * pl.w));
+    if (a.type === "zap") {
+      const mp = window.MP && MP.active;
+      a.hw = mp ? 20 : 35;   // multiplayer lasers are thinner, so one can fit between you
+      a.x = mp ? pl.x + 30 + MP.rand() * (pl.w - 60)
+               : Math.max(pl.x + 30, Math.min(pl.x + pl.w - 30, Math.random() < .6 ? p.x + (Math.random() - .5) * 200 : pl.x + Math.random() * pl.w));
+    }
   }
   const a = F.cur;
   a.st += dt;
@@ -1055,7 +1100,8 @@ function updateFinal(dt) {
     const warnT = a.i < 4 ? .8 : .6;
     if (a.st < warnT) { a.warn = true; return; }
     a.warn = false; a.fire = true;
-    if (Math.abs(p.x - a.x) < 41 && p.y > pl.y - 600) return finalDie("disintegrated");
+    if (Math.abs(p.x - a.x) < (a.hw || 35) + 6 && p.y > pl.y - 600) return finalDie("disintegrated");
+    if (window.MP && MP.checkSnap(a)) return;
     if (a.st > warnT + .3) { F.cur = null; F.pause = .15; }
   }
 }
@@ -1174,7 +1220,7 @@ function drawFinalFx() {
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(a.ox, a.oy, 30, 0, 7); ctx.fill();
       }
     } else if (a.type === "half" || a.type === "zap") {
-      const x1 = a.type === "half" ? a.x1 : a.x - 35, x2 = a.type === "half" ? a.x2 : a.x + 35;
+      const x1 = a.type === "half" ? a.x1 : a.x - (a.hw || 35), x2 = a.type === "half" ? a.x2 : a.x + (a.hw || 35);
       if (a.warn && Math.floor(t * 10) % 2) {
         ctx.fillStyle = "rgba(239,68,68,.35)"; ctx.fillRect(x1, pl.y - 700, x2 - x1, 700);
         ctx.fillStyle = "#ef4444"; ctx.font = "bold 40px Fredoka"; ctx.textAlign = "center"; ctx.fillText("!", (x1 + x2) / 2, pl.y - 40);
@@ -1659,6 +1705,7 @@ function draw(dt) {
   drawBrokenCage();
   drawKing();
   drawFriend();
+  if (window.MP) MP.draw();
   if (!p.gone) drawStickman();
   drawFinalFx();
   drawCage();
@@ -1834,9 +1881,10 @@ function drawStickman() {
 const $ = id => document.getElementById(id);
 const diffColor = d => DIFFICULTY_COLORS[d] || "#6b7280";
 
-function triggerEnding(id) {
+function triggerEnding(id, fromNet = false) {
   if (state !== "play") return;
   state = "ended";
+  if (!fromNet && window.MP) MP.onEnding(id);   // multiplayer: the ending goes through the chain
   const e = ENDINGS.find(x => x.id === id);
   const isNew = !found.has(id);
   found.add(id); save(); updateCount();
@@ -1908,9 +1956,9 @@ $("homeBtn").onclick = openHome;
 $("endHomeBtn").onclick = openHome;
 $("resumeBtn").onclick = () => {
   closeAll();
-  if (stateBeforeHome === "ended") reset(); else state = "play";
+  if (stateBeforeHome === "ended") { reset(); if (window.MP) MP.send({ type: "restart" }); } else state = "play";
 };
-$("againBtn").onclick = () => { closeAll(); reset(); };
+$("againBtn").onclick = () => { closeAll(); reset(); if (window.MP) MP.send({ type: "restart" }); };
 $("resetBtn").onclick = () => { found.clear(); lore.clear(); combo = 0; declined = false; saveDeclined(); save(); updateCount(); openHome(); };
 
 // ============ LOOP ============
@@ -1919,6 +1967,7 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, 1 / 30);
   last = now; t += dt;
   update(dt); draw(dt);
+  if (window.MP) MP.tick(dt);
   const readingNote = inVoid && blob.dead && state === "play" && Math.abs(p.x - NOTE_X) < 40 && p.y > 2300;
   const readingNote2 = declined && !king && state === "play" && !inVoid && Math.abs(p.x - NOTE2_X) < 40 && Math.abs(p.y - platforms[0].y) < 4;
   const which = readingNote ? "friend" : readingNote2 ? "realnote" : "";
@@ -1930,6 +1979,388 @@ function loop(now) {
 
 resize(); reset(); updateCount();
 requestAnimationFrame(loop);
+</script>
+<!-- ===================== MULTIPLAYER (works on nwaos.com, signed in with your NWAOS account) ===================== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(() => {
+const CHAIN = 64;            // about one player-length of chain between you
+const TUG_COOLDOWN = 5;      // seconds
+const SEND_EVERY = 66;       // ms between position updates
+const TEST_NAME = new URLSearchParams(location.search).get("mptest");   // ?mptest=Name : local two-tab test mode (no servers)
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NOT_ON = "Online play isn't switched on yet. (A grown-up needs to publish the game's database rules.)";
+
+// ---------- connection: Firebase (shared nwaos.com accounts) ----------
+function firebaseTransport() {
+  if (typeof firebase === "undefined" || !firebase.database) return null;
+  const FB = { apiKey: "AIzaSyB5w-Jf6PyAUIVlRA7YrroTd3gokDiUIKE", authDomain: "nwaos-65265.firebaseapp.com", projectId: "nwaos-65265",
+    storageBucket: "nwaos-65265.firebasestorage.app", messagingSenderId: "479121092839", appId: "1:479121092839:web:c5d09145b026db384db242",
+    databaseURL: "https://nwaos-65265-default-rtdb.firebaseio.com" };
+  let app;
+  try { app = firebase.apps.find(a => a.name === "[DEFAULT]") || firebase.initializeApp(FB); } catch (e) { console.warn("mp", e); return null; }
+  const db = app.database(), R = path => db.ref("trophy/" + path);
+  const fail = e => { console.warn("mp", e); MP.err = NOT_ON; MP.render(); };
+  let subs = [], myState = null;
+  const T = {
+    onUser(cb) {
+      app.auth().onAuthStateChanged(async u => {
+        if (!u) return cb(null);
+        let name = (u.email || "").split("@")[0];
+        try { const d = await app.firestore().collection("users").doc(u.uid).get(); if (d.exists && d.data().username) name = d.data().username; } catch (e) {}
+        cb({ uid: u.uid, name });
+      });
+    },
+    goOnline(me) {
+      const r = R("online/" + me.uid);
+      r.onDisconnect().remove();
+      T.beat = () => r.set({ name: me.name, t: Date.now(), busy: !!MP.room }).catch(fail);
+      T.beat(); setInterval(T.beat, 20000);
+    },
+    onOnline(cb) { R("online").on("value", s => cb(s.val() || {}), fail); },
+    onInvites(me, cb) {
+      R("invites/" + me.uid).on("child_added", s => cb(s.key, s.val()), fail);
+      R("invites/" + me.uid).on("child_removed", s => cb(s.key, null));
+    },
+    sendInvite(to, me, data) { const r = R(`invites/${to}/${me.uid}`); r.onDisconnect().remove(); return r.set(data); },
+    cancelInvite(to, me) { return R(`invites/${to}/${me.uid}`).remove().catch(() => {}); },
+    clearInvite(me, from) { return R(`invites/${me.uid}/${from}`).remove().catch(() => {}); },
+    createRoom(code, meta) { R("rooms/" + code).onDisconnect().remove(); return R(`rooms/${code}/meta`).set(meta); },
+    joinRoom(room, me, h) {
+      const on = (ref, ev, fn) => { ref.on(ev, fn, fail); subs.push(() => ref.off(ev, fn)); };
+      const joinT = Date.now();
+      myState = R(`rooms/${room.code}/players/${me.uid}`); myState.onDisconnect().remove();
+      let sawPartner = false;
+      on(R(`rooms/${room.code}/players/${room.partnerUid}`), "value", s => { const v = s.val(); if (v) sawPartner = true; h.partner(v, sawPartner && !v); });
+      on(R(`rooms/${room.code}/meta`), "value", s => { if (!s.val() && sawPartner) h.partner(null, true); });
+      on(R(`rooms/${room.code}/ev/${room.partnerUid}`), "child_added", s => { const v = s.val(); if (v && (v.t || 0) >= joinT - 2000) h.event(v); });
+    },
+    leave(room, me) {
+      subs.forEach(f => f()); subs = [];
+      if (myState) myState.remove().catch(() => {}); myState = null;
+      if (room && room.host) R("rooms/" + room.code).remove().catch(() => {});
+    },
+    setState(room, me, obj) { if (myState) myState.set(obj).catch(() => {}); },
+    sendEvent(room, me, obj) { R(`rooms/${room.code}/ev/${me.uid}`).push(obj).catch(() => {}); }
+  };
+  return T;
+}
+
+// ---------- connection: local test mode (two tabs talk through BroadcastChannel) ----------
+function testTransport(name) {
+  const bc = new BroadcastChannel("trophy-mp-test"), uid = "test-" + name, hs = {};
+  bc.onmessage = e => (hs[e.data.k] || []).forEach(f => f(e.data));
+  const post = m => bc.postMessage({ ...m, from: uid });
+  const on = (k, f) => (hs[k] = hs[k] || []).push(f);
+  const online = {};
+  let roomCode = null;
+  const T = {
+    onUser(cb) { setTimeout(() => cb({ uid, name }), 30); },
+    goOnline(me) { T.beat = () => post({ k: "hello", name, busy: !!MP.room }); T.beat(); setInterval(T.beat, 700); },
+    onOnline(cb) { on("hello", m => { online[m.from] = { name: m.name, t: Date.now(), busy: m.busy }; cb({ ...online }); }); },
+    onInvites(me, cb) { on("invite", m => m.to === uid && cb(m.from, m.data)); on("uninvite", m => m.to === uid && cb(m.from, null)); },
+    sendInvite(to, me, data) { post({ k: "invite", to, data }); return Promise.resolve(); },
+    cancelInvite(to) { post({ k: "uninvite", to }); return Promise.resolve(); },
+    clearInvite() { return Promise.resolve(); },
+    createRoom() { return Promise.resolve(); },
+    joinRoom(room, me, h) {
+      roomCode = room.code;
+      on("state", m => m.room === roomCode && m.from === room.partnerUid && h.partner(m.obj, false));
+      on("ev", m => m.room === roomCode && m.from === room.partnerUid && h.event(m.obj));
+      on("leave", m => m.room === roomCode && m.from === room.partnerUid && h.partner(null, true));
+    },
+    leave(room) { if (room) post({ k: "leave", room: room.code }); roomCode = null; },
+    setState(room, me, obj) { post({ k: "state", room: room.code, obj }); },
+    sendEvent(room, me, obj) { post({ k: "ev", room: room.code, obj }); }
+  };
+  return T;
+}
+
+// ---------- the multiplayer brain ----------
+const $m = id => document.getElementById(id);
+const MP = window.MP = {
+  T: null, me: null, online: {}, invites: {}, room: null, partner: null, active: false, err: "",
+  tugCd: 0, tugFlash: 0, snapped: false, lastSend: 0, lastPartner: 0, rng: 1,
+
+  init() {
+    MP.T = TEST_NAME ? testTransport(TEST_NAME) : firebaseTransport();
+    if (!MP.T) return MP.render();
+    MP.T.onUser(me => {
+      MP.me = me;
+      if (me) {
+        MP.T.goOnline(me);
+        MP.T.onOnline(list => { MP.online = list; MP.render(); });
+        MP.T.onInvites(me, (from, data) => { if (data) MP.invites[from] = data; else delete MP.invites[from]; MP.renderInvite(); });
+      }
+      MP.render();
+    });
+  },
+
+  // seeded random numbers, so both players get the same lasers
+  rand() { let x = (MP.rng = (MP.rng + 0x6D2B79F5) | 0); x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; },
+
+  invite(uid) {
+    if (MP.room || !MP.me) return;
+    const who = MP.online[uid]; if (!who) return;
+    const code = Math.random().toString(36).slice(2, 8).toUpperCase(), seed = (Math.random() * 1e9) | 0;
+    MP.room = { code, host: true, partnerUid: uid, partnerName: who.name, seed, waiting: true };
+    MP.T.createRoom(code, { host: MP.me.uid, guest: uid, t: Date.now(), seed })
+      .then(() => MP.T.sendInvite(uid, MP.me, { name: MP.me.name, room: code, seed, t: Date.now() }))
+      .then(() => { MP.join(); if (MP.T.beat) MP.T.beat(); })
+      .catch(e => { console.warn("mp", e); MP.room = null; MP.err = NOT_ON; MP.render(); });
+    MP.render();
+  },
+  accept(from) {
+    const inv = MP.invites[from]; if (!inv || MP.room) return;
+    delete MP.invites[from]; MP.T.clearInvite(MP.me, from);
+    MP.room = { code: inv.room, host: false, partnerUid: from, partnerName: inv.name, seed: inv.seed, waiting: true };
+    MP.join(); if (MP.T.beat) MP.T.beat();
+    MP.sendState(true);
+    MP.renderInvite(); MP.render();
+  },
+  decline(from) { delete MP.invites[from]; MP.T.clearInvite(MP.me, from); MP.renderInvite(); },
+  join() {
+    MP.T.joinRoom(MP.room, MP.me, {
+      partner: (obj, left) => {
+        if (left) return MP.leave(`${MP.room ? MP.room.partnerName : "Your partner"} left the game.`);
+        if (!obj) return;
+        const old = MP.partner;
+        MP.partner = { ...obj, rx: old ? old.rx : obj.x, ry: old ? old.ry : obj.y };
+        MP.lastPartner = performance.now();
+        if (!MP.active) MP.start();
+      },
+      event: ev => MP.onEvent(ev)
+    });
+  },
+  start() {
+    MP.active = true; MP.room.waiting = false; MP.snapped = false; MP.rng = MP.room.seed || 1;
+    document.body.classList.add("mp-on");
+    $m("mpOverlay").classList.remove("show");
+    closeAll(); reset();
+    toast(`⛓️ You're chained to ${MP.room.partnerName}!`);
+    MP.render();
+  },
+  leave(msg) {
+    const room = MP.room;
+    if (room && room.host && room.waiting) MP.T.cancelInvite(room.partnerUid, MP.me);
+    if (MP.T) MP.T.leave(room, MP.me);
+    MP.room = null; MP.partner = null; MP.active = false; MP.snapped = false;
+    document.body.classList.remove("mp-on");
+    if (MP.T && MP.T.beat) MP.T.beat();
+    if (msg) toast(msg);
+    MP.render();
+  },
+
+  send(ev) { if (MP.active) MP.T.sendEvent(MP.room, MP.me, { ...ev, t: Date.now() }); },
+  onEnding(id) { MP.send({ type: "end", id }); },
+  sendState(force) {
+    if (!MP.room) return;
+    const now = performance.now();
+    if (!force && now - MP.lastSend < SEND_EVERY) return;
+    MP.lastSend = now;
+    MP.T.setState(MP.room, MP.me, {
+      name: MP.me.name, x: Math.round(p.x), y: Math.round(p.y), f: p.face, w: +(p.walk || 0).toFixed(2), g: p.glow ? 1 : 0,
+      on: (p.onGround || p.climbing) ? 1 : 0, iv: inVoid ? 1 : 0, r: p.returned ? 1 : 0, gone: p.gone ? 1 : 0, t: Date.now()
+    });
+  },
+
+  onEvent(ev) {
+    if (!ev || !MP.active) return;
+    const name = MP.room.partnerName;
+    if (ev.type === "end") {
+      if (state === "ended") return;
+      closeAll(); $("choice").classList.remove("show");
+      state = "play"; triggerEnding(ev.id, true);
+    } else if (ev.type === "coin") {
+      if (!coin.taken) { coin.taken = true; p.glow = true; popups.push({ text: `${name} got the coin! You glow too!`, x: p.x, y: p.y - 80, life: 2 }); }
+    } else if (ev.type === "squish") {
+      if (!blob.dead) { blob.dead = true; popups.push({ text: `${name} squished the blob!`, x: p.x, y: p.y - 80, life: 2 }); }
+    } else if (ev.type === "scene") {
+      if (king || state !== "play") return;
+      p.returned = true; inVoid = false; p.climbing = false; p.vy = 0; p.tugVx = 0;
+      if (p.x < 70 || p.x > 310) p.x = 200;
+      p.y = platforms[0].y; p.onGround = true;
+      ev.confront ? startConfront() : startKing();
+    } else if (ev.type === "choose") {
+      choose(ev.accept, true);
+    } else if (ev.type === "restart") {
+      if (state === "ended") { closeAll(); reset(); }
+    } else if (ev.type === "tug") {
+      if (state !== "play" || p.gone) return;
+      const dx = ev.x - p.x;
+      p.tugVx = Math.sign(dx || 1) * Math.min(520, Math.abs(dx) * 5 + 200);
+      p.vy = -640; p.onGround = false; p.voidFall = false; p.climbing = false;
+      MP.tugFlash = .5;
+      popups.push({ text: `${name} yanked you!`, x: p.x, y: p.y - 80, life: 1.4 });
+    } else if (ev.type === "snap") {
+      MP.snapped = true;
+    }
+  },
+
+  tug() {
+    if (!MP.active || MP.tugCd > 0 || state !== "play" || MP.snapped || p.gone) return;
+    MP.tugCd = TUG_COOLDOWN; MP.tugFlash = .5;
+    MP.send({ type: "tug", x: p.x, y: p.y });
+    popups.push({ text: "TUG!", x: p.x, y: p.y - 80, life: 1.2 });
+  },
+
+  // the chain: if you're further apart than one player-length, it pulls you toward each other
+  chain() {
+    const q = MP.partner;
+    if (!MP.active || !q || q.gone || MP.snapped || p.climbing || p.gone) return;
+    const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
+    if (d <= CHAIN || d > 2000) return;
+    let share = .5;                                   // both on the ground or both in the air: meet in the middle
+    if (p.onGround && !q.on) share = .12;              // you're standing, they're dangling: you hold them (but slowly get dragged)
+    else if (!p.onGround && q.on) share = .9;          // you're dangling: they're holding you
+    const ux = dx / d, uy = dy / d, move = (d - CHAIN) * share;
+    p.x += ux * move; p.y += uy * move;
+    const away = -(p.vy * uy);                         // stop falling away from them
+    if (away > 0) p.vy += away * uy;
+    if (!p.onGround && q.on) {                         // dangling: hang off the SIDE of a platform, not inside it
+      for (const pl of platforms) {
+        if (pl.void || pl.pole) continue;
+        if (p.y > pl.y + 2 && p.y - 50 < pl.y + pl.h && p.x > pl.x - 8 && p.x < pl.x + pl.w + 8)
+          p.x = (p.x - pl.x < pl.x + pl.w - p.x) ? pl.x - 9 : pl.x + pl.w + 9;
+      }
+    }
+  },
+
+  voidSync() {
+    const q = MP.partner; if (!MP.active || !q) return;
+    if (!inVoid && q.iv && p.y > 650) { inVoid = true; p.voidFall = true; }
+    if (inVoid && !q.iv && q.r && p.y < 1200) { inVoid = false; p.returned = true; }
+  },
+
+  // a laser went between you: SNAP!
+  checkSnap(a) {
+    const q = MP.partner;
+    if (!MP.active || !q || q.gone || MP.snapped) return false;
+    const hw = a.hw || 35;
+    if (Math.abs(p.x - a.x) >= hw + 6 && Math.abs(q.x - a.x) >= hw + 6 && (p.x - a.x) * (q.x - a.x) < 0 && Math.abs(p.y - q.y) < 200) {
+      MP.snapped = true; MP.send({ type: "snap" });
+      burst(a.x, (p.y + q.y) / 2 - 28, "209,213,219"); shake = .6;
+      popups.push({ text: "SNAP!", x: a.x, y: p.y - 90, life: 1.5 });
+      triggerEnding("free");
+      return true;
+    }
+    return false;
+  },
+
+  tick(dt) {
+    MP.tugCd = Math.max(0, MP.tugCd - dt); MP.tugFlash = Math.max(0, MP.tugFlash - dt);
+    if (MP.room) MP.sendState(false);
+    if (MP.active && performance.now() - MP.lastPartner > 12000) MP.leave(`Lost connection to ${MP.room.partnerName}.`);
+    const q = MP.partner;
+    if (q) { const k = Math.min(1, dt * 14); q.rx += (q.x - q.rx) * k; q.ry += (q.y - q.ry) * k; }
+    const chip = $m("mpChip"), tb = $m("tugBtn");
+    chip.classList.toggle("show", MP.active);
+    if (MP.active) chip.textContent = `⛓️ ${MP.room.partnerName} · ${MP.snapped ? "chain snapped!" : MP.tugCd > 0 ? "tug in " + Math.ceil(MP.tugCd) + "s" : "T = TUG"}`;
+    if (tb) { tb.classList.toggle("cool", MP.tugCd > 0); tb.textContent = MP.tugCd > 0 ? Math.ceil(MP.tugCd) + "s" : "TUG"; }
+  },
+
+  draw() {
+    const q = MP.partner;
+    if (!MP.active || !q || q.gone) return;
+    const x = q.rx, y = q.ry, dark = curDark > .3;
+    // the chain
+    if (!MP.snapped && !p.gone) {
+      const ax = p.x, ay = p.y - 28, bx = x, by = y - 28, d = Math.hypot(bx - ax, by - ay);
+      const sag = Math.max(0, CHAIN - d) * .7 + 4, mx = (ax + bx) / 2, my = (ay + by) / 2 + sag;
+      ctx.save(); ctx.lineWidth = 2.5;
+      ctx.strokeStyle = MP.tugFlash > 0 ? "#facc15" : dark ? "#d1d5db" : "#4b5563";
+      const n = Math.max(5, Math.round(d / 9));
+      for (let i = 0; i <= n; i++) {
+        const tt = i / n, u = 1 - tt;
+        const cx = u * u * ax + 2 * u * tt * mx + tt * tt * bx, cy = u * u * ay + 2 * u * tt * my + tt * tt * by;
+        ctx.beginPath(); ctx.ellipse(cx, cy, i % 2 ? 4.5 : 2.5, i % 2 ? 2.5 : 4.5, Math.atan2(by - ay, bx - ax), 0, 7); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // your partner's stick man (blue)
+    ctx.save();
+    if (q.g) {
+      const rg = ctx.createRadialGradient(x, y - 28, 4, x, y - 28, 46);
+      rg.addColorStop(0, "rgba(253,224,71,.55)"); rg.addColorStop(1, "rgba(253,224,71,0)");
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y - 28, 46, 0, 7); ctx.fill();
+    }
+    ctx.strokeStyle = dark ? "#93c5fd" : "#2563eb"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+    const s = Math.sin(q.w || 0), air = !q.on;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 40); ctx.lineTo(x, y - 20);
+    if (air) { ctx.moveTo(x, y - 20); ctx.lineTo(x - 8, y - 4); ctx.moveTo(x, y - 20); ctx.lineTo(x + 8, y - 6);
+               ctx.moveTo(x, y - 36); ctx.lineTo(x - 14, y - 48); ctx.moveTo(x, y - 36); ctx.lineTo(x + 14, y - 48); }
+    else { ctx.moveTo(x, y - 20); ctx.lineTo(x + s * 10, y); ctx.moveTo(x, y - 20); ctx.lineTo(x - s * 10, y);
+           ctx.moveTo(x, y - 36); ctx.lineTo(x - s * 10, y - 18); ctx.moveTo(x, y - 36); ctx.lineTo(x + s * 10, y - 18); }
+    ctx.stroke();
+    ctx.fillStyle = dark ? "#1e3a8a" : "#dbeafe";
+    ctx.beginPath(); ctx.arc(x, y - 50, 10, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(x + (q.f || 1) * 4, y - 51, 1.8, 0, 7); ctx.fill();
+    ctx.font = "bold 13px Fredoka, sans-serif"; ctx.textAlign = "center";
+    ctx.fillStyle = dark ? "#bfdbfe" : "#1e40af"; ctx.fillText(MP.room.partnerName, x, y - 68);
+    ctx.restore();
+  },
+
+  // ---------- menus ----------
+  render() {
+    const box = $m("mpPanel"); if (!box) return;
+    const rules = `<div class="mp-rules">⛓️ You and a friend are <b>chained together</b>, one player-length apart.<br>
+      🏆 When one of you gets an ending, <b>you both get it</b>.<br>
+      🪝 Press <b>T</b> (or <b>TUG</b> on phones) to yank your partner toward you. 5 second cooldown.<br>
+      ✂️ Secret: let a laser cut the chain in the final battle...</div>`;
+    let body = "";
+    if (!MP.T) {
+      body = `<p class="sub">Multiplayer works on <b>nwaos.com/trophy</b>, signed in with your NWAOS account.</p>
+        <a class="btn" href="https://nwaos.com/trophy/" target="_blank" rel="noopener">Open nwaos.com/trophy</a>`;
+    } else if (!MP.me) {
+      body = `<p class="sub">Log in on nwaos.com first to play online. It's the same account, and quick sign-in works too!</p>
+        <a class="btn" href="/">Log in on nwaos.com</a>`;
+    } else if (MP.active) {
+      body = `<p class="sub">Signed in as <b>${esc(MP.me.name)}</b></p>
+        <p style="font-size:20px;font-weight:700;text-align:center">⛓️ Chained with ${esc(MP.room.partnerName)}</p>
+        <button class="btn plain" id="mpLeave">Unchain (leave)</button>`;
+    } else if (MP.room) {
+      body = `<p class="sub">Signed in as <b>${esc(MP.me.name)}</b></p>
+        <p style="text-align:center;font-weight:600">Waiting for ${esc(MP.room.partnerName)} to accept...</p>
+        <button class="btn plain" id="mpLeave">Cancel</button>`;
+    } else {
+      const now = Date.now();
+      const others = Object.entries(MP.online).filter(([uid, o]) => o && uid !== MP.me.uid && now - (o.t || 0) < 60000);
+      body = `<p class="sub">Signed in as <b>${esc(MP.me.name)}</b>. Invite someone who's online:</p>
+        <div class="mp-list">${others.length ? others.map(([uid, o]) => `<div class="mp-player"><span>🟢 ${esc(o.name)}</span>${o.busy
+          ? '<small style="color:#6b7280">playing</small>' : `<button class="btn" data-invite="${esc(uid)}">Invite</button>`}</div>`).join("")
+          : '<p style="color:#6b7280;text-align:center">Nobody else is online right now. Ask a friend to open nwaos.com/trophy!</p>'}</div>`;
+    }
+    box.innerHTML = `<h2>👥 Multiplayer</h2>${body}${MP.err ? `<p class="mp-err">${esc(MP.err)}</p>` : ""}${rules}
+      <button class="btn plain" id="mpClose">Close</button>`;
+  },
+  renderInvite() {
+    const el = $m("mpInvite"), from = Object.keys(MP.invites)[0];
+    if (!from || MP.room) { el.classList.remove("show"); return; }
+    el.innerHTML = `⛓️ <b>${esc(MP.invites[from].name)}</b> wants to chain up with you!
+      <div class="row"><button class="btn" data-accept="${esc(from)}">Accept</button><button class="btn plain" data-decline="${esc(from)}">No thanks</button></div>`;
+    el.classList.add("show");
+  }
+};
+
+$m("mpBtn").onclick = () => { MP.render(); $m("mpOverlay").classList.add("show"); };
+$m("mpPanel").addEventListener("click", e => {
+  const inv = e.target.closest("[data-invite]");
+  if (inv) return MP.invite(inv.dataset.invite);
+  if (e.target.closest("#mpLeave")) return MP.leave();
+  if (e.target.closest("#mpClose")) $m("mpOverlay").classList.remove("show");
+});
+$m("mpInvite").addEventListener("click", e => {
+  const a = e.target.closest("[data-accept]"), d = e.target.closest("[data-decline]");
+  if (a) MP.accept(a.dataset.accept); else if (d) MP.decline(d.dataset.decline);
+});
+$m("tugBtn").addEventListener("pointerdown", e => { e.preventDefault(); MP.tug(); });
+setInterval(() => { if ($m("mpOverlay").classList.contains("show") && !MP.room) MP.render(); }, 5000);
+MP.init();
+})();
 </script>
 </body>
 </html>

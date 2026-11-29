@@ -103,6 +103,41 @@
           }
         }
       }
+    },
+    "trophy": {
+      "online": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      },
+      "invites": {
+        "$to": {
+          ".read": "auth != null && auth.uid === $to",
+          "$from": {
+            ".write": "auth != null && (auth.uid === $from || auth.uid === $to)"
+          }
+        }
+      },
+      "rooms": {
+        "$room": {
+          ".read": "auth != null && (data.child('meta/host').val() === auth.uid || data.child('meta/guest').val() === auth.uid)",
+          ".write": "auth != null && data.child('meta/host').val() === auth.uid && !newData.exists()",
+          "meta": {
+            ".write": "auth != null && (data.exists() ? data.child('host').val() === auth.uid : newData.child('host').val() === auth.uid)"
+          },
+          "players": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && (root.child('trophy/rooms/' + $room + '/meta/host').val() === auth.uid || root.child('trophy/rooms/' + $room + '/meta/guest').val() === auth.uid)"
+            }
+          },
+          "ev": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && (root.child('trophy/rooms/' + $room + '/meta/host').val() === auth.uid || root.child('trophy/rooms/' + $room + '/meta/guest').val() === auth.uid)"
+            }
+          }
+        }
+      }
     }
   }
 }
