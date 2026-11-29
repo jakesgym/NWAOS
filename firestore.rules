@@ -146,6 +146,12 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
     }
 
+    // ---------- Golden Clicker (2x snail pokes for a while): only the creator gives it ----------
+    match /golden/{uid} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // ---------- gifts: saved progress for a username (when an account has to be remade) ----------
     match /gifts/{name} {
       allow read: if isAdmin() || (hasAccount() && name == me().username.lower());

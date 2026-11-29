@@ -279,6 +279,10 @@ html{touch-action:manipulation}
 .emoji-picker button:hover{background:#fff7a8}
 .emoji-picker img{height:34px;width:auto;max-width:60px;object-fit:contain;display:block;margin:0 auto}
 .emoji-picker span{font-size:.62rem;color:var(--muted)}
+.golden-tag{margin:6px auto 0;display:inline-block;background:linear-gradient(90deg,#ffd84a,#fff3a8,#ffd84a);border:3px solid var(--ink);border-radius:999px;padding:3px 12px;font-family:var(--font-title);font-weight:900;font-size:.75rem}
+.golden-tag[hidden]{display:none}
+.golden-custom input,.golden-custom select{width:auto !important;min-width:0;margin:0 !important;display:inline-block}
+.snail-toy.golden #snailBtn img{filter:drop-shadow(0 0 10px #ffd000) drop-shadow(0 0 4px #ffb300)}
 .snail-toy .babies{display:flex;justify-content:center;gap:110px;margin-top:6px}
 .snail-toy .babies img{width:56px !important;height:auto}
 .empty{text-align:center;padding:30px;font-family:var(--font-hand);font-size:1.3rem}
@@ -763,6 +767,7 @@ body.ttt-full{overflow:hidden}
     <div class="box snail-toy" style="margin-top:28px">
       <h3>POKE THE SNAIL</h3>
       <button id="snailBtn" aria-label="Poke the snail"></button>
+      <p class="golden-tag" id="goldenTag" hidden></p>
       <p class="counter" id="snailCount">0</p>
       <p class="hand muted" id="snailSays">he's waiting.</p>
       <form class="snail-set admin-only" id="snailSet">
@@ -1165,6 +1170,28 @@ body.ttt-full{overflow:hidden}
   </form>
 </dialog>
 
+<dialog id="goldenDialog">
+  <form method="dialog" style="text-align:center">
+    <h3>🌟 GOLDEN CLICKER</h3>
+    <p class="form-note" id="goldenFor"></p>
+    <p class="form-note">Every snail poke counts as 2 while it lasts. How long?</p>
+    <div class="row golden-times" style="justify-content:center" id="goldenTimes">
+      <button type="button" class="btn small yellow" data-gmin="10">10 MIN</button>
+      <button type="button" class="btn small yellow" data-gmin="60">1 HOUR</button>
+      <button type="button" class="btn small yellow" data-gmin="1440">1 DAY</button>
+      <button type="button" class="btn small yellow" data-gmin="10080">1 WEEK</button>
+    </div>
+    <div class="row golden-custom" style="justify-content:center;align-items:center;margin-top:8px">
+      <input type="number" id="goldenN" min="1" max="9999" value="30" style="width:90px" aria-label="How many">
+      <select id="goldenUnit" aria-label="Minutes, hours or days"><option value="1">minutes</option><option value="60">hours</option><option value="1440">days</option></select>
+      <button type="button" class="btn small green" id="goldenCustom">GIVE</button>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button type="button" class="btn small red" id="goldenTake" hidden>TAKE IT BACK</button>
+      <button type="button" class="btn small white" id="goldenCancel">CANCEL</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="pinDialog">
   <form method="dialog" id="pinForm" style="text-align:center">
     <h3 id="pinTitle">TYPE YOUR CODE</h3>
@@ -1480,7 +1507,7 @@ try {
   try { rtdb = (altMode ? alt : main).database(); } catch (e) { console.warn('live games offline', e); }
 } catch (e) { console.warn('Database offline', e); }
 const FV = () => firebase.firestore.FieldValue;
-const DB = { comments: [], picsApproved: {}, picsMine: {}, posts: [], votes: {}, poll: {}, users: [], profiles: {}, grants: {} };
+const DB = { comments: [], picsApproved: {}, picsMine: {}, posts: [], votes: {}, poll: {}, users: [], profiles: {}, grants: {}, golden: {} };
 let ME = null;   // { uid, username, status, admin } when logged in
 const emailFor = name => name.trim().toLowerCase() + '@' + CONFIG.accountDomain;
 
@@ -1538,6 +1565,10 @@ function startLiveData() {
     DB.grants = {}; q.docs.forEach(d => { DB.grants[d.id] = d.data(); });
     renderComments(); checkNewBadges(); renderLeaderboard();
   }, oops('grants'));
+  db.collection('golden').onSnapshot(q => {   // Golden Clickers the creator gave out
+    DB.golden = {}; q.docs.forEach(d => { DB.golden[d.id] = d.data(); });
+    goldenChanged();
+  }, oops('golden'));
   db.collection('posts').onSnapshot(q => { DB.posts = q.docs.map(d => ({ id: d.id, ...d.data() })); renderNews(); }, oops('posts'));
   db.collection('polls').doc(String(CONFIG.poll.id)).onSnapshot(d => { DB.poll = d.exists ? d.data() : {}; renderPoll(); }, oops('poll'));
   db.collection('polls').doc(String(CONFIG.poll.id)).collection('votes').onSnapshot(q => {
@@ -2783,10 +2814,10 @@ $('#snailSet').addEventListener('submit', e => {
   toast(`Pokes set to ${n.toLocaleString()}.`);
 });
 $('#snailBtn').addEventListener('click', () => {
-  const n = store.get('pokes', 0) + 1;
+  const was = store.get('pokes', 0), n = was + (goldenLeft() > 0 ? 2 : 1);   // Golden Clicker: every poke counts twice
   store.set('pokes', n);
   $('#snailCount').textContent = n;
-  if (n === BABY_POKES) { renderSnailToy(); toast('3,729 pokes?! Two baby snails came to see what all the poking is about!'); return; }
+  if (was < BABY_POKES && n >= BABY_POKES) { renderSnailToy(); toast('3,729 pokes?! Two baby snails came to see what all the poking is about!'); return; }
   if (findWon()) {
     if (n % 3 === 0) $('#snailSays').textContent = SWEATER_LINES[Math.floor(n / 3) % SWEATER_LINES.length];
     return;
@@ -2794,6 +2825,51 @@ $('#snailBtn').addEventListener('click', () => {
   const i = Math.floor(n / 5);
   $('#snailSays').textContent = i < SNAIL_LINES.length ? SNAIL_LINES[i] : SNAIL_LINES[1 + (i - 1) % (SNAIL_LINES.length - 1)];
 });
+
+/* ---------- GOLDEN CLICKER: a prize from the creator (2x snail pokes for a while) ----------
+   Saved in golden/<account id> = { until, by, t }. Only the creator can give or take it. */
+const goldenLeft = (uid = ME && ME.uid) => { const g = uid && DB.golden[uid]; return g ? Math.max(0, (g.until || 0) - Date.now()) : 0; };
+function goldenTime(ms) {
+  const m = Math.ceil(ms / 60000);
+  return m >= 2880 ? `${Math.round(m / 1440)} days` : m >= 120 ? `${Math.round(m / 60)} hours` : m >= 60 ? '1 hour' : `${m} min`;
+}
+let goldenWasOn = null;
+function goldenChanged() {
+  const left = goldenLeft(), on = left > 0;
+  $('.snail-toy').classList.toggle('golden', on);
+  $('#goldenTag').hidden = !on;
+  if (on) $('#goldenTag').textContent = `🌟 GOLDEN CLICKER: 2x POKES · ${goldenTime(left)} left`;
+  const g = ME && DB.golden[ME.uid], key = ME && 'goldenSeen_' + ME.uid;
+  if (on && g && (g.t || 0) > (store.get(key, 0) || 0)) { rawSet(key, g.t); toast(`🌟 You got the GOLDEN CLICKER! Every snail poke counts twice for ${goldenTime(left)}.`); }
+  if (ME && goldenWasOn && !on) toast('The Golden Clicker ran out. Thanks for playing!');
+  if (ME) goldenWasOn = on;
+}
+setInterval(goldenChanged, 20000);
+let goldenTo = null;
+function openGolden(uid) {
+  if (!isAdmin()) return;
+  goldenTo = uid; const name = (DB.profiles[uid] || DB.users.find(u => u.id === uid) || {}).username || 'this account', left = goldenLeft(uid);
+  $('#goldenFor').textContent = `For ${name}.` + (left ? ` They have it for ${goldenTime(left)} more (giving it again starts the time over).` : '');
+  $('#goldenTake').hidden = !left;
+  $('#goldenDialog').showModal();
+}
+async function giveGolden(minutes) {
+  const uid = goldenTo; if (!uid || !isAdmin() || !(minutes > 0)) return;
+  const name = (DB.profiles[uid] || DB.users.find(u => u.id === uid) || {}).username || 'They';
+  try {
+    const g = { until: Date.now() + minutes * 60000, by: ME.uid, t: Date.now() };
+    await db.collection('golden').doc(uid).set(g); DB.golden[uid] = g;
+    toast(`🌟 ${name} has the Golden Clicker for ${goldenTime(minutes * 60000)}!`); $('#goldenDialog').close(); goldenChanged(); renderAccounts(); if ($('#profileDialog').open) openProfile(goldenTo);
+  } catch (err) { console.warn(err); toast("Couldn't give it. Try again!"); }
+}
+$('#goldenTimes').addEventListener('click', e => { const b = e.target.closest('[data-gmin]'); if (b) giveGolden(+b.dataset.gmin); });
+$('#goldenCustom').addEventListener('click', () => giveGolden(Math.min(9999, Math.max(1, +$('#goldenN').value || 0)) * +$('#goldenUnit').value));
+$('#goldenCancel').addEventListener('click', () => $('#goldenDialog').close());
+$('#goldenTake').addEventListener('click', async () => {
+  try { await db.collection('golden').doc(goldenTo).delete(); delete DB.golden[goldenTo]; toast('Golden Clicker taken back.'); $('#goldenDialog').close(); goldenChanged(); renderAccounts(); if ($('#profileDialog').open) openProfile(goldenTo); }
+  catch (err) { console.warn(err); toast("Couldn't take it back."); }
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-golden]'); if (b) openGolden(b.dataset.golden); });
 
 /* =========================================================
    ACCOUNTS: log in, make an account, log out
@@ -3993,6 +4069,7 @@ function renderAccounts() {
       <span class="muted">${label[u.status] || esc(u.status)}${u.created ? ' · joined ' + timeAgo(u.created) : ''}</span>
       ${creator ? '' : `${u.status !== 'approved' ? `<button type="button" class="btn small green" data-acct="${u.id}" data-to="approved">APPROVE</button>` : ''}
       <button type="button" class="btn small ${(DB.profiles[u.id] || {}).special ? 'yellow' : 'white'}" data-special="${u.id}">${(DB.profiles[u.id] || {}).special ? '✨ TAKE FLOATING TEXT' : '✨ GIVE FLOATING TEXT'}</button>
+      <button type="button" class="btn small ${goldenLeft(u.id) ? 'yellow' : 'white'}" data-golden="${u.id}">🌟 ${goldenLeft(u.id) ? 'GOLDEN · ' + goldenTime(goldenLeft(u.id)) : 'GOLDEN CLICKER'}</button>
       <button type="button" class="btn small ${(DB.profiles[u.id] || {}).friend ? 'yellow' : 'white'}" data-friend="${u.id}">${(DB.profiles[u.id] || {}).friend ? "★ CREATOR'S FRIEND" : "☆ MAKE FRIEND"}</button>
       ${u.status !== 'banned' ? `<button type="button" class="btn small red" data-acct="${u.id}" data-to="banned">BAN</button>`
                               : `<button type="button" class="btn small white" data-acct="${u.id}" data-to="new">UNBAN</button>`}`}
@@ -4188,7 +4265,7 @@ function syncProfile(now) {
 }
 // little "new badge!" pop-up
 function checkNewBadges() {
-  updateAccountUI();
+  updateAccountUI(); try { goldenChanged(); } catch {}
   if (!ME || ME.admin || ME.status !== 'approved') return;
   const have = badgesOf(ME.uid), key = 'seenBadges_' + ME.uid, seen = store.get(key, null);
   if (seen) have.filter(b => !seen.includes(b)).forEach((b, i) => setTimeout(() => toast(`🏅 NEW BADGE: ${badgeById(b).name}!`), 600 + i * 2600));
@@ -4267,14 +4344,17 @@ const canGive = b => !!ME && (ME.admin || b.owner === ME.uid || (b.givers || [])
 const givesOwn = b => !!ME && (b.owner === ME.uid || (b.givers || []).includes(ME.uid));
 function renderGiveButtons(uid, own, name) {
   const box = $('#profGive'), mine = [...BADGES.filter(b => b.owner), ...CHAR_GIFTS].filter(canGive);
-  if (!mine.length) { box.innerHTML = ''; return; }
+  const gl = goldenLeft(uid);
+  const golden = (gl ? `<span>🌟 Has the GOLDEN CLICKER (${goldenTime(gl)} left)</span>` : '')
+    + (isAdmin() ? `<button type="button" class="btn small ${gl ? 'white' : 'yellow'}" data-golden="${esc(uid)}">🌟 ${gl ? 'GOLDEN CLICKER…' : 'GIVE GOLDEN CLICKER'}</button>` : '');
+  if (!mine.length) { box.innerHTML = golden; return; }
   if (own) {
     box.innerHTML = mine.filter(givesOwn).map(b => { const n = Object.values(DB.grants).filter(g => g.badge === b.id).length;
-      return `<span>🎙️ You can give ${b.char ? esc(b.name) + ' (the character, for To The Top and Lava Ball)' : 'your ' + esc(b.name) + ' badge'}: tap someone's picture, then GIVE. (${n} given so far)</span>`; }).join('');
+      return `<span>🎙️ You can give ${b.char ? esc(b.name) + ' (the character, for To The Top and Lava Ball)' : 'your ' + esc(b.name) + ' badge'}: tap someone's picture, then GIVE. (${n} given so far)</span>`; }).join('') + golden;
     return;
   }
   box.innerHTML = mine.filter(b => b.owner !== uid && !(b.givers || []).includes(uid)).map(b => { const has = !!DB.grants[b.id + '_' + uid];
-    return `<button type="button" class="btn small ${has ? 'white' : 'yellow'}" data-give="${b.id}" data-to="${esc(uid)}">🎙️ ${has ? 'TAKE BACK' : 'GIVE'} ${esc(b.name.toUpperCase())}${b.char ? ' (CHARACTER)' : ''}</button>`; }).join('');
+    return `<button type="button" class="btn small ${has ? 'white' : 'yellow'}" data-give="${b.id}" data-to="${esc(uid)}">🎙️ ${has ? 'TAKE BACK' : 'GIVE'} ${esc(b.name.toUpperCase())}${b.char ? ' (CHARACTER)' : ''}</button>`; }).join('') + golden;
 }
 $('#profGive').addEventListener('click', async e => {
   const btn = e.target.closest('[data-give]'); if (!btn || !ME) return;
