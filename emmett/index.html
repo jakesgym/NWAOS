@@ -174,13 +174,13 @@ const EM = {
   pick: { who: store.get('who', 'sweater'), mode: store.get('mode', 'regular'), bots: 7, colors: store.get('colors', {}) },
 };
 // characters: NWAOS (animations from the Lava Ball video) + SEP Foundation staff (drawn like the SEP game, plain black skin)
-const WALK = {"bba":{"walk":[10,128,128,64,46],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"b":[102,113,65]},"cyfatg-paper":{"walk":[11,171,126,86,50],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"b":[108,113,58]}};
+const WALK = {"bba":{"walk":[10,128,128,64,46],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"b":[102,113,65]},"cyfatg-paper":{"walk":[11,171,126,86,50],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"b":[108,113,58]},"find-xmas":{"walk":[11,171,126,86,50],"b":[160,113,66]}};
 const CHARS = [
   ['piece1', 'Piece 1'], ['sweater', 'Sweater'], ['piece2', 'Piece 2'], ['spikester', 'Spikester'], ['bba', 'BBA'], ['giant-snail', 'Giant Snail'],
   ['heart-balloon', 'Heart Balloon'], ['cyfatg-paper', 'CYFATG Paper'], ['gd', 'GD'], ['skibidi', 'Skibidi'], ['ball', 'Ball'], ['cloudini', 'Cloudini'],
   ['robot', 'Robot Cube Thing'], ['mr-face-man', 'Mr. Face Man'], ['face-mister', 'Face Mister'], ['baby-giant-snail', 'Baby Giant Snail'], ['find-the-fire', 'Find the Fire'], ['piece2763', 'Piece 2763'],
   ['guard', 'SEP Guard', 'sep'], ['scientist', 'SEP Scientist', 'sep'], ['janitor', 'SEP Janitor', 'sep'], ['dclass', 'D-Class', 'sep'],
-  ['stickman', 'Trophy Stickman'],
+  ['stickman', 'Trophy Stickman'], ['find-xmas', 'Find the Christmas Stuff'],
 ].map(([id, name, sep]) => ({ id, name, sep: !!sep }));
 // SEP staff can pick their uniform color (like Among Us). A look is "guard@red", "piece1", "stickman"...
 const COLORS = { red: '#d63a2f', orange: '#ff8a14', yellow: '#f2c81e', green: '#1f8a3a', cyan: '#29b6c9', blue: '#1f2a9c', purple: '#7b3fc4', pink: '#ff6fb5', white: '#f4f4f4', black: '#3a3a3a' };
@@ -194,7 +194,9 @@ const charPic = look => { const c = charById(look);
   return c.sep ? `img/${c.id}-${colorOf(look)}.png` : c.id === 'piece2' ? '../images/ttt/piece2.png' : c.id === 'stickman' ? 'img/btn-stickman.png' : `img/btn-${c.id}.png`; };
 // Trophy Stickman: only with the NWAOS Ending badge (from Get the Trophy), or for the creator
 const hasTrophyBadge = () => { try { return localStorage.getItem('nwaos_trophyBadge') === 'true'; } catch { return false; } };
-const canPlay = id => id !== 'stickman' || hasTrophyBadge() || (ME && ME.username.toLowerCase() === 'nwaosmaker372');
+const hasPresent = () => { try { return localStorage.getItem('nwaos_xmasPresent') === 'true'; } catch { return false; } };
+const isCreator = () => !!(ME && ME.username.toLowerCase() === 'nwaosmaker372');
+const canPlay = id => id === 'stickman' ? hasTrophyBadge() || isCreator() : id === 'find-xmas' ? hasPresent() || isCreator() : true;
 const myLook = () => { const c = charById(EM.pick.who); return c.sep ? `${c.id}@${EM.pick.colors[c.id] || DEFAULT_COLOR[c.id]}` : c.id; };
 const imgs = {};
 const img = src => { if (!imgs[src]) { const i = new Image(); i.src = src; imgs[src] = i; } return imgs[src]; };
@@ -270,6 +272,7 @@ try {
 function renderMenu() {
   if (!canPlay(EM.pick.who)) EM.pick.who = 'sweater';
   $('#chars').innerHTML = CHARS.map(c => { const open = canPlay(c.id), look = c.sep ? `${c.id}@${EM.pick.colors[c.id] || DEFAULT_COLOR[c.id]}` : c.id;
+    if (c.id === 'find-xmas' && !open) return '';   // a secret until you open the Christmas present
     return `<button type="button" data-who="${c.id}" aria-pressed="${c.id === EM.pick.who}" ${open ? '' : 'class="locked"'}><img src="${charPic(look)}" alt="">${esc(c.name)}${open ? '' : '<small>🔒 NWAOS Ending badge</small>'}</button>`; }).join('');
   const sel = charById(EM.pick.who);
   $('#colorRow').hidden = !sel.sep;
@@ -305,7 +308,7 @@ function mkPlayer(o, i) {
 function startGame(list, opts = {}) {
   const me = charById(EM.pick.who);
   if (!list) {   // offline: you + computer players
-    const pool = shuffle(CHARS.filter(c => c.id !== me.id && c.id !== 'stickman'));
+    const pool = shuffle(CHARS.filter(c => c.id !== me.id && c.id !== 'stickman' && c.id !== 'find-xmas'));
     list = [{ id: 'me', uid: ME ? ME.uid : 'me', look: myLook(), label: ME ? ME.username : 'YOU', ctl: 'local' },
       ...pool.slice(0, EM.pick.bots).map((c, i) => ({ id: 'bot' + i, look: botLook(c), label: c.name, ctl: 'bot', bot: true }))];
   }
@@ -785,7 +788,7 @@ const MESS = {
   piece1: ['shards', ['#e8432d', '#c22f1c']], piece2: ['shards', ['#1e88ff', '#1565c0']], robot: ['shards', ['#777', '#5c5c5c', '#ff2a1a']],
   gd: ['shards', ['#fff']], skibidi: ['shards', ['#fff', '#e8f4ff']], 'cyfatg-paper': ['paper'], 'find-the-fire': ['paper'],
   sweater: ['fabric', ['#1b1b1b', '#2b2b2b']], 'heart-balloon': ['rubber', ['#ff2fa5', '#e8143c']], bba: ['splat', ['#fff']], ball: ['rubber', ['#fff']],
-  'mr-face-man': ['splat', ['#fff']], cloudini: ['puff', ['#d8d8d8']], spikester: ['sticks', ['#f0a65a', '#9a9a9a']], 'face-mister': ['sticks', ['#111']],
+  'find-xmas': ['paper'], 'mr-face-man': ['splat', ['#fff']], cloudini: ['puff', ['#d8d8d8']], spikester: ['sticks', ['#f0a65a', '#9a9a9a']], 'face-mister': ['sticks', ['#111']],
   piece2763: ['paper', null, 'zig'],
 };
 function rng(seed) { let x = 0; for (const ch of String(seed)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return () => { x = (x * 1103515245 + 12345) >>> 0; return (x >>> 8) / 16777216; }; }
@@ -1030,7 +1033,7 @@ function netStart(fill) {
   const humans = Object.entries(NET.players).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)), used = new Set(humans.map(([, p]) => baseOf(p.who)));
   const list = humans.map(([uid, p]) => ({ id: uid, uid, look: p.who, label: p.name, ctl: uid === ME.uid ? 'local' : uid }));
   const want = fill != null ? fill : NET.quick ? 0 : EM.pick.bots;
-  shuffle(CHARS.filter(c => !used.has(c.id) && c.id !== 'stickman')).slice(0, Math.min(want, 10 - list.length)).forEach((c, i) => list.push({ id: 'bot' + i, look: botLook(c), label: c.name, ctl: 'bot', bot: true }));
+  shuffle(CHARS.filter(c => !used.has(c.id) && c.id !== 'stickman' && c.id !== 'find-xmas')).slice(0, Math.min(want, 10 - list.length)).forEach((c, i) => list.push({ id: 'bot' + i, look: botLook(c), label: c.name, ctl: 'bot', bot: true }));
   startGame(list, { host: true, mode: NET.meta.mode || EM.pick.mode });
   NET.round = (NET.round || 0) + 1; NET.lastSend = 0; NET.sentSecret = {};
   rref(`lobby/${NET.room}/open`).set(false);

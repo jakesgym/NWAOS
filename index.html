@@ -550,6 +550,26 @@ dialog.wide{width:min(94vw,620px)}
 /* ---------- Christmas mode ---------- */
 .xmas-banner{--fill:#fde8e8;display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:28px}
 .xmas-banner[hidden]{display:none}
+.xmas-gift-btn{animation:giftWiggle 1.6s ease-in-out infinite}
+@keyframes giftWiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-6deg)}90%{transform:rotate(6deg)}95%{transform:rotate(-3deg)}}
+.gift{position:relative;width:150px;height:150px;margin:16px auto;display:block;background:none;border:0;cursor:pointer}
+.gift-box{position:absolute;left:15px;right:15px;bottom:0;height:95px;background:#e8432d;border:4px solid var(--ink);border-radius:8px;
+  background-image:linear-gradient(90deg,transparent 42%,#2fb35a 42%,#2fb35a 58%,transparent 58%)}
+.gift-lid{position:absolute;left:5px;right:5px;top:30px;height:30px;background:#e8432d;border:4px solid var(--ink);border-radius:8px;z-index:1;
+  background-image:linear-gradient(90deg,transparent 42%,#2fb35a 42%,#2fb35a 58%,transparent 58%);transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+.gift-lid::before,.gift-lid::after{content:'';position:absolute;top:-26px;width:34px;height:26px;border:4px solid var(--ink);border-radius:50% 50% 10% 50%;background:#2fb35a}
+.gift-lid::before{left:36px;transform:rotate(-20deg)}.gift-lid::after{right:36px;transform:scaleX(-1) rotate(-20deg)}
+.gift.shake{animation:giftShake .5s}
+@keyframes giftShake{25%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}75%{transform:rotate(-4deg)}}
+.gift.open .gift-lid{transform:translate(40px,-80px) rotate(35deg)}
+.gift.open{animation:none}
+.gift-items{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:6px 0 10px}
+.gift-items[hidden]{display:none}
+.gift-items div{display:flex;flex-direction:column;align-items:center;gap:4px;width:140px;animation:giftPop .5s both}
+.gift-items div:nth-child(2){animation-delay:.25s}.gift-items div:nth-child(3){animation-delay:.5s}
+.gift-items img{height:80px;width:auto}
+.gift-items small{color:var(--muted);font-size:.72rem}
+@keyframes giftPop{from{transform:scale(0) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
 .xmas-banner img{width:150px;height:auto}
 .xmas-banner > div{flex:1 1 220px}
 .xmas-banner h3{margin:0 0 4px;color:#c8102e}
@@ -747,6 +767,7 @@ body.ttt-full{overflow:hidden}
         <p class="hand" id="xmasText"></p>
       </div>
       <button class="btn red" data-link="episodes">🎄 WATCH IT</button>
+      <button class="btn green xmas-gift-btn" id="giftBtn">🎁 OPEN YOUR PRESENT</button>
     </div>
     <div class="hero">
       <div>
@@ -1208,6 +1229,20 @@ body.ttt-full{overflow:hidden}
     </div>
   </form>
 </dialog>
+<dialog id="giftDialog">
+  <div style="text-align:center">
+    <h3 id="giftTitle">🎁 A PRESENT FOR YOU!</h3>
+    <button type="button" class="gift" id="giftBox" aria-label="Open the present"><span class="gift-lid"></span><span class="gift-box"></span></button>
+    <p class="form-note" id="giftHint">Tap the present to open it!</p>
+    <div class="gift-items" id="giftItems" hidden>
+      <div><img src="images/badges/christmas.png" alt=""><b>Christmas badge</b></div>
+      <div><img src="images/pfp/christmas-tree.jpg" alt="" style="border-radius:12px"><b>Christmas Tree profile picture</b></div>
+      <div><img src="images/find/find-xmas.png" alt=""><b>Find the Christmas Stuff</b><small>play as him in To The Top, Lava Ball and Emmett Disguised</small></div>
+    </div>
+    <p class="form-note" id="giftNote"></p>
+    <div class="row" style="justify-content:center"><button class="btn white" type="button" id="giftClose">CLOSE</button></div>
+  </div>
+</dialog>
 <dialog id="pinDialog">
   <form method="dialog" id="pinForm" style="text-align:center">
     <h3 id="pinTitle">TYPE YOUR CODE</h3>
@@ -1528,12 +1563,12 @@ let ME = null;   // { uid, username, status, admin } when logged in
 const emailFor = name => name.trim().toLowerCase() + '@' + CONFIG.accountDomain;
 
 // Game progress saves to your account when you're logged in
-const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll'];
+const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent'];
 const rawSet = store.set.bind(store);
 store.set = (k, v) => { const ok = rawSet(k, v); if (ME && SAVE_KEYS.includes(k)) scheduleSave(); return ok; };
 let saveTimer;
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(pushSave, 1200); }
-function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false) }; }
+function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false) }; }
 function pushSave() { if (typeof syncProfile === 'function') syncProfile(); return ME && db ? db.collection('users').doc(ME.uid).update({ save: localSave() }).catch(e => console.warn('save failed', e)) : Promise.resolve(); }
 function mergeLava(a = {}, b = {}) {
   return { wins: Math.max(a.wins || 0, b.wins || 0), kills: Math.max(a.kills || 0, b.kills || 0), rounds: Math.max(a.rounds || 0, b.rounds || 0),
@@ -1550,6 +1585,7 @@ function mergeSave(a = {}, b = {}) {
     found: [...new Set([...(a.found || []), ...(b.found || [])])],
     pokes: Math.max(a.pokes || 0, b.pokes || 0),
     foundAll: !!(a.foundAll || b.foundAll),   // Master Finder stays even after starting over
+    xmasPresent: !!(a.xmasPresent || b.xmasPresent),   // the Christmas present stays opened
   };
 }
 function refreshGames() {
@@ -2386,6 +2422,7 @@ const TTT = {
     { id: 'baby-giant-snail', name: 'Baby Giant Snail', unlock: { badge: 'clicking-surprise' }, how: 'Get the Clicking Surprise badge' },
     { id: 'find-the-fire', name: 'Find the Fire', unlock: { badge: 'celebrity' }, how: 'Get the Celebrity badge' },
     { id: 'sep-guard', name: 'SEP Guard', unlock: { badge: 'sep-foundation' }, how: 'Get the SEP-Foundation badge' },
+    { id: 'find-xmas', name: 'Find the Christmas Stuff', unlock: { xmas: true }, how: 'Open the Christmas present', secret: true },   // stays hidden until you open it
     { id: 'floating-text', name: 'Floating Text', creatorOnly: true, special: true },   // creator, or anyone given it
     // only the voice actors (by account id, or by username): piece2763, bob, gaintcoconut1235 (+ Tregster), and anyone they give him to
     { id: 'piece2763', name: 'Piece 2763', onlyFor: ['Jw8Q90FYWfWETAzSNZtvkHYNrya2', 'KdFwcEPy3RadC3UzGCALIWHLUP53', 'N99i05HNtSRNY9kIa4NCbnxCgku1', 'piece2763', 'bob', 'gaintcoconut1235', 'tregster'], gift: 'piece2763-char' },
@@ -2447,6 +2484,7 @@ function tttUnlocked(c, P = tttProgress()) {
   if (c.unlock.badge) return !!ME && badgesOf(ME.uid).includes(c.unlock.badge);
   if (c.unlock.lavaWins) return (L.wins || 0) >= c.unlock.lavaWins;
   if (c.unlock.faceman) return !!L.faceman;
+  if (c.unlock.xmas) return !!store.get('xmasPresent', false);
   return false;
 }
 const tttImgs = {};
@@ -3019,7 +3057,7 @@ const LAVA = {
   // HITBOX: how big each one is (radius in characters), matching how big they look. Bigger = easier to hit and to bump.
   size: { 'giant-snail': 0.58, 'baby-giant-snail': 0.27, spikester: 0.34, 'face-mister': 0.35, skibidi: 0.37, bba: 0.4, gd: 0.4, ball: 0.4, 'sep-guard': 0.4,
     sweater: 0.42, piece1: 0.43, piece2: 0.44, 'heart-balloon': 0.42, robot: 0.43, 'mr-face-man': 0.43, team: 0.45, 'cyfatg-paper': 0.46, 'find-the-fire': 0.46,
-    cloudini: 0.5, piece2763: 0.5, 'floating-text': 0.42 },
+    cloudini: 0.5, piece2763: 0.5, 'floating-text': 0.42, 'find-xmas': 0.46 },
   sprint: 1.75,         // sprint multiplier
   reach: 1.25, pushCd: 0.65,
   coinMax: 3, coinEvery: 15,
@@ -3031,7 +3069,7 @@ const LAVA = {
     'giant-snail': [2, 9, 8], 'heart-balloon': [9, 9, 1], cloudini: [5, 4, 8], skibidi: [4, 5, 6], gd: [8, 6, 5],
     robot: [8, 4, 6.5], 'mr-face-man': [7, 7, 7], 'face-mister': [6, 4, 7], 'cyfatg-paper': [7, 4, 6],
     'find-the-fire': [4, 9, 6], piece2763: [2.763, 8, 8], 'baby-giant-snail': [1, 5, 10], ball: [8, 6, 3],
-    'sep-guard': [6, 5, 5], team: [7, 5, 8], 'floating-text': [6, 10, 10],
+    'sep-guard': [6, 5, 5], team: [7, 5, 8], 'find-xmas': [7, 5, 6], 'floating-text': [6, 10, 10],
   },
   // special pushes
   power: {
@@ -3056,7 +3094,7 @@ const LAVA = {
   // how big each one LOOKS (LAVA.size is the hitbox)
   look: { 'giant-snail': 1.35, 'baby-giant-snail': 0.7, spikester: 1.12, piece2763: 1.1, 'find-the-fire': 1.05, cloudini: 1.1 },
   // the animations cut out of Eli's "Lava ball" video: [frames, frame width, height, anchor x, anchor y]; b = [width, height, feet]
-  anim: {"bba":{"walk":[10,128,128,64,46],"idle":[10,123,99,62,37],"push":[10,168,104,84,38,"2"],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"push":[12,276,136,138,50],"win":[8,150,181,75,86],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"idle":[8,180,136,90,60],"push":[8,147,104,74,44],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"idle":[10,350,119,175,70],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"push":[9,100,128,50,61],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"push":[8,236,135,118,56],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"stun":[6,172,146,86,62],"push":[11,186,146,93,58],"b":[102,113,65]},"team":{"walk":[8,135,117,68,47],"push":[10,153,88,76,35],"idle":[8,152,104,76,46],"b":[130,113,68]},"cyfatg-paper":{"walk":[11,171,126,86,50],"push":[11,260,142,130,52],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"push":[9,178,132,89,65],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"push":[10,216,166,108,89],"idle":[10,152,191,76,95],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"idle":[10,264,230,132,94],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"push":[9,332,180,166,84],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"push":[6,178,100,89,49],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"push":[12,478,190,239,101],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"push":[13,198,107,99,52],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"push":[6,242,129,121,62],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"push":[8,134,122,67,46],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"push":[7,196,124,98,62],"mini":[9,268,124,134,62],"b":[108,113,58]},"sep-guard":{"walk":[8,108,117,46,62],"push":[5,108,117,46,62],"b":[90,114,52]}},
+  anim: {"bba":{"walk":[10,128,128,64,46],"idle":[10,123,99,62,37],"push":[10,168,104,84,38,"2"],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"push":[12,276,136,138,50],"win":[8,150,181,75,86],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"idle":[8,180,136,90,60],"push":[8,147,104,74,44],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"idle":[10,350,119,175,70],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"push":[9,100,128,50,61],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"push":[8,236,135,118,56],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"stun":[6,172,146,86,62],"push":[11,186,146,93,58],"b":[102,113,65]},"team":{"walk":[8,135,117,68,47],"push":[10,153,88,76,35],"idle":[8,152,104,76,46],"b":[130,113,68]},"cyfatg-paper":{"walk":[11,171,126,86,50],"push":[11,260,142,130,52],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"push":[9,178,132,89,65],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"push":[10,216,166,108,89],"idle":[10,152,191,76,95],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"idle":[10,264,230,132,94],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"push":[9,332,180,166,84],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"push":[6,178,100,89,49],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"push":[12,478,190,239,101],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"push":[13,198,107,99,52],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"push":[6,242,129,121,62],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"push":[8,134,122,67,46],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"push":[7,196,124,98,62],"mini":[9,268,124,134,62],"b":[108,113,58]},"sep-guard":{"walk":[8,108,117,46,62],"push":[5,108,117,46,62],"b":[90,114,52]},"find-xmas":{"walk":[11,171,126,86,50],"push":[11,260,142,130,52],"b":[160,113,66]}},
   // turning the 1-10 numbers into game numbers (balanced by playing thousands of computer rounds)
   tune: { walk0: 2.6, walkK: 0.13, push0: 6, pushK: 1.8, take0: 1.6, takeK: 0.13,
     laserRange: 3.2, laserCd: 2.4, laserKick: 0.8, stone: 0.5, miniSpeed: 6, miniCd: 2.2, miniLife: 1.0, miniHitLife: 9, miniPush: 0.6, windReach: 1.8, headReach: 1.8, dashCd: 1.0, dashSpeed: 9, dashTime: 0.2, balloonStun: 0.9, pushTired: 0.8,
@@ -4230,6 +4268,7 @@ const BADGES = [
   { id: 'pole-wrecker',       name: 'Pole Wrecker',      how: 'Knock 100 things off the pole in To The Top' },
   { id: 'perfect-climb',      name: 'Perfect Climb',     how: 'Beat HARD in To The Top without losing a single heart' },
   { id: 'sep-foundation',     name: 'SEP-Foundation',            how: 'In SEP Foundation, ask Spikester what he likes doing, then click his link' },
+  { id: 'christmas',          name: 'Christmas',         how: 'Open the Christmas present on nwaos.com (only during Christmas)' },
   { id: 'nwaos-ending',       name: 'NWAOS Ending',      how: 'Find the NWAOS Ending in Get the Trophy, then claim it with the button there' },
   // Don't Touch the Lava Ball
   { id: 'lava-first-win',     name: 'First Win',         how: "Win a round of Don't Touch the Lava Ball" },
@@ -4259,6 +4298,7 @@ const PFPS = [
   { id: 'sep-foundation', name: 'SEP Foundation', badge: 'sep-foundation' },
   { id: 'lava-ball', name: 'Lava Ball', badge: 'lava-first-win' },
   { id: 'stickman-head', name: 'Stickman', badge: 'nwaos-ending' },
+  { id: 'christmas-tree', name: 'Christmas Tree', badge: 'christmas' },
   { id: 'lava-master', name: 'Lava Master', badge: 'lava-master' },
   { id: 'snail-palooza', name: 'Snail Palooza', creatorOnly: true },
 ];
@@ -4304,7 +4344,7 @@ const isCreatorUid = uid => !!DB.profiles[uid] && isCreatorName(DB.profiles[uid]
 function myStats() {
   const P = tttProgress();
   return { best: Math.floor(P.best.endless || 0), pokes: store.get('pokes', 0), foundAll: findWon() || !!store.get('foundAll', false), rich: (P.bought || []).includes('diamond'), orbs: P.orbs || 0, knocked: P.knocked || 0,
-    coins: lbCoinsEarned(P), climbed: Math.floor(P.climbed || 0), perfect: !!P.perfect, sep: !!store.get('sepBadge', false), trophy: !!store.get('trophyBadge', false),
+    coins: lbCoinsEarned(P), climbed: Math.floor(P.climbed || 0), perfect: !!P.perfect, sep: !!store.get('sepBadge', false), trophy: !!store.get('trophyBadge', false), xmas: !!store.get('xmasPresent', false),
     lavaWins: (P.lava || {}).wins || 0, lavaKills: (P.lava || {}).kills || 0, claus: !!(P.lava || {}).claus, crowded: !!(P.lava || {}).crowded };
 }
 const statsOf = uid => (ME && uid === ME.uid) ? myStats() : ((DB.profiles[uid] || {}).stats || {});
@@ -4354,6 +4394,7 @@ function badgesOf(uid, holders = badgeHolders()) {
   if (s.perfect) got.push('perfect-climb');
   if (s.sep) got.push('sep-foundation');
   if (s.trophy) got.push('nwaos-ending');
+  if (s.xmas) got.push('christmas');
   if ((s.lavaWins || 0) >= 1) got.push('lava-first-win');
   if ((s.lavaKills || 0) >= 10) got.push('menace');
   if ((s.lavaKills || 0) >= 100 && (s.knocked || 0) >= 100) got.push('harbinger');
@@ -4579,6 +4620,29 @@ function startChristmas() {
     `<i style="--x:${Math.random() * 100}%;--s:${4 + Math.random() * 8}px;--d:${7 + Math.random() * 9}s;--delay:${-Math.random() * 16}s;--drift:${-40 + Math.random() * 80}px"></i>`).join('');
   document.body.appendChild(snow);
 }
+// THE CHRISTMAS PRESENT: opens only during Christmas. Gives the Christmas badge, the Christmas Tree
+// profile picture and Find the Christmas Stuff (for To The Top, Lava Ball and Emmett Disguised). Saved to your account.
+function showGift() {
+  const opened = !!store.get('xmasPresent', false), d = $('#giftDialog');
+  $('#giftBox').className = 'gift' + (opened ? ' open' : ''); $('#giftItems').hidden = !opened;
+  $('#giftTitle').textContent = opened ? '🎁 YOUR CHRISTMAS PRESENT' : '🎁 A PRESENT FOR YOU!';
+  $('#giftHint').hidden = opened; $('#giftNote').textContent = opened ? giftNote() : '';
+  d.showModal();
+}
+const giftNote = () => ME && (ME.admin || ME.status === 'approved') ? 'The badge and picture are on your account now!' : 'Log in (and get approved) to show the badge and picture on your profile.';
+let giftTaps = 0;
+$('#giftBox').addEventListener('click', () => {
+  if (store.get('xmasPresent', false) || !XMAS) return;
+  const b = $('#giftBox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+  if (++giftTaps < 3) { $('#giftHint').textContent = giftTaps === 1 ? 'Something is rattling in there... tap again!' : 'Almost open... one more!'; return; }
+  store.set('xmasPresent', true);
+  b.classList.add('open'); $('#giftItems').hidden = false; $('#giftHint').hidden = true; $('#giftTitle').textContent = '🎄 MERRY CHRISTMAS!';
+  $('#giftNote').textContent = giftNote();
+  if (ME) { syncProfile(true); checkNewBadges(); }
+  refreshGames();
+});
+$('#giftBtn').addEventListener('click', showGift);
+$('#giftClose').addEventListener('click', () => $('#giftDialog').close());
 $('#xmasPreview').addEventListener('click', () => {
   try {
     const on = sessionStorage.getItem('nwaos_xmas_preview') === '1';
