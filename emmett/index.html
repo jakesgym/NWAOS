@@ -194,7 +194,7 @@ const EM = {
   maxPlayers: 15,
 };
 // game settings (the host picks them online)
-const DEF_SET = { map: 'small', emm: 'auto', speed: 1, vision: 1, cd: 'auto' };
+const DEF_SET = { map: 'small', emm: 'auto', speed: 1, vision: 1, cd: 'auto', reach: 1 };
 EM.pick.set = Object.assign({}, DEF_SET, store.get('set', {}));
 const SETTINGS = [
   ['map', 'MAP', [['small', '🏢 SMALL MAP'], ['big', '🏙️ BIG MAP']]],
@@ -202,6 +202,7 @@ const SETTINGS = [
   ['speed', 'SPEED', [[0.8, '🐌 SLOW'], [1, 'NORMAL'], [1.25, '⚡ FAST']]],
   ['vision', 'VISION', [[0.75, '🔦 SHORT'], [1, 'NORMAL'], [1.35, '💡 FAR']]],
   ['cd', 'CHOMP WAIT', [['auto', 'AUTO'], [0.7, 'SHORT'], [1.4, 'LONG']]],
+  ['reach', 'CHOMP DISTANCE', [[0.75, 'SHORT'], [1, 'NORMAL'], [1.4, 'LONG']]],
 ];
 // one Emmett for every 5 players, 3 at most (the cloning machine made copies!)
 const autoEmmetts = n => Math.max(1, Math.min(3, Math.floor(n / 5)));
@@ -255,6 +256,20 @@ MAPS.small = {
   ],
   // walls inside rooms: sneaky spots behind them
   blocks: [[54, 6, 57, 6], [15, 8, 21, 8], [3, 24, 8, 24], [56, 21, 56, 27], [28, 6, 32, 7], [49, 5, 52, 5]],
+  // furniture: things you can see and bump into (but see over): [x1, y1, x2, y2, kind]
+  furn: [[1, 1, 3, 1, 'counter'], [10, 6, 11, 7, 'vending'], [11, 11, 11, 11, 'plant'], [1, 10, 2, 11, 'table'],
+    [16, 1, 17, 1, 'counter'], [22, 1, 23, 2, 'machine'], [23, 11, 23, 11, 'plant'], [13, 10, 14, 11, 'crate'],
+    [25, 10, 26, 11, 'shelf'], [34, 10, 35, 11, 'shelf'],
+    [38, 1, 44, 1, 'desk'], [44, 10, 45, 11, 'machine'], [37, 10, 37, 11, 'plant'],
+    [47, 1, 48, 3, 'shelf'], [51, 1, 52, 2, 'crate'], [47, 10, 47, 11, 'crate'],
+    [54, 1, 55, 2, 'machine'], [54, 9, 54, 11, 'machine'],
+    [8, 19, 10, 19, 'locker'], [1, 19, 2, 20, 'locker'], [9, 27, 10, 28, 'crate'],
+    [12, 19, 12, 19, 'plant'], [19, 19, 19, 19, 'plant'], [17, 28, 19, 28, 'bench'],
+    [22, 27, 24, 29, 'pen'], [26, 27, 29, 29, 'pen'], [31, 27, 33, 29, 'pen'], [35, 27, 38, 29, 'pen'],
+    [47, 19, 48, 20, 'machine'], [40, 28, 41, 29, 'crate'],
+    [50, 19, 51, 20, 'vending'], [52, 22, 54, 23, 'table'], [50, 27, 53, 27, 'couch'],
+    [1, 17, 1, 17, 'plant'], [59, 13, 59, 13, 'plant']],
+  anoms: [],
   spawn: { x: 6, y: 7 }, bread: { x: 4, y: 4.5 }, phone: { x: 9.6, y: 2.4 },
   pens: [{ id: 'egg', name: 'EE4 · The Egg', x: 23.5, y: 26.5 }, { id: 'twig', name: 'E20 · Twig', x: 28, y: 26.5 }, { id: 'yeast', name: 'E24 · The Yeast', x: 32.5, y: 26.5 }, { id: 'spik', name: 'EE3 · Spikester (SEP)', x: 37, y: 26.5 }],
   glob: { x: 15.5, y: 25.5 },
@@ -299,6 +314,32 @@ MAPS.big = {
     [17, 6, 23, 6], [33, 5, 33, 9], [14, 40, 18, 40], [46, 40, 52, 40], [60, 40, 64, 41], [83, 39, 88, 39], [10, 56, 16, 56], [64, 55, 64, 58]],
   houses: [[5, 67, 6, 4, '#c0392b'], [16, 70, 5, 4, '#2f6fd6'], [27, 66, 7, 5, '#8e44ad'], [54, 67, 6, 4, '#d68910'], [66, 70, 5, 5, '#16a085'], [78, 66, 7, 4, '#c0392b'],
     [6, 79, 6, 5, '#7f8c8d'], [20, 82, 5, 4, '#d35400'], [33, 78, 7, 4, '#2f6fd6'], [52, 80, 6, 5, '#16a085'], [66, 82, 5, 4, '#8e44ad'], [80, 78, 7, 5, '#d68910']],
+  furn: [[11, 9, 13, 10, 'table'], [12, 4, 13, 5, 'vending'], [1, 11, 1, 11, 'plant'],
+    [15, 1, 16, 2, 'bed'], [19, 1, 20, 2, 'bed'], [24, 1, 25, 2, 'bed'], [15, 9, 16, 10, 'bed'], [24, 9, 25, 10, 'bed'],
+    [27, 1, 28, 2, 'arcade'], [35, 1, 36, 2, 'arcade'], [34, 9, 36, 9, 'couch'], [27, 10, 27, 11, 'plant'],
+    [38, 10, 38, 11, 'crate'], [45, 10, 45, 11, 'crate'],
+    [47, 1, 48, 2, 'vending'], [52, 2, 54, 3, 'table'], [47, 9, 47, 11, 'couch'],
+    [59, 1, 59, 1, 'plant'], [67, 1, 67, 1, 'plant'], [59, 10, 60, 11, 'bench'],
+    [76, 10, 77, 11, 'crate'], [69, 1, 70, 2, 'rock'],
+    [79, 1, 80, 3, 'shelf'], [79, 9, 80, 10, 'crate'],
+    [86, 1, 87, 2, 'machine'], [90, 9, 91, 11, 'machine'],
+    [7, 19, 8, 20, 'locker'], [16, 19, 17, 20, 'locker'], [15, 27, 17, 28, 'crate'],
+    [19, 22, 20, 27, 'counter'], [27, 22, 29, 22, 'counter'], [28, 27, 29, 29, 'machine'],
+    [32, 29, 37, 29, 'desk'], [37, 19, 38, 20, 'machine'],
+    [40, 22, 41, 24, 'medbed'], [40, 26, 41, 28, 'medbed'], [48, 22, 49, 24, 'medbed'], [48, 27, 49, 28, 'crate'],
+    [52, 27, 54, 29, 'pen'], [57, 27, 59, 29, 'pen'], [61, 27, 63, 29, 'pen'], [66, 27, 68, 29, 'pen'],
+    [72, 19, 73, 20, 'crate'], [80, 22, 81, 23, 'crate'], [83, 19, 84, 20, 'crate'],
+    [4, 39, 6, 41, 'tank'], [20, 35, 21, 36, 'machine'], [25, 40, 26, 41, 'tank'], [29, 43, 31, 44, 'table'], [36, 40, 38, 41, 'desk'],
+    [43, 35, 44, 37, 'counter'], [54, 35, 55, 36, 'machine'], [55, 45, 55, 45, 'plant'],
+    [66, 35, 67, 37, 'shelf'], [57, 43, 58, 44, 'desk'],
+    [69, 35, 70, 37, 'machine'], [77, 35, 78, 37, 'machine'], [72, 42, 75, 42, 'bench'],
+    [80, 35, 82, 35, 'locker'], [80, 43, 81, 45, 'locker'], [90, 43, 91, 45, 'locker'],
+    [8, 58, 9, 59, 'desk'], [12, 58, 13, 59, 'desk'], [20, 53, 20, 53, 'plant'],
+    [41, 57, 42, 58, 'crate'], [48, 57, 49, 58, 'crate'],
+    [60, 57, 61, 59, 'shelf'], [70, 57, 72, 59, 'crate'], [69, 53, 70, 54, 'table'],
+    [40, 70, 42, 70, 'bench'], [50, 70, 52, 70, 'bench'], [45, 78, 47, 79, 'fountain'], [58, 73, 60, 74, 'car'], [24, 75, 26, 76, 'car'], [84, 74, 86, 75, 'car']],
+  // the SEP anomalies in their rooms (from the SEP game)
+  anoms: [{ k: 'steve', x: 5.5, y: 40.6 }, { k: 'banana', x: 26, y: 40.6 }, { k: 'calc', x: 37.5, y: 40.4 }, { k: 'blobs', x: 41.5, y: 7.5 }, { k: 'spik', x: 73, y: 6.5 }, { k: 'dclass', x: 20.5, y: 9 }],
   spawn: { x: 7, y: 7 }, bread: { x: 4.5, y: 3 }, phone: { x: 11.6, y: 2.4 },
   pens: [{ id: 'egg', name: 'EE4 · The Egg', x: 53.5, y: 26.5 }, { id: 'twig', name: 'E20 · Twig', x: 58, y: 26.5 }, { id: 'yeast', name: 'E24 · The Yeast', x: 62.5, y: 26.5 }, { id: 'spik', name: 'EE3 · Spikester (SEP)', x: 67, y: 26.5 }],
   glob: { x: 63.5, y: 7.5 },
@@ -313,7 +354,7 @@ MAPS.big = {
     doors:  { name: 'Lock the cell doors', room: 'admin', x: 59.5, y: 36.6, visual: true },
     files:  { name: 'Sort files', room: 'srl', x: 49, y: 37 },
     slide:  { name: 'Check the water slide', room: 'ee10', x: 16, y: 37 },
-    phone:  { name: 'Answer the Banana Phone', room: 'ee7', x: 27, y: 37, mg: 'hold', icon: '🍌📞', note: 'Hold the Banana Phone to your ear until it stops talking.', btn: '🍌 HOLD TO LISTEN' },
+    phone:  { name: 'Contain the Banana Phone', room: 'ee7', x: 27, y: 37, mg: 'banana' },
     calc:   { name: 'Type the code into the Calculator', room: 'ee27', x: 37, y: 37, mg: 'alarm' },
     trash:  { name: 'Pick up trash in the Town', room: 'town', x: 46, y: 74, mg: 'slime', trash: true },
   },
@@ -337,19 +378,22 @@ function buildMap(def) {
   }
   for (const [x1, y1, x2, y2] of def.blocks || []) for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { walk[y * W + x] = 0; roomAt[y * W + x] = null; }
   for (const [hx, hy, hw, hh] of def.houses || []) for (let y = hy; y < hy + hh; y++) for (let x = hx; x < hx + hw; x++) { walk[y * W + x] = 0; roomAt[y * W + x] = null; }
+  const see = walk.slice(), furnAt = new Uint8Array(W * H);
+  for (const [x1, y1, x2, y2] of def.furn || []) for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { if (walk[y * W + x]) { walk[y * W + x] = 0; furnAt[y * W + x] = 1; } }
   for (const id in def.tasks) { const t = def.tasks[id]; t.id = id; }
   def.slides.forEach((s, i) => { s.i = i; s.room = (roomAt[Math.floor(s.y) * W + Math.floor(s.x)] || {}).name || ''; });
-  Object.assign(def, { walk, roomAt, R, built: true, prev: new Int32Array(W * H), seenAt: new Int32Array(W * H), gen: 0 });
+  Object.assign(def, { walk, see, furnAt, roomAt, R, built: true, prev: new Int32Array(W * H), seenAt: new Int32Array(W * H), gen: 0 });
   return def;
 }
-let MAP = null, MW = 0, MH = 0, walk = null, roomAt = null, ROOMS = [], R = {}, TASKS = {}, PENS = [], GLOB = null, BREAD = null, SPAWN = null, PHONE = null;
+let MAP = null, MW = 0, MH = 0, walk = null, seeMap = null, furnAt = null, roomAt = null, ROOMS = [], R = {}, TASKS = {}, PENS = [], GLOB = null, BREAD = null, SPAWN = null, PHONE = null;
 function setMap(id) {
   const M = buildMap(MAPS[id] || MAPS.small); if (MAP === M) return;
-  MAP = M; MW = M.W; MH = M.H; walk = M.walk; roomAt = M.roomAt; ROOMS = M.rooms.filter(r => !r.hall); R = M.R; TASKS = M.tasks;
+  MAP = M; MW = M.W; MH = M.H; walk = M.walk; seeMap = M.see; furnAt = M.furnAt; roomAt = M.roomAt; ROOMS = M.rooms.filter(r => !r.hall); R = M.R; TASKS = M.tasks;
   PENS = M.pens; GLOB = M.glob; BREAD = M.bread; SPAWN = M.spawn; PHONE = M.phone;
 }
 setMap('small');
 const isWalk = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && walk[Math.floor(y) * MW + Math.floor(x)] === 1;
+const isSee = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && seeMap[Math.floor(y) * MW + Math.floor(x)] === 1;   // furniture is low: you can see over it
 const roomOf = (x, y) => (x >= 0 && y >= 0 && x < MW && y < MH && roomAt[Math.floor(y) * MW + Math.floor(x)]) || MAP.rooms[0];
 const floorOf = y => { const f = MAP.floors.findIndex(f => y >= f.y0 && y < f.y1); return f < 0 ? 0 : f; };
 const nearPhone = p => Math.hypot(p.x - PHONE.x, p.y - PHONE.y) < 1.7;
@@ -358,7 +402,7 @@ const nearSlide = p => MAP.slides.find(s => Math.hypot(p.x - s.x, p.y - s.y) < 1
 // can a see b? (walls block sight)
 function los(ax, ay, bx, by) {
   const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 0.25);
-  for (let k = 1; k < n; k++) if (!isWalk(ax + (bx - ax) * k / n, ay + (by - ay) * k / n)) return false;
+  for (let k = 1; k < n; k++) if (!isSee(ax + (bx - ax) * k / n, ay + (by - ay) * k / n)) return false;
   return true;
 }
 // paths for computer players: the shortest way through the tiles, then straightened out
@@ -535,8 +579,9 @@ function nearestStation(p) {
   return best;
 }
 const nearBody = p => G.bodies.find(b => dist(p, b) < EM.reportRange && floorOf(b.y) === floorOf(p.y) && los(p.x, p.y, b.x, b.y));
+const chompR = () => EM.chompRange * ((G && G.set && G.set.reach) || 1);
 function nearVictim(p) {
-  let best = null, bd = EM.chompRange;
+  let best = null, bd = chompR();
   for (const o of G.players) if (o !== p && o.alive && !o.emmett && o.inSlide == null) { const d = dist(p, o); if (d < bd && los(p.x, p.y, o.x, o.y)) { bd = d; best = o; } }
   return best;
 }
@@ -655,7 +700,7 @@ function botStep(p, dt) {
         .sort((a, b) => dist(a, p) - dist(b, p))[0];
       if (lone) {
         if (G.mode === 'emerge' && p.emerged <= 0 && dist(lone, p) < 3) doEmerge(p);
-        if (dist(lone, p) < EM.chompRange - 0.1 && los(p.x, p.y, lone.x, lone.y)) {
+        if (dist(lone, p) < chompR() - 0.1 && los(p.x, p.y, lone.x, lone.y)) {
           doChomp(p, p.kills >= 2 && !p.copiedOnce && Math.random() < 0.5); p.path = []; p.think = 1;
           const s = MAP.slides.filter(s => floorOf(s.y) === floorOf(p.y)).sort((a, b) => dist(a, p) - dist(b, p))[0];
           if (s && dist(s, p) < 8 && Math.random() < 0.6) { p.path = pathTo(p, s.x, s.y); p.wantSlide = true; }
@@ -897,6 +942,20 @@ function openMG(id) {
     for (let i = 0; i < 6; i++) A.insertAdjacentHTML('beforeend', T.trash ? `<button class="slime" style="left:${rnd(4, 82)}%;top:${rnd(6, 75)}%;background:#fff;border-color:#666;font-size:24px" aria-label="trash">${pick(['🥤', '📰', '🍌', '🥫', '🍕'])}</button>`
       : `<button class="slime" style="left:${rnd(4, 82)}%;top:${rnd(6, 75)}%" aria-label="slime"></button>`);
     A.onclick = e => { const s = e.target.closest('.slime'); if (!s) return; s.remove(); if (--n === 0) finishMG(); };
+  } else if (kind === 'banana') {   // drag EE7 back into its glass case, then close the lid (it can't hurt you here)
+    html += `<p class="note">EE7 got out of its glass case! Drag the Banana Phone back in, then close the lid.</p>
+      <div class="mg-area" id="banArea" style="height:250px;touch-action:none;overflow:hidden">
+        <div id="banCase" style="position:absolute;right:8%;bottom:14px;width:130px;height:110px;border:4px solid #8fc8ee;border-top:0;border-radius:0 0 10px 10px;background:rgba(170,220,255,.25)"></div>
+        <div id="banLid" style="position:absolute;right:8%;bottom:124px;width:130px;height:14px;background:#8fc8ee;border:3px solid #111;border-radius:6px;transform-origin:right bottom;transform:rotate(-70deg);transition:transform .35s"></div>
+        <div id="banana" style="position:absolute;left:10%;top:40%;font-size:64px;cursor:grab;user-select:none;touch-action:none">🍌</div>
+      </div><button class="btn yellow" id="banClose" hidden>🔒 CLOSE THE LID</button>`;
+    P.innerHTML = html + close;
+    const A = $('#banArea'), B = $('#banana'), C = $('#banCase'); let drag = null, inCase = false;
+    B.addEventListener('pointerdown', e => { if (inCase) return; drag = { dx: e.clientX - B.offsetLeft, dy: e.clientY - B.offsetTop }; B.setPointerCapture(e.pointerId); e.preventDefault(); });
+    B.addEventListener('pointermove', e => { if (!drag) return; B.style.left = Math.max(0, Math.min(A.clientWidth - 70, e.clientX - drag.dx)) + 'px'; B.style.top = Math.max(0, Math.min(A.clientHeight - 70, e.clientY - drag.dy)) + 'px'; });
+    B.addEventListener('pointerup', () => { if (!drag) return; drag = null; const b = B.getBoundingClientRect(), c = C.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+      if (cx > c.left && cx < c.right && cy > c.top - 30 && cy < c.bottom) { inCase = true; B.style.left = (C.offsetLeft + 30) + 'px'; B.style.top = (C.offsetTop + 20) + 'px'; B.style.cursor = 'default'; $('#banClose').hidden = false; } });
+    $('#banClose').onclick = () => { $('#banLid').style.transform = 'rotate(0deg)'; $('#banClose').hidden = true; setTimeout(finishMG, 450); };
   } else if (kind === 'files') {
     const cols = [['#e8432d', 'RED'], ['#1e88ff', 'BLUE'], ['#ffd23f', 'YELLOW']], files = shuffle([0, 0, 1, 1, 2, 2]);
     html += `<p class="note">Tap a file, then the cabinet with the same color.</p><div class="mg-area"><div class="files">${files.map((c, i) => `<button class="file" data-f="${c}" style="background:${cols[c][0]}"></button>`).join('')}</div><div class="cabs">${cols.map((c, i) => `<button class="cab" data-c="${i}" style="background:${c[0]};color:${i === 2 ? '#111' : '#fff'}">🗄️ ${c[1]}</button>`).join('')}</div></div>`;
@@ -1101,10 +1160,53 @@ function visPoly(cx, cy, rad) {
   const out = [], N = 200;
   for (let i = 0; i < N; i++) {
     const a = i / N * 6.2832, dx = Math.cos(a), dy = Math.sin(a); let d = 0;
-    while (d < rad) { d += 0.18; if (!isWalk(cx + dx * d, cy + dy * d)) { d += 0.28; break; } }
+    while (d < rad) { d += 0.18; if (!isSee(cx + dx * d, cy + dy * d)) { d += 0.28; break; } }
     d = Math.min(d, rad); out.push(cx + dx * d, cy + dy * d);
   }
   return out;
+}
+// furniture (you bump into it, but you can see over it)
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawFurn(k, x, y, w, h, U, time) {
+  if (k === 'pen') return;   // the anomaly pens draw themselves
+  g.save(); g.lineWidth = Math.max(1.5, U * 0.05); g.strokeStyle = '#111'; const m = U * 0.08;
+  const box = (fill, rad) => { rr(x + m, y + m, w - 2 * m, h - 2 * m, rad == null ? U * 0.12 : rad); g.fillStyle = fill; g.fill(); g.stroke(); };
+  if (k === 'table') { box('#7a5634'); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + m * 2, y + m * 2, w - m * 4, h * 0.2); }
+  else if (k === 'counter') { box('#c9ccd0', U * 0.06); g.fillStyle = '#9aa0a6'; g.fillRect(x + m, y + h - m - U * 0.18, w - 2 * m, U * 0.18); g.font = `${U * 0.45}px system-ui`; g.textAlign = 'center'; g.fillText('🧪', x + w * 0.3, y + h * 0.62); }
+  else if (k === 'desk') { box('#6b4f33'); g.fillStyle = '#1b2a3a'; g.fillRect(x + w / 2 - U * 0.35, y + m * 1.5, U * 0.7, U * 0.45); g.fillStyle = '#5fd0ff'; g.fillRect(x + w / 2 - U * 0.29, y + m * 2, U * 0.58, U * 0.33); }
+  else if (k === 'bed') { box('#d9d9d9', U * 0.1); g.fillStyle = '#fff'; rr(x + m * 2, y + m * 2, w * 0.4, h * 0.35, U * 0.08); g.fill(); g.stroke(); g.fillStyle = '#e27b2e'; g.fillRect(x + m, y + h * 0.5, w - 2 * m, h * 0.42); }
+  else if (k === 'locker') { box('#7e8a96', U * 0.04); const n = Math.max(1, Math.round(w / U * 1.5)); g.strokeStyle = '#4a535c'; for (let i = 1; i < n; i++) { g.beginPath(); g.moveTo(x + i * w / n, y + m); g.lineTo(x + i * w / n, y + h - m); g.stroke(); } g.fillStyle = '#222'; for (let i = 0; i < n; i++) g.fillRect(x + (i + 0.7) * w / n, y + h * 0.45, U * 0.06, U * 0.18); }
+  else if (k === 'crate') { box('#b98a4e', U * 0.04); g.strokeStyle = '#6b4a22'; g.beginPath(); g.moveTo(x + m, y + m); g.lineTo(x + w - m, y + h - m); g.moveTo(x + w - m, y + m); g.lineTo(x + m, y + h - m); g.stroke(); }
+  else if (k === 'shelf') { box('#5a4026', U * 0.04); const cols = ['#e8432d', '#1e88ff', '#ffd23f', '#2fb35a', '#d34ae8']; for (let i = 0; i < 6; i++) { g.fillStyle = cols[i % 5]; g.fillRect(x + m * 2 + (i % 3) * (w - m * 4) / 3, y + m * 2 + Math.floor(i / 3) * h * 0.4, (w - m * 4) / 3.6, h * 0.3); } }
+  else if (k === 'machine') { box('#3a3f46', U * 0.06); for (let i = 0; i < 3; i++) { g.fillStyle = Math.sin(time * 3 + i * 2 + x) > 0 ? ['#ff4b3a', '#2fe36a', '#ffd23f'][i] : '#222'; g.beginPath(); g.arc(x + w * (0.3 + i * 0.2), y + h * 0.3, U * 0.08, 0, 7); g.fill(); } g.strokeStyle = '#8c949c'; g.strokeRect(x + w * 0.2, y + h * 0.55, w * 0.6, h * 0.25); }
+  else if (k === 'vending') { box('#c0392b', U * 0.06); g.fillStyle = '#cfe8ff'; g.fillRect(x + m * 2, y + m * 2, w * 0.55, h - m * 4); g.font = `${U * 0.35}px system-ui`; g.textAlign = 'center'; g.fillText('🥤', x + w * 0.35, y + h * 0.4); g.fillText('🍫', x + w * 0.35, y + h * 0.8); }
+  else if (k === 'couch') { box('#7b3fc4', U * 0.2); g.fillStyle = '#9a5fe0'; const horiz = w >= h; if (horiz) g.fillRect(x + m * 2, y + h * 0.45, w - m * 4, h * 0.4); else g.fillRect(x + w * 0.45, y + m * 2, w * 0.4, h - m * 4); }
+  else if (k === 'bench') { box('#8a6a3e', U * 0.04); g.strokeStyle = '#5a4026'; for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(x + m, y + i * h / 3); g.lineTo(x + w - m, y + i * h / 3); g.stroke(); } }
+  else if (k === 'medbed') { box('#f4f4f4', U * 0.1); g.fillStyle = '#e8432d'; g.fillRect(x + w / 2 - U * 0.07, y + h * 0.5 - U * 0.22, U * 0.14, U * 0.44); g.fillRect(x + w / 2 - U * 0.22, y + h * 0.5 - U * 0.07, U * 0.44, U * 0.14); }
+  else if (k === 'arcade') { box('#1d1b3a', U * 0.06); g.fillStyle = `hsl(${(time * 80 + x) % 360},90%,60%)`; g.fillRect(x + m * 2.5, y + m * 2.5, w - m * 5, h * 0.45); g.fillStyle = '#e8432d'; g.beginPath(); g.arc(x + w * 0.35, y + h * 0.75, U * 0.09, 0, 7); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x + w * 0.62, y + h * 0.75, U * 0.09, 0, 7); g.fill(); }
+  else if (k === 'tank') { g.fillStyle = 'rgba(170,220,255,.2)'; rr(x + m, y + m, w - 2 * m, h - 2 * m, U * 0.06); g.fill(); g.strokeStyle = 'rgba(210,240,255,.9)'; g.stroke(); g.fillStyle = '#5a4a3a'; g.fillRect(x, y + h - U * 0.22, w, U * 0.22); }
+  else if (k === 'rock') { g.fillStyle = '#7a6a55'; g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w * 0.45, h * 0.4, 0.3, 0, 7); g.fill(); g.stroke(); }
+  else if (k === 'plant') { g.fillStyle = '#8a5a34'; g.fillRect(x + w * 0.28, y + h * 0.55, w * 0.44, h * 0.38); g.strokeRect(x + w * 0.28, y + h * 0.55, w * 0.44, h * 0.38); g.font = `${U * 0.75}px system-ui`; g.textAlign = 'center'; g.fillText('🌿', x + w / 2, y + h * 0.62); }
+  else if (k === 'fountain') { g.fillStyle = '#9aa4ae'; g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w * 0.48, h * 0.46, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#4fc3ff'; g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w * 0.38, h * 0.34, 0, 0, 7); g.fill(); g.fillStyle = '#dff5ff'; g.beginPath(); g.arc(x + w / 2, y + h / 2 - Math.abs(Math.sin(time * 4)) * U * 0.2, U * 0.12, 0, 7); g.fill(); }
+  else if (k === 'car') { box(['#c0392b', '#2f6fd6', '#f1c40f'][Math.floor(x) % 3], U * 0.25); g.fillStyle = '#bfe3ff'; g.fillRect(x + w * 0.25, y + h * 0.22, w * 0.5, h * 0.32); g.fillStyle = '#111'; for (const [a, b] of [[0.2, 0.92], [0.8, 0.92]]) { g.beginPath(); g.arc(x + w * a, y + h * b, U * 0.18, 0, 7); g.fill(); } }
+  else box('#555');
+  g.restore();
+}
+// the SEP anomalies, drawn like in the SEP game (1 tile there = 32 pixels)
+function drawAnom(a, px, py, U, time) {
+  g.save(); g.translate(px, py); const s = U / 32; g.scale(s, s); g.lineJoin = 'round';
+  const c = g;
+  if (a.k === 'banana') { c.translate(0, -14);
+    const outline = () => { c.beginPath(); c.moveTo(-27, -6); c.bezierCurveTo(-20, 14, 18, 16, 28, -8); c.bezierCurveTo(24, -1, 18, 4, 8, 5); c.bezierCurveTo(-4, 6, -16, 2, -24, -8); c.closePath(); };
+    const gr = c.createLinearGradient(0, -6, 0, 14); gr.addColorStop(0, '#fff27a'); gr.addColorStop(0.45, '#f6d62e'); gr.addColorStop(1, '#c99a12'); outline(); c.fillStyle = gr; c.fill(); c.strokeStyle = '#8a6a10'; c.lineWidth = 1.2; c.stroke();
+    c.fillStyle = '#4a3010'; c.beginPath(); c.moveTo(28, -8); c.lineTo(33, -12); c.lineTo(31, -6); c.closePath(); c.fill(); c.beginPath(); c.arc(-26, -7, 2.2, 0, 7); c.fill(); }
+  else if (a.k === 'calc') { c.fillStyle = '#55595f'; c.strokeStyle = '#1d2024'; c.lineWidth = 2; rr(-15, -22, 30, 40, 5); c.fill(); c.stroke(); c.fillStyle = '#9db88a'; c.fillRect(-11, -18, 22, 10); c.fillStyle = '#1d2a14'; c.font = 'bold 8px monospace'; c.textAlign = 'right'; c.fillText(Math.sin(time * 0.7) > 0.6 ? '>:(' : '0', 9, -10); c.fillStyle = '#2b2e33'; for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) c.fillRect(-10 + k * 7.5, -4 + r * 5.2, 5.5, 3.8); }
+  else if (a.k === 'steve') { c.translate(0, -10); c.fillStyle = '#3f7fe0'; c.strokeStyle = '#1d3f80'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 3, 17, 13 + Math.sin(time * 2) * 1.2, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-6, -3, 5, 3, -0.4, 0, 7); c.fill(); }
+  else if (a.k === 'blobs') { const im = img('img/blob.png'); for (let i = 0; i < 5; i++) { const bx = Math.sin(time * 0.5 + i * 1.7) * 60, by = Math.cos(time * 0.4 + i * 2.3) * 40, sq = 1 + Math.sin(time * 3 + i) * 0.04;
+      if (ok(im)) { c.save(); c.translate(bx, by); if (Math.cos(time * 0.5 + i * 1.7) < 0) c.scale(-1, 1); c.scale(1 / sq, sq); c.drawImage(im, -20, -12, 40, 24); c.restore(); } } }
+  else if (a.k === 'spik') { const im = img('img/spik.png'); if (ok(im)) { const h = 54, w = h * im.naturalWidth / im.naturalHeight; c.drawImage(im, -w / 2 + Math.sin(time * 1.3) * 20, -h, w, h); } }
+  else if (a.k === 'dclass') { const im = img('img/dclass-orange-walk.png'); if (ok(im)) { const fr = Math.floor(time * 3) % 8, xo = Math.sin(time * 0.6) * 70; c.save(); c.translate(xo, 0); if (Math.cos(time * 0.6) < 0) c.scale(-1, 1); c.drawImage(im, fr * 109, 0, 109, 118, -16, -40, 32, 35); c.restore(); } }
+  g.restore();
 }
 const skinCache = {};
 function skinPic(look, U) {   // the disguise drawn once, then tinted grey
@@ -1134,20 +1236,22 @@ function draw(time) {
   g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H);
   // floors (only this floor)
   const x0 = Math.max(0, Math.floor(cam.x - W / 2 / U) - 1), x1 = Math.min(MW - 1, Math.ceil(cam.x + W / 2 / U) + 1), y0 = Math.max(F.y0, Math.floor(cam.y - H / 2 / U) - 1), y1 = Math.min(F.y1 - 1, MH - 1, Math.ceil(cam.y + H / 2 / U) + 1);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (walk[y * MW + x]) { const r = roomAt[y * MW + x]; g.fillStyle = r.floor; const [px, py] = P(x, y); g.fillRect(px, py, U + 1, U + 1); }
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (seeMap[y * MW + x]) { const r = roomAt[y * MW + x]; g.fillStyle = r.floor; const [px, py] = P(x, y); g.fillRect(px, py, U + 1, U + 1); }
   // houses in the town
   for (const [hx, hy, hw, hh, col] of MAP.houses || []) { if (!onFl(hy)) continue; const [px, py] = P(hx, hy); g.fillStyle = col; g.fillRect(px, py, hw * U, hh * U); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(px, py + hh * U * 0.55, hw * U, hh * U * 0.45);
     g.fillStyle = '#6b4f33'; g.fillRect(px + hw * U / 2 - U * 0.35, py + hh * U - U * 0.9, U * 0.7, U * 0.9); }
   // walls
   g.strokeStyle = '#d9d2c3'; g.lineWidth = Math.max(3, U * 0.12); g.lineCap = 'round'; g.beginPath();
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (walk[y * MW + x]) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (seeMap[y * MW + x]) {
     const [px, py] = P(x, y);
-    if (!isWalk(x, y - 1)) { g.moveTo(px, py); g.lineTo(px + U, py); }
-    if (!isWalk(x, y + 1)) { g.moveTo(px, py + U); g.lineTo(px + U, py + U); }
-    if (!isWalk(x - 1, y)) { g.moveTo(px, py); g.lineTo(px, py + U); }
-    if (!isWalk(x + 1, y)) { g.moveTo(px + U, py); g.lineTo(px + U, py + U); }
+    if (!isSee(x, y - 1)) { g.moveTo(px, py); g.lineTo(px + U, py); }
+    if (!isSee(x, y + 1)) { g.moveTo(px, py + U); g.lineTo(px + U, py + U); }
+    if (!isSee(x - 1, y)) { g.moveTo(px, py); g.lineTo(px, py + U); }
+    if (!isSee(x + 1, y)) { g.moveTo(px + U, py); g.lineTo(px + U, py + U); }
   }
   g.stroke();
+  for (const f of MAP.furn || []) if (onFl(f[1]) && f[2] >= x0 - 3 && f[0] <= x1 + 3 && f[3] >= y0 - 3 && f[1] <= y1 + 3) { const [px, py] = P(f[0], f[1]); drawFurn(f[4], px, py, (f[2] - f[0] + 1) * U, (f[3] - f[1] + 1) * U, U, time); }
+  for (const a of MAP.anoms || []) if (onFl(a.y)) { const [px, py] = P(a.x, a.y); if (px > -3 * U && px < W + 3 * U && py > -3 * U && py < H + 3 * U) drawAnom(a, px, py, U, time); }
   // room names
   g.textAlign = 'center'; g.font = `800 ${Math.max(11, U * 0.32)}px system-ui, sans-serif`; g.fillStyle = 'rgba(255,255,255,.35)';
   for (const r of MAP.rooms) { if (!onFl(r.cy)) continue; const [px, py] = r.label ? P(r.label[0], r.label[1]) : P(r.cx, r.top ? r.y1 + 0.9 : r.y2 + 0.4); g.fillText(r.name.toUpperCase(), px, py); }
