@@ -265,8 +265,13 @@ const ENDINGS = [
   },
   {
     id: "superduper", name: "Super Duper Win", difficulty: "Super Hard", trophy: "superduper",
-    text: "You carried the Cloud Trophy all the way down into the void and merged it with the Void Trophy. SUPER DUPER WIN!",
-    hint: "In the Cloud World, glow up and GRAB the Cloud Trophy instead of just touching it... then take it somewhere deep."
+    text: "You carried a trophy cloud all the way down into the void and merged it with the Void Trophy. SUPER DUPER WIN!",
+    hint: "In the Cloud World, the clouds in the sky are trophies now. Grab one... then take it somewhere deep."
+  },
+  {
+    id: "supercloud", name: "Super Cloud Win", difficulty: "Super Hard", trophy: "supercloud",
+    text: "You touched the Cloud Trophy while glowing with coin power. SUPER CLOUD WIN!",
+    hint: "In the Cloud World, what happens if you touch the Cloud Trophy with the coin's glow?"
   },
   {
     id: "free", name: "Free", difficulty: "Super Hard",
@@ -344,13 +349,14 @@ const ENDING_STORY = { voidsmashed: ["monsters"], trapped: ["king"], soclose: ["
 let svgId = 0;
 function trophySVG(diff, size = 40, dim = false) {
   const gid = "gold" + (++svgId), eid = "emerald" + svgId, did = "diamond" + svgId;
-  if (diff === "cloud" || diff === "superduper") {
-    const st = dim ? "filter:grayscale(1);opacity:.3" : "", sd = diff === "superduper", gg = "sdg" + svgId, aa = "sda" + svgId;
+  if (diff === "cloud" || diff === "superduper" || diff === "supercloud") {
+    const st = dim ? "filter:grayscale(1);opacity:.3" : "", sd = diff === "superduper", sc = diff === "supercloud", gg = "sdg" + svgId, aa = "sda" + svgId, ga = "sga" + svgId;
     return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${st}">
       <defs><linearGradient id="${gg}" x1="0" x2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#facc15"/><stop offset="1" stop-color="#eab308"/></linearGradient>
       <radialGradient id="${aa}"><stop offset="0" stop-color="#c084fc" stop-opacity=".7"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient></defs>
-      ${sd ? `<circle cx="32" cy="28" r="30" fill="url(#${aa})"/>` : ""}
-      <g stroke="${sd ? "#a16207" : "#93c5fd"}" stroke-width="2" stroke-linejoin="round">
+      <radialGradient id="${ga}"><stop offset="0" stop-color="#fde047" stop-opacity=".9"/><stop offset="1" stop-color="#fde047" stop-opacity="0"/></radialGradient>
+      ${sd ? `<circle cx="32" cy="28" r="30" fill="url(#${aa})"/>` : sc ? `<circle cx="32" cy="26" r="31" fill="url(#${ga})"/>` : ""}
+      <g stroke="${sd || sc ? "#ca8a04" : "#93c5fd"}" stroke-width="2" stroke-linejoin="round">
         ${sd ? `<path d="M16 12 H48 V22 C48 34 40 40 32 40 C24 40 16 34 16 22 Z" fill="url(#${gg})"/>
                <path d="M16 14 C6 14 6 28 18 30 M48 14 C58 14 58 28 46 30" fill="none" stroke-width="3"/>
                <path d="M24 24 q8 -8 14 0 q-4 6 -10 2" fill="none" stroke="#7e22ce" stroke-width="2"/>`
@@ -363,7 +369,7 @@ function trophySVG(diff, size = 40, dim = false) {
         <rect x="20" y="48" width="24" height="6" rx="3" fill="${sd ? `url(#${gg})` : "#fff"}"/>
         <rect x="16" y="54" width="32" height="6" rx="2" fill="${sd ? "#4c1d95" : "#bfdbfe"}" stroke="${sd ? "#2e1065" : "#60a5fa"}"/>
       </g>
-      ${sd ? `<path d="M8 8 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2-3 -3-1.2 3-1.2z M54 30 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1-2.4 -2.4-1 2.4-1z" fill="#fff"/>` : ""}
+      ${sd || sc ? `<path d="M8 8 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2-3 -3-1.2 3-1.2z M54 30 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1-2.4 -2.4-1 2.4-1z" fill="${sc ? "#fde047" : "#fff"}"/>` : ""}
     </svg>`;
   }
   if (diff === "good") {   // GOOD ENDING: half void, half turning back into a normal world
@@ -457,6 +463,10 @@ try { cloudWorld = localStorage.getItem("stickman_cloud") === "1"; } catch (e) {
 function setCloudWorld(on) { cloudWorld = on; try { localStorage.setItem("stickman_cloud", on ? "1" : "0"); } catch (e) {} }
 const SKY_CLOUD = () => ({ x: -180 + Math.sin(t * .09 + 1) * 15, y: 70 });   // the cloud right above the coin platform (straight-up super jump to reach it)
 let merge = null, flash = 0;
+const BG_CLOUDS = () => [
+  { id: "a", x: 120 + Math.sin(t * .1) * 20, y: 90 }, { id: "b", x: 560 + Math.sin(t * .08 + 2) * 25, y: 140 }, { id: "c", x: 380, y: 60 },
+  { id: "sky", ...SKY_CLOUD() }
+];
 let declined = false;   // you declined the fake friend: the real friend left a note, the final chapter is open
 try { declined = localStorage.getItem("stickman_declined") === "1"; } catch (e) {}
 function saveDeclined() { try { localStorage.setItem("stickman_declined", declined ? "1" : "0"); } catch (e) {} }
@@ -678,6 +688,11 @@ function update(dt) {
       popups.push({ text: "Everything is clouds now...", x: 200, y: 140, life: 3 });
       return;
     }
+    if (p.carry === "ctrophy" && cloudWorld) {   // a trophy cloud in the portal takes you home
+      setCloudWorld(false); reset(); flash = 1;
+      toast("🌤️ Back to the regular world!");
+      return;
+    }
     return triggerEnding("nwaos");
   }
 
@@ -687,17 +702,27 @@ function update(dt) {
   if (!inVoid && p.glow && p.x > 640 && p.y > VOID_TOP) { inVoid = true; p.voidFall = true; }
   if (window.MP) MP.voidSync();   // dragged into (or out of) the void by your partner
 
-  // the cloud above the coin platform: grab it with the coin's super jump (or carry the Cloud Trophy into it to go home)
+  // clouds: only near the TOP of a jump (so flying past one on the way somewhere doesn't grab it)
   if (!inVoid && !king) {
-    const sc = SKY_CLOUD();
-    // only near the TOP of a jump (so flying past it on the way somewhere else doesn't grab it)
-    if (p.x > sc.x - 20 && p.x < sc.x + 72 && p.y - 25 > sc.y - 45 && p.y - 25 < sc.y + 25 && Math.abs(p.vy) < 260) {
-      if (p.carry === "ctrophy" && cloudWorld) {          // back to the regular world
-        setCloudWorld(false); reset(); flash = 1;
-        toast("🌤️ Back to the regular world!");
-        return;
+    const inCloud = c => p.x > c.x - 20 && p.x < c.x + 72 && p.y - 25 > c.y - 45 && p.y - 25 < c.y + 30;
+    if (!cloudWorld) {
+      // regular world: the cloud above the coin platform, grabbed with the coin's super jump
+      const sc = SKY_CLOUD();
+      if (p.glow && !p.carry && Math.abs(p.vy) < 260 && inCloud(sc)) { p.carry = "cloud"; p.cloudTaken = true; popups.push({ text: "You grabbed the cloud!", x: p.x, y: p.y - 90, life: 2 }); burst(sc.x + 25, sc.y, "255,255,255"); }
+    } else {
+      p.takenClouds = p.takenClouds || {};
+      for (const c of BG_CLOUDS()) {
+        if (!inCloud(c)) continue;
+        if (c.id === "sky" && p.carry === "ctrophy" && p.carryFrom !== "sky") {   // carry a trophy cloud INTO this cloud: back home
+          setCloudWorld(false); reset(); flash = 1;
+          toast("🌤️ Back to the regular world!");
+          return;
+        }
+        if (!p.carry && !p.takenClouds[c.id]) {   // every cloud here is a trophy: grab it!
+          p.carry = "ctrophy"; p.carryFrom = c.id; p.takenClouds[c.id] = true;
+          popups.push({ text: "You grabbed a trophy cloud!", x: p.x, y: p.y - 90, life: 2 }); burst(c.x + 26, c.y, "255,255,255");
+        }
       }
-      if (p.glow && !p.carry && !cloudWorld) { p.carry = "cloud"; p.cloudTaken = true; popups.push({ text: "You grabbed the cloud!", x: p.x, y: p.y - 90, life: 2 }); burst(sc.x + 25, sc.y, "255,255,255"); }
     }
   }
 
@@ -711,13 +736,8 @@ function update(dt) {
 
   // touch the trophy (not just the platform)
   if (!inVoid && !p.trophyTaken && Math.abs(p.x - TROPHY_X) < TROPHY_REACH && p.y > TROPHY_Y - 70 && p.y - 50 < TROPHY_Y) {
-    if (cloudWorld) {
-      if (p.glow && !p.carry) {             // glowing: you GRAB the Cloud Trophy instead
-        p.carry = "ctrophy"; p.trophyTaken = true;
-        popups.push({ text: "You grabbed the Cloud Trophy!", x: p.x, y: p.y - 90, life: 2 });
-        burst(TROPHY_X, TROPHY_Y - 25, "255,255,255");
-      } else if (!p.carry) return triggerEnding("cloudwin");
-    } else return triggerEnding(p.glow ? "superwin" : "trophy");
+    if (cloudWorld) return triggerEnding(p.glow ? "supercloud" : "cloudwin");
+    return triggerEnding(p.glow ? "superwin" : "trophy");
   }
 
   // the void blob: land on top = squish, walk into it = smashed
@@ -1716,16 +1736,9 @@ function draw(dt) {
   const reveal = Math.max(0, Math.min(1, (cam.vw - NORMAL_CAM.vw) / (WIDE_CAM.vw - NORMAL_CAM.vw)));
 
   ctx.fillStyle = `rgba(255,255,255,${.8 * (1 - dark)})`;
-  cloud(120 + Math.sin(t * .1) * 20, 90); cloud(560 + Math.sin(t * .08 + 2) * 25, 140); cloud(380, 60);
-  if (!p.cloudTaken) { const sc = SKY_CLOUD(); cloud(sc.x, sc.y); }
-  if (cloudWorld) {   // trophy-shaped clouds drifting by
-    ctx.save(); ctx.fillStyle = `rgba(255,255,255,${.75 * (1 - dark)})`;
-    for (let i = 0; i < 5; i++) {
-      const tx = ((i * 260 + t * (8 + i * 3)) % 1500) - 450, ty = 40 + (i % 3) * 70 + Math.sin(t * .5 + i) * 8, k = .8 + (i % 2) * .5;
-      ctx.beginPath(); ctx.arc(tx, ty, 18 * k, 0, 7); ctx.arc(tx - 18 * k, ty - 4 * k, 12 * k, 0, 7); ctx.arc(tx + 18 * k, ty - 4 * k, 12 * k, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.arc(tx, ty + 22 * k, 8 * k, 0, 7); ctx.arc(tx - 10 * k, ty + 32 * k, 8 * k, 0, 7); ctx.arc(tx + 10 * k, ty + 32 * k, 8 * k, 0, 7); ctx.fill();
-    }
-    ctx.restore();
+  for (const c of BG_CLOUDS()) {
+    if (cloudWorld) { if (!(p.takenClouds && p.takenClouds[c.id])) trophyCloud(c.x, c.y); }
+    else if (!(c.id === "sky" && p.cloudTaken)) cloud(c.x, c.y);
   }
 
   // void wall + void trophy
@@ -1812,6 +1825,13 @@ function cloud(x, y) {
   ctx.beginPath();
   ctx.arc(x, y, 22, 0, 7); ctx.arc(x + 25, y - 10, 26, 0, 7); ctx.arc(x + 52, y, 20, 0, 7);
   ctx.fill();
+}
+// a cloud shaped like a trophy (each puff drawn on its own, so no stray triangles)
+function trophyCloud(x, y) {
+  const puffs = [[26, -10, 22], [6, -16, 14], [46, -16, 14], [16, 4, 14], [36, 4, 14],     // the cup
+                 [-12, -16, 8], [64, -16, 8],                                                  // handles
+                 [26, 20, 7], [14, 32, 8], [26, 34, 9], [38, 32, 8]];                          // stem + base
+  for (const [dx, dy, r] of puffs) { ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill(); }
 }
 
 function roundRect(x, y, w, h, r) {
