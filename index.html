@@ -670,6 +670,9 @@ body.ttt-full{overflow:hidden}
 .lava-end[hidden]{display:none}
 .more-games{margin-top:24px;text-align:center}
 .more-games-list{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.more-game-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.btn.pin-btn[aria-pressed="true"]{background:#2fb35a;color:#fff}
+.home-pins{margin-top:24px;text-align:center}.home-pins-list{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .lava-online{text-align:left;margin:18px auto;max-width:520px}
 .lava-room-list{margin:6px 0 10px;padding-left:20px}
 /* leaderboard */
@@ -780,6 +783,12 @@ body.ttt-full{overflow:hidden}
         </div>
       </div>
       <div class="box hero-art tilt-r" id="heroArt"></div>
+    </div>
+
+    <!-- games you pinned from MORE NWAOS GAMES (only on your own home page) -->
+    <div class="box home-pins" id="homePins" hidden>
+      <h3>📌 YOUR GAMES</h3>
+      <div class="home-pins-list" id="homePinsList"></div>
     </div>
 
     <div class="grid grid-2">
@@ -1044,11 +1053,8 @@ body.ttt-full{overflow:hidden}
     <!-- more NWAOS games that live at their own address -->
     <div class="box more-games" id="moreGames">
       <h3>MORE NWAOS GAMES</h3>
-      <div class="more-games-list">
-        <a class="btn red" href="/sep/">🔬 PLAY SEP FOUNDATION</a>
-        <a class="btn yellow" href="/emmett/">🦷 PLAY EMMETT DISGUISED: THE CROSSOVER</a>
-        <a class="btn red" href="/trophy/">🏆 PLAY GET THE TROPHY</a>
-      </div>
+      <p class="form-note">Tap 📌 to put a game on your home page, so you can jump right in from there.</p>
+      <div class="more-games-list" id="moreGamesList"></div>
     </div>
 
     <!-- To The Top -->
@@ -1563,12 +1569,12 @@ let ME = null;   // { uid, username, status, admin } when logged in
 const emailFor = name => name.trim().toLowerCase() + '@' + CONFIG.accountDomain;
 
 // Game progress saves to your account when you're logged in
-const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent'];
+const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent', 'pins'];
 const rawSet = store.set.bind(store);
 store.set = (k, v) => { const ok = rawSet(k, v); if (ME && SAVE_KEYS.includes(k)) scheduleSave(); return ok; };
 let saveTimer;
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(pushSave, 1200); }
-function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false) }; }
+function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false), pins: store.get('pins', []) }; }
 function pushSave() { if (typeof syncProfile === 'function') syncProfile(); return ME && db ? db.collection('users').doc(ME.uid).update({ save: localSave() }).catch(e => console.warn('save failed', e)) : Promise.resolve(); }
 function mergeLava(a = {}, b = {}) {
   return { wins: Math.max(a.wins || 0, b.wins || 0), kills: Math.max(a.kills || 0, b.kills || 0), rounds: Math.max(a.rounds || 0, b.rounds || 0),
@@ -1586,14 +1592,38 @@ function mergeSave(a = {}, b = {}) {
     pokes: Math.max(a.pokes || 0, b.pokes || 0),
     foundAll: !!(a.foundAll || b.foundAll),   // Master Finder stays even after starting over
     xmasPresent: !!(a.xmasPresent || b.xmasPresent),   // the Christmas present stays opened
+    pins: Array.isArray(b.pins) && b.pins.length ? b.pins : Array.isArray(a.pins) ? a.pins : [],   // games pinned to the home page
   };
 }
 function refreshGames() {
+  if (typeof renderPins === 'function') renderPins();
   if (typeof renderGamesHub === 'function') renderGamesHub();
   if (typeof renderSnailToy === 'function') renderSnailToy();
   if (typeof renderFindBoard === 'function') { renderFindBoard(); placeHiders(); }
   if (typeof tttRenderSetup === 'function' && !$('#ttt').hidden) tttRenderSetup();
 }
+// MORE NWAOS GAMES (their own pages), and the ones you pinned to your home page
+const MORE_GAMES = [
+  { id: 'sep', href: '/sep/', icon: '🔬', name: 'SEP FOUNDATION', cls: 'red' },
+  { id: 'emmett', href: '/emmett/', icon: '🦷', name: 'EMMETT DISGUISED: THE CROSSOVER', cls: 'yellow' },
+  { id: 'trophy', href: '/trophy/', icon: '🏆', name: 'GET THE TROPHY', cls: 'red' },
+];
+function renderPins() {
+  const pins = store.get('pins', []) || [];
+  const list = $('#moreGamesList');
+  if (list) list.innerHTML = MORE_GAMES.map(g => `<div class="more-game-row"><a class="btn ${g.cls}" href="${g.href}">${g.icon} PLAY ${g.name}</a>
+    <button class="btn small pin-btn ${pins.includes(g.id) ? 'green' : 'white'}" data-pin="${g.id}" aria-pressed="${pins.includes(g.id)}" title="${pins.includes(g.id) ? 'Take it off your home page' : 'Put it on your home page'}">${pins.includes(g.id) ? '📌 ON HOME ✓' : '📌 ADD TO HOME'}</button></div>`).join('');
+  const mine = MORE_GAMES.filter(g => pins.includes(g.id)), box = $('#homePins');
+  if (box) { box.hidden = !mine.length; $('#homePinsList').innerHTML = mine.map(g => `<a class="btn ${g.cls}" href="${g.href}">▶ ${g.icon} ${g.name}</a>`).join(''); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pin]'); if (!b) return;
+  const id = b.dataset.pin, pins = (store.get('pins', []) || []).slice(), i = pins.indexOf(id);
+  if (i >= 0) pins.splice(i, 1); else pins.push(id);
+  store.set('pins', pins); renderPins();
+  toast(i >= 0 ? 'Taken off your home page.' : '📌 Added to your home page!');
+});
+setTimeout(renderPins, 0);   // after the rest of the page's code has loaded
 function renderAll() { renderNews(); renderPoll(); renderComments(); updateAccountUI(); }
 
 // Live data everyone can see
