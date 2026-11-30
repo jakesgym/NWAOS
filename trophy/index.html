@@ -259,6 +259,11 @@ const ENDINGS = [
     hint: "Decline the friend from the cage. Read what's left behind... then face the Void King one more time."
   },
   {
+    id: "broken", name: "Broken Dimension", difficulty: "Ultimate", trophy: "broken",
+    text: "You switched dimensions so many times that everything shattered... and you grabbed the broken, glitched trophy. Then the dimensions snapped back together.",
+    hint: "Switch dimensions again... and again... and again. Seven times. What could possibly go wrong?"
+  },
+  {
     id: "cloudwin", name: "Cloud Win", difficulty: "Hard", trophy: "cloud",
     text: "You touched the Cloud Trophy. It's soft, fluffy, and all yours. CLOUD WIN!",
     hint: "With the coin, grab the cloud above the coin platform... then put it somewhere special. Things that go into portals end up in special worlds."
@@ -349,6 +354,20 @@ const ENDING_STORY = { voidsmashed: ["monsters"], trapped: ["king"], soclose: ["
 let svgId = 0;
 function trophySVG(diff, size = 40, dim = false) {
   const gid = "gold" + (++svgId), eid = "emerald" + svgId, did = "diamond" + svgId;
+  if (diff === "broken") {
+    const st = dim ? "filter:grayscale(1);opacity:.3" : "";
+    const cup = "M16 10 H48 V22 C48 34 40 40 32 40 C24 40 16 34 16 22 Z";
+    const piece = (dx, dy, clipY, h, col, op = 1) => `<g transform="translate(${dx} ${dy})" opacity="${op}"><svg x="0" y="${clipY}" width="64" height="${h}" viewBox="0 ${clipY} 64 ${h}" overflow="hidden">
+      <path d="${cup}" fill="${col}"/><rect x="28" y="40" width="8" height="8" fill="${col}"/><rect x="20" y="48" width="24" height="6" rx="2" fill="${col}"/>
+      <path d="M16 14 C6 14 6 28 18 30 M48 14 C58 14 58 28 46 30" fill="none" stroke="${col}" stroke-width="3"/></svg></g>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${st}">
+      ${piece(-3, 0, 0, 64, "#ff0050", .6)}${piece(3, 0, 0, 64, "#00ffe6", .6)}
+      ${piece(0, 0, 0, 16, "#eab308")}${piece(5, 1, 16, 10, "#eab308")}${piece(-4, 0, 26, 14, "#facc15")}${piece(2, 1, 40, 14, "#eab308")}
+      <rect x="16" y="54" width="32" height="6" rx="2" fill="#4b5563" stroke="#1f2937" stroke-width="2"/>
+      <path d="M30 10 L34 18 L28 24 L33 32 M34 18 L42 16" stroke="#1f2937" stroke-width="1.8" fill="none"/>
+      <rect x="6" y="20" width="8" height="3" fill="#00ffe6"/><rect x="50" y="34" width="9" height="3" fill="#ff0050"/><rect x="44" y="6" width="5" height="5" fill="#fff"/>
+    </svg>`;
+  }
   if (diff === "cloud" || diff === "superduper" || diff === "supercloud") {
     const st = dim ? "filter:grayscale(1);opacity:.3" : "", sd = diff === "superduper", sc = diff === "supercloud", gg = "sdg" + svgId, aa = "sda" + svgId, ga = "sga" + svgId;
     return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${st}">
@@ -460,6 +479,26 @@ function trophySVG(diff, size = 40, dim = false) {
 // ============ SAVE DATA ============
 let cloudWorld = false;   // you put a cloud in the NWAOS portal: everything is clouds now (until you carry the Cloud Trophy home)
 try { cloudWorld = localStorage.getItem("stickman_cloud") === "1"; } catch (e) {}
+let brokenWorld = false, dimSwitches = 0;
+try { brokenWorld = localStorage.getItem("stickman_broken") === "1"; dimSwitches = +(localStorage.getItem("stickman_switches") || 0); } catch (e) {}
+function setBroken(on) { brokenWorld = on; try { localStorage.setItem("stickman_broken", on ? "1" : "0"); } catch (e) {} }
+function saveSwitches() { try { localStorage.setItem("stickman_switches", String(dimSwitches)); } catch (e) {} }
+// every switch between dimensions counts (Cloud World and any future ones). Switch #7 breaks everything.
+const BREAK_AT = 7;
+function switchDimension(toCloud) {
+  dimSwitches++; saveSwitches();
+  if (dimSwitches >= BREAK_AT) {
+    dimSwitches = 0; saveSwitches();
+    setCloudWorld(false); setBroken(true); reset(); flash = 1; shake = 1.6;
+    toast("⚠️ THE DIMENSIONS BROKE!");
+    popups.push({ text: "Wh- what happened?!", x: 200, y: 140, life: 3 });
+    return;
+  }
+  setCloudWorld(toCloud); reset(); flash = 1;
+  toast(toCloud ? "☁️ Welcome to the CLOUD WORLD!" : "🌤️ Back to the regular world!");
+  popups.push({ text: toCloud ? "Everything is clouds now..." : "Home again...", x: 200, y: 140, life: 3 });
+  if (dimSwitches >= 4) popups.push({ text: "(the dimensions feel... wobbly)", x: 200, y: 175, life: 3 });
+}
 function setCloudWorld(on) { cloudWorld = on; try { localStorage.setItem("stickman_cloud", on ? "1" : "0"); } catch (e) {} }
 const SKY_CLOUD = () => ({ x: -180 + Math.sin(t * .09 + 1) * 15, y: 70 });   // the cloud right above the coin platform (straight-up super jump to reach it)
 let merge = null, flash = 0;
@@ -529,14 +568,14 @@ let cam = { ...NORMAL_CAM };
 function reset() {
   p = { x: START.x, y: START.y, vx: 0, vy: 0, onGround: true, face: 1, walk: 0, glow: false, on: platforms[0], hops: 0 };
   if (window.MP && MP.room && !MP.room.host) p.x += 50;   // multiplayer: the guest starts next to the host
-  coin = { x: -175, y: 368, taken: false };
+  coin = { x: -175, y: 368, taken: brokenWorld };   // (no coin in the broken dimension)
   blob = { dead: false, squish: 0 };
   king = null; irr = null; portalMode = false; merge = null;
   $("choice").classList.remove("show");
   platforms[0].y = 220; platforms[0].x = 60; platforms[0].w = 260;
   for (let i = platforms.length - 1; i >= 0; i--) if (platforms[i].pole) platforms.splice(i, 1);
   platforms[1].x = 500; platforms[1].w = 130;
-  silly = combo === 2;
+  silly = combo === 2 && !brokenWorld;
   runner = null;
   if (silly) {        // SILLY MODE: platform grows, coin vanishes, trophy runs away
     combo = 0;
@@ -658,6 +697,7 @@ function update(dt) {
   if (p.vy >= 0) {
     for (const pl of platforms) {
       if (pl.tiny && !p.returned) continue;
+      if (brokenWorld && (pl.hidden || pl.tiny)) continue;   // the broken dimension only has the main platforms
       const over = x => x > pl.x - 12 && x < pl.x + pl.w + 12;
       // over(prevX) only counts if you were coming down from above, so you can still walk off edges
       if ((over(p.x) || (over(prevX) && prevY < pl.y - 0.5)) && prevY <= pl.y + 1 && p.y >= pl.y) {
@@ -683,14 +723,11 @@ function update(dt) {
     burst(PORTAL_X, platforms[0].y - 35, "34,211,238"); burst(PORTAL_X, platforms[0].y - 35, "168,85,247");
     p.gone = true; shake = .5;
     if (p.carry === "cloud") {            // you put the cloud in the portal...
-      setCloudWorld(true); reset(); flash = 1;
-      toast("☁️ Welcome to the CLOUD WORLD!");
-      popups.push({ text: "Everything is clouds now...", x: 200, y: 140, life: 3 });
+      switchDimension(true);
       return;
     }
     if (p.carry === "ctrophy" && cloudWorld) {   // a trophy cloud in the portal takes you home
-      setCloudWorld(false); reset(); flash = 1;
-      toast("🌤️ Back to the regular world!");
+      switchDimension(false);
       return;
     }
     return triggerEnding("nwaos");
@@ -714,8 +751,7 @@ function update(dt) {
       for (const c of BG_CLOUDS()) {
         if (!inCloud(c)) continue;
         if (c.id === "sky" && p.carry === "ctrophy" && p.carryFrom !== "sky") {   // carry a trophy cloud INTO this cloud: back home
-          setCloudWorld(false); reset(); flash = 1;
-          toast("🌤️ Back to the regular world!");
+          switchDimension(false);
           return;
         }
         if (!p.carry && !p.takenClouds[c.id]) {   // every cloud here is a trophy: grab it!
@@ -736,6 +772,7 @@ function update(dt) {
 
   // touch the trophy (not just the platform)
   if (!inVoid && !p.trophyTaken && Math.abs(p.x - TROPHY_X) < TROPHY_REACH && p.y > TROPHY_Y - 70 && p.y - 50 < TROPHY_Y) {
+    if (brokenWorld) { setBroken(false); return triggerEnding("broken"); }   // grab the glitched trophy; the dimensions snap back
     if (cloudWorld) return triggerEnding(p.glow ? "supercloud" : "cloudwin");
     return triggerEnding(p.glow ? "superwin" : "trophy");
   }
@@ -1712,11 +1749,12 @@ addEventListener("resize", resize);
 function draw(dt) {
   // the deeper you fall into the void, the darker it gets
   const dark = inVoid ? Math.max(0, Math.min(1, (cam.cy - 500) / 1300)) : (king ? king.dark : 0);
-  curDark = dark;
+  curDark = brokenWorld && !inVoid ? Math.max(dark, .6) : dark;   // light stick man + text on the dark glitchy sky
   const deeper = inVoid ? Math.max(0, Math.min(1, (cam.cy - 2400) / 900)) : 0;
   const g = ctx.createLinearGradient(0, 0, 0, innerHeight);
   g.addColorStop(0, mix(cloudWorld ? "#fbcfe8" : "#bfdbfe", "#05020c", dark)); g.addColorStop(1, mix(cloudWorld ? "#f5f3ff" : "#eef4fb", "#1a0b2e", dark));
   ctx.fillStyle = g; ctx.fillRect(0, 0, innerWidth, innerHeight);
+  if (brokenWorld && !inVoid) drawGlitchSky();
   if (dark > 0) {   // drifting void specks
     for (let i = 0; i < 60; i++) {
       const sx = (i * 137.5 + t * 6 * (i % 3 + 1)) % innerWidth;
@@ -1736,7 +1774,7 @@ function draw(dt) {
   const reveal = Math.max(0, Math.min(1, (cam.vw - NORMAL_CAM.vw) / (WIDE_CAM.vw - NORMAL_CAM.vw)));
 
   ctx.fillStyle = `rgba(255,255,255,${.8 * (1 - dark)})`;
-  for (const c of BG_CLOUDS()) {
+  if (!brokenWorld) for (const c of BG_CLOUDS()) {
     if (cloudWorld) { if (!(p.takenClouds && p.takenClouds[c.id])) trophyCloud(c.x, c.y); }
     else if (!(c.id === "sky" && p.cloudTaken)) cloud(c.x, c.y);
   }
@@ -1772,6 +1810,13 @@ function draw(dt) {
       continue;
     }
     if (pl.tiny && !(p.returned && (p.x < -330 || portalMode))) continue;   // only shows up once you're out there, so it never peeks into view
+    if (brokenWorld) {
+      if (pl.hidden || pl.tiny) continue;
+      ctx.globalAlpha = 1;
+      drawShatteredPlatform(pl);
+      if (pl.trophy) drawGlitchTrophy(pl.x + pl.w / 2 + 25, pl.y);
+      continue;
+    }
     ctx.globalAlpha = pl.hidden ? Math.max(reveal, blob.dead ? 1 : 0) : 1;
     ctx.fillStyle = pl === platforms[0] && portalMode && !king ? "#1e3a5f" : cloudWorld ? "#ffffff" : pl.color;
     roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill();
@@ -1795,7 +1840,7 @@ function draw(dt) {
   }
 
   if (blob.dead) drawLadder();
-  if (declined && !king) drawNote(NOTE2_X, platforms[0].y);
+  if (declined && !king && !brokenWorld) drawNote(NOTE2_X, platforms[0].y);
   if (silly && runner) drawRunner();
   drawBunker();
   drawBrokenCage();
@@ -1879,6 +1924,68 @@ function drawPortal(x, y) {
   ctx.fillStyle = "#e0f2fe"; ctx.font = "bold 14px Fredoka, sans-serif"; ctx.textAlign = "center";
   ctx.fillText("NWAOS", x, cy - 50);
   ctx.restore();
+}
+
+// ---------- BROKEN DIMENSION visuals ----------
+function glitchRand(seed) { const x = Math.sin(seed * 12.9898) * 43758.5453; return x - Math.floor(x); }
+function drawGlitchSky() {
+  const fr = Math.floor(t * 12);
+  ctx.fillStyle = "#1a1025"; ctx.fillRect(0, 0, innerWidth, innerHeight);
+  for (let i = 0; i < 14; i++) {        // shifting colored bands
+    const r = glitchRand(fr * 31 + i), y = glitchRand(i * 7 + Math.floor(t * 2)) * innerHeight, h = 4 + r * 40;
+    const cols = ["rgba(255,0,80,.22)", "rgba(0,255,230,.18)", "rgba(255,255,255,.08)", "rgba(140,0,255,.2)"];
+    ctx.fillStyle = cols[i % 4]; ctx.fillRect((r - .5) * 80, y, innerWidth, h);
+  }
+  for (let i = 0; i < 40; i++) {        // static blocks
+    const r = glitchRand(fr * 13 + i * 3);
+    ctx.fillStyle = r > .5 ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.3)";
+    ctx.fillRect(glitchRand(fr + i) * innerWidth, glitchRand(fr * 2 + i) * innerHeight, 6 + r * 30, 3 + r * 8);
+  }
+  // cracks across the sky
+  ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    let x = glitchRand(i * 5.1) * innerWidth, y = 0;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    while (y < innerHeight) { y += 40 + glitchRand(i + y) * 60; x += (glitchRand(i * 9 + y) - .5) * 90; ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+}
+function drawShatteredPlatform(pl) {
+  const n = Math.max(3, Math.round(pl.w / 45)), fr = Math.floor(t * 8);
+  for (let i = 0; i < n; i++) {
+    const w = pl.w / n, jx = (glitchRand(fr * 7 + i) - .5) * 6, jy = (glitchRand(i * 3.3) - .5) * 8, rot = (glitchRand(i * 1.7) - .5) * .12;
+    ctx.save(); ctx.translate(pl.x + w * i + w / 2 + jx, pl.y + pl.h / 2 + jy); ctx.rotate(rot);
+    ctx.fillStyle = "rgba(255,0,80,.5)"; ctx.fillRect(-w / 2 + 3 - 3, -pl.h / 2, w - 6, pl.h);       // red ghost
+    ctx.fillStyle = "rgba(0,255,230,.5)"; ctx.fillRect(-w / 2 + 3 + 3, -pl.h / 2, w - 6, pl.h);      // cyan ghost
+    ctx.fillStyle = "#6b7280"; ctx.fillRect(-w / 2 + 3, -pl.h / 2, w - 6, pl.h);
+    ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-w / 4, -pl.h / 2); ctx.lineTo(0, 0); ctx.lineTo(-w / 6, pl.h / 2); ctx.stroke();
+    ctx.restore();
+  }
+}
+function drawGlitchTrophy(x, y) {
+  const fr = Math.floor(t * 10), jx = (glitchRand(fr) - .5) * 8;
+  ctx.save();
+  ctx.globalAlpha = .7; ctx.translate(-4 + jx, 0); drawTrophyShape(x, y, "#ff0050");
+  ctx.translate(8, 0); drawTrophyShape(x, y, "#00ffe6");
+  ctx.restore();
+  ctx.save();
+  // the real (broken) trophy, sliced and shifted
+  for (let i = 0; i < 4; i++) {
+    const sy = y - 40 + i * 10, shift = (glitchRand(fr * 5 + i) - .5) * 14;
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 30, sy, 60, 10); ctx.clip(); ctx.translate(shift, 0); drawTrophyShape(x, y, "#eab308"); ctx.restore();
+  }
+  ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 4, y - 36); ctx.lineTo(x + 2, y - 28); ctx.lineTo(x - 3, y - 20); ctx.moveTo(x + 2, y - 28); ctx.lineTo(x + 8, y - 30); ctx.stroke();
+  ctx.restore();
+}
+function drawTrophyShape(x, y, col) {
+  ctx.fillStyle = col;
+  ctx.fillRect(x - 10, y - 4, 20, 4); ctx.fillRect(x - 3, y - 14, 6, 10);
+  ctx.beginPath(); ctx.moveTo(x - 12, y - 34); ctx.lineTo(x + 12, y - 34); ctx.lineTo(x + 8, y - 16); ctx.lineTo(x - 8, y - 16); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x - 12, y - 28, 5, Math.PI * .5, Math.PI * 1.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + 12, y - 28, 5, -Math.PI * .5, Math.PI * .5); ctx.stroke();
 }
 
 function drawCloudTrophy(x, y, sc = 1) {
@@ -2094,7 +2201,7 @@ $("resumeBtn").onclick = () => {
   if (stateBeforeHome === "ended") { reset(); if (window.MP) MP.send({ type: "restart" }); } else state = "play";
 };
 $("againBtn").onclick = () => { closeAll(); reset(); if (window.MP) MP.send({ type: "restart" }); };
-$("resetBtn").onclick = () => { found.clear(); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); save(); updateCount(); openHome(); };
+$("resetBtn").onclick = () => { found.clear(); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); setBroken(false); dimSwitches = 0; saveSwitches(); save(); updateCount(); openHome(); };
 
 // ============ LOOP ============
 let last = performance.now();
@@ -2104,7 +2211,7 @@ function loop(now) {
   update(dt); draw(dt);
   if (window.MP) MP.tick(dt);
   const readingNote = inVoid && blob.dead && state === "play" && Math.abs(p.x - NOTE_X) < 40 && p.y > 2300;
-  const readingNote2 = declined && !king && state === "play" && !inVoid && Math.abs(p.x - NOTE2_X) < 40 && Math.abs(p.y - platforms[0].y) < 4;
+  const readingNote2 = declined && !brokenWorld && !king && state === "play" && !inVoid && Math.abs(p.x - NOTE2_X) < 40 && Math.abs(p.y - platforms[0].y) < 4;
   const which = readingNote ? "friend" : readingNote2 ? "realnote" : "";
   if (which !== shownNote) { $("note").innerHTML = which ? NOTE_TEXT[which] : ""; shownNote = which; }
   $("note").classList.toggle("show", !!which);
