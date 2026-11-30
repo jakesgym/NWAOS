@@ -93,11 +93,24 @@
     transform: translateX(-50%) rotate(-1.5deg);
   }
   .note.show { display: block; }
-  .drag-word { background: #fde68a; padding: 0 4px; border-radius: 4px; font-weight: 700; cursor: grab; touch-action: none; user-select: none; }
+  .drag-word { border-radius: 4px; touch-action: none; user-select: none; transition: background .15s; }
+  .drag-word:hover, .drag-word.touched { background: #fde68a; cursor: grab; box-shadow: 0 0 0 3px #fde68a; }
   .drag-ghost { position: fixed; z-index: 40; pointer-events: none; transform: translate(-50%, -50%) rotate(-6deg);
     background: #fde68a; color: #3f2d16; border: 2px solid #3f2d16; border-radius: 6px; padding: 2px 8px; font-weight: 700; font-size: 18px; }
   /* multiplayer */
   .mp-btn { left: 128px; }
+  .nwaos-btn { left: calc(50% + 110px); text-decoration: none; }
+  /* SIMPLE START: it looks like a tiny game where all you do is get the trophy */
+  body.simple #homeBtn, body.simple #mpBtn, body.simple #nwaosBtn, body.simple #count, body.simple .help,
+  body.simple #endHomeBtn, body.simple .mp-chip { display: none !important; }
+  /* narrow screens: row 1 = Home + endings, row 2 = Multiplayer + nwaos.com, then the title */
+  @media (max-width: 900px) {
+    .mp-btn { left: 14px !important; right: auto !important; top: 64px !important; font-size: 14px; padding: 6px 10px; }
+    .nwaos-btn { left: auto; right: 16px; top: 64px; font-size: 14px; padding: 6px 10px; }
+    .game-title { top: 112px !important; font-size: 18px !important; }
+    .mp-chip { top: 156px !important; }
+    body.simple .game-title { top: 18px !important; font-size: 22px !important; }
+  }
   .mp-chip { position: fixed; top: 64px; right: 16px; z-index: 5; display: none; font-weight: 600; font-size: 14px;
     background: #1f2937; color: #fff; padding: 6px 12px; border-radius: 999px; }
   .mp-chip.show { display: block; }
@@ -148,6 +161,7 @@
 
 <button class="home-btn" id="homeBtn">🏠 Home</button>
 <button class="home-btn mp-btn" id="mpBtn">👥 Multiplayer</button>
+<a class="home-btn nwaos-btn" id="nwaosBtn" href="https://nwaos.com/">🌐 Go to nwaos.com</a>
 <div class="mp-chip" id="mpChip"></div>
 <div class="mp-invite" id="mpInvite"></div>
 <div class="overlay" id="mpOverlay"><div class="panel" id="mpPanel"></div></div>
@@ -1145,7 +1159,7 @@ function updateConfront(dt) {
   f.y = pl.y;
   king.cam = { cx: 340, cy: pl.y - 70, vw: 900 };
   king.youSay = c > 2.6 && c < 4.2 ? "I know who you are." : c >= 4.2 && c < 6 ? "I didn't defeat you originally." :
-                c >= 8.4 && c < 10.2 ? "Your friend left me THIS!" : "";
+                c >= 8.4 && c < 10.2 ? "My friend left me THIS!" : "";
   king.say = c >= 6 && c < 7.2 ? "Oh, really?" : c >= 7.2 && c < 8.4 ? "Prove it." : c >= 10.2 && c < 11 ? "GRRRR..." : "";
   king.showNote = c >= 8.4 && c < 10.4;
   if (c >= 10) { f.evil = true; f.shake = true; }
@@ -2036,6 +2050,7 @@ function kingTargetable() {
 document.getElementById("note").addEventListener("pointerdown", e => {
   if (!e.target.closest("#cageWord")) return;
   e.preventDefault();
+  e.target.closest("#cageWord").classList.add("touched");
   drag.word = true;
   drag.ghost = document.createElement("div"); drag.ghost.className = "drag-ghost"; drag.ghost.textContent = "cage";
   document.body.appendChild(drag.ghost);
@@ -2054,6 +2069,7 @@ addEventListener("pointermove", e => {
 addEventListener("pointerup", e => {
   if (drag.word) {
     drag.word = false; if (drag.ghost) drag.ghost.remove(); drag.ghost = null;
+    const cw = document.getElementById("cageWord"); if (cw) cw.classList.remove("touched");
     const w = screenToWorld(e.clientX, e.clientY), c = cloudSpot();
     if (p.carry === "cloud" && Math.hypot(w.x - c.x, w.y - c.y) < 45) {
       p.cageCloud = true;
@@ -2249,6 +2265,9 @@ function triggerEnding(id, fromNet = false) {
   const e = ENDINGS.find(x => x.id === id);
   const isNew = !found.has(id);
   found.add(id); save(); updateCount();
+  const wasSimple = document.body.classList.contains("simple");
+  updateUnlock();
+  if (wasSimple && !document.body.classList.contains("simple")) setTimeout(() => toast("✨ Wait... there's MORE?!"), 900);
   // secret combo tracking
   if ((id === "trophy" || id === "superwin") && p.hops === 3) combo = 1;
   else if (id === "fell" && p.hops === 3 && combo === 1) combo = 2;
@@ -2271,6 +2290,9 @@ function triggerEnding(id, fromNet = false) {
   setTimeout(() => { if (state === "ended") $("endOverlay").classList.add("show"); }, id === "fell" ? 0 : 400);
 }
 
+function updateUnlock() {   // everything else shows up after your first ending that isn't Fell
+  document.body.classList.toggle("simple", ![...found].some(id => id !== "fell"));
+}
 function updateCount() { $("count").textContent = `Endings: ${found.size} / ${ENDINGS.length}`; }
 
 let stateBeforeHome = "play";
@@ -2320,7 +2342,7 @@ $("resumeBtn").onclick = () => {
   if (stateBeforeHome === "ended") { reset(); if (window.MP) MP.send({ type: "restart" }); } else state = "play";
 };
 $("againBtn").onclick = () => { closeAll(); reset(); if (window.MP) MP.send({ type: "restart" }); };
-$("resetBtn").onclick = () => { found.clear(); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); setBroken(false); dimSwitches = 0; saveSwitches(); save(); updateCount(); openHome(); };
+$("resetBtn").onclick = () => { found.clear(); setTimeout(updateUnlock, 0); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); setBroken(false); dimSwitches = 0; saveSwitches(); save(); updateCount(); openHome(); };
 
 // ============ LOOP ============
 let last = performance.now();
@@ -2338,7 +2360,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-resize(); reset(); updateCount();
+resize(); reset(); updateCount(); updateUnlock();
 requestAnimationFrame(loop);
 </script>
 <!-- ===================== MULTIPLAYER (works on nwaos.com, signed in with your NWAOS account) ===================== -->
