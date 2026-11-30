@@ -261,7 +261,7 @@ const ENDINGS = [
   {
     id: "broken", name: "Broken Dimension", difficulty: "Ultimate", trophy: "broken",
     text: "You switched dimensions so many times that everything shattered... and you grabbed the broken, glitched trophy. Then the dimensions snapped back together.",
-    hint: "Switch dimensions again... and again... and again. Seven times. What could possibly go wrong?"
+    hint: "Switch dimensions again... and again... and again. Seven times in a row, without getting any ending in between. What could possibly go wrong?"
   },
   {
     id: "cloudwin", name: "Cloud Win", difficulty: "Hard", trophy: "cloud",
@@ -2127,6 +2127,7 @@ function triggerEnding(id, fromNet = false) {
   if (state !== "play") return;
   state = "ended";
   if (!fromNet && window.MP) MP.onEnding(id);   // multiplayer: the ending goes through the chain
+  if (dimSwitches) { dimSwitches = 0; saveSwitches(); }   // dimension switches have to be IN A ROW: any ending resets the count
   const e = ENDINGS.find(x => x.id === id);
   const isNew = !found.has(id);
   found.add(id); save(); updateCount();
