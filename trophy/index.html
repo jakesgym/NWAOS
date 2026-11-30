@@ -93,6 +93,9 @@
     transform: translateX(-50%) rotate(-1.5deg);
   }
   .note.show { display: block; }
+  .drag-word { background: #fde68a; padding: 0 4px; border-radius: 4px; font-weight: 700; cursor: grab; touch-action: none; user-select: none; }
+  .drag-ghost { position: fixed; z-index: 40; pointer-events: none; transform: translate(-50%, -50%) rotate(-6deg);
+    background: #fde68a; color: #3f2d16; border: 2px solid #3f2d16; border-radius: 6px; padding: 2px 8px; font-weight: 700; font-size: 18px; }
   /* multiplayer */
   .mp-btn { left: 128px; }
   .mp-chip { position: fixed; top: 64px; right: 16px; z-index: 5; display: none; font-weight: 600; font-size: 14px;
@@ -259,6 +262,11 @@ const ENDINGS = [
     hint: "Decline the friend from the cage. Read what's left behind... then face the Void King one more time."
   },
   {
+    id: "tables", name: "How the Tables Have Turned", difficulty: "Super Hard", trophy: "tables",
+    text: "You trapped the Void King in his own cage! \"What?! I'm supposed to be trapping YOU!\"",
+    hint: "Words can be grabbed (with your mouse or finger). One word in the void note would make a great trap... put it on something you're carrying."
+  },
+  {
     id: "broken", name: "Broken Dimension", difficulty: "Ultimate", trophy: "broken",
     text: "You switched dimensions so many times that everything shattered... and you grabbed the broken, glitched trophy. Then the dimensions snapped back together.",
     hint: "Switch dimensions again... and again... and again. Seven times in a row, without getting any ending in between. What could possibly go wrong?"
@@ -354,6 +362,20 @@ const ENDING_STORY = { voidsmashed: ["monsters"], trapped: ["king"], soclose: ["
 let svgId = 0;
 function trophySVG(diff, size = 40, dim = false) {
   const gid = "gold" + (++svgId), eid = "emerald" + svgId, did = "diamond" + svgId;
+  if (diff === "tables") {
+    const st = dim ? "filter:grayscale(1);opacity:.3" : "", gg = "tbg" + svgId;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${st}">
+      <defs><linearGradient id="${gg}" x1="0" x2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset=".5" stop-color="#10b981"/><stop offset="1" stop-color="#047857"/></linearGradient></defs>
+      <g transform="rotate(180 32 32)" stroke="#065f46" stroke-width="2" stroke-linejoin="round">
+        <path d="M16 14 C6 14 6 28 18 30 M48 14 C58 14 58 28 46 30" fill="none" stroke-width="3"/>
+        <path d="M16 10 H48 V22 C48 34 40 40 32 40 C24 40 16 34 16 22 Z" fill="url(#${gg})"/>
+        <rect x="28" y="40" width="8" height="8" fill="url(#${gg})"/><rect x="20" y="48" width="24" height="6" rx="2" fill="url(#${gg})"/>
+      </g>
+      <g stroke="#7e22ce" stroke-width="3" stroke-linecap="round">
+        <path d="M8 6 V60 M20 6 V60 M32 6 V60 M44 6 V60 M56 6 V60"/><path d="M5 6 H59 M5 60 H59" stroke-width="4"/>
+      </g>
+    </svg>`;
+  }
   if (diff === "broken") {
     const st = dim ? "filter:grayscale(1);opacity:.3" : "";
     const cup = "M16 10 H48 V22 C48 34 40 40 32 40 C24 40 16 34 16 22 Z";
@@ -961,6 +983,7 @@ function updateKing(dt) {          // the parts where you can't move
   king.t += dt;
   const pl = platforms[0];
   if (king.phase === "confront") return updateConfront(dt);
+  if (king.phase === "tables") return updateTables(dt);
   if (king.phase === "finale") return updateFinale(dt);
   if (king.phase === "intro") {
     const kt = king.t;
@@ -1068,7 +1091,7 @@ const BROKEN_CAGE_X = 110;
 const NOTE2_X = 250;   // the real friend's note on the main platform (after you decline)
 let shownNote = "";
 const NOTE_TEXT = {
-  friend: `<div class="note-title">📜 A note...</div>Hey, it's me, your friend. The Void King, who took over the world, trapped me in a cage.
+  friend: `<div class="note-title">📜 A note...</div>Hey, it's me, your friend. The Void King, who took over the world, trapped me in a <span class="drag-word" id="cageWord">cage</span>.
     Whatever you do, don't fall for his tricks.<br><br>And I know that you probably don't remember me after what happened, though...`,
   realnote: `<div class="note-title">📜 Another note...</div><div style="font-size:24px;font-weight:700;margin:6px 0 10px">That wasn't me.</div>— your friend`
 };
@@ -1845,6 +1868,7 @@ function draw(dt) {
   drawBunker();
   drawBrokenCage();
   drawKing();
+  drawKingCage();
   drawFriend();
   if (window.MP) MP.draw();
   if (!p.gone) drawStickman();
@@ -2000,6 +2024,93 @@ function drawCloudTrophy(x, y, sc = 1) {
   ctx.restore();
 }
 
+// ============ HOW THE TABLES HAVE TURNED (drag & drop) ============
+const drag = { word: false, cloud: false, wx: 0, wy: 0, ghost: null };
+function viewScale() { return Math.min(innerWidth / cam.vw, innerHeight / (cam.vw * .75)); }
+function screenToWorld(sx, sy) { const k = viewScale(); return { x: (sx - innerWidth / 2) / k + cam.cx, y: (sy - innerHeight / 2) / k + cam.cy }; }
+const cloudSpot = () => ({ x: p.x + 1, y: p.y - 80 });
+function kingTargetable() {
+  return king && !king.gone && king.t >= 3.5 && ["intro", "fight", "angry", "final", "confront"].includes(king.phase) && !(king.phase === "confront" && !king.revealed);
+}
+// 1) drag the word "cage" out of the void note onto the cloud you're carrying
+document.getElementById("note").addEventListener("pointerdown", e => {
+  if (!e.target.closest("#cageWord")) return;
+  e.preventDefault();
+  drag.word = true;
+  drag.ghost = document.createElement("div"); drag.ghost.className = "drag-ghost"; drag.ghost.textContent = "cage";
+  document.body.appendChild(drag.ghost);
+  drag.ghost.style.left = e.clientX + "px"; drag.ghost.style.top = e.clientY + "px";
+});
+// 2) drag the CAGE cloud onto the Void King
+canvas.addEventListener("pointerdown", e => {
+  if (!(p.carry === "cloud" && p.cageCloud && kingTargetable())) return;
+  const w = screenToWorld(e.clientX, e.clientY), c = cloudSpot();
+  if (Math.hypot(w.x - c.x, w.y - c.y) < 40 / Math.min(1, viewScale())) { drag.cloud = true; drag.wx = w.x; drag.wy = w.y; e.preventDefault(); }
+});
+addEventListener("pointermove", e => {
+  if (drag.word && drag.ghost) { drag.ghost.style.left = e.clientX + "px"; drag.ghost.style.top = e.clientY + "px"; }
+  if (drag.cloud) { const w = screenToWorld(e.clientX, e.clientY); drag.wx = w.x; drag.wy = w.y; }
+});
+addEventListener("pointerup", e => {
+  if (drag.word) {
+    drag.word = false; if (drag.ghost) drag.ghost.remove(); drag.ghost = null;
+    const w = screenToWorld(e.clientX, e.clientY), c = cloudSpot();
+    if (p.carry === "cloud" && Math.hypot(w.x - c.x, w.y - c.y) < 45) {
+      p.cageCloud = true;
+      popups.push({ text: "The cloud says CAGE now...", x: p.x, y: p.y - 110, life: 2.4 });
+      burst(c.x, c.y, "250,204,21");
+    } else if (p.carry !== "cloud") popups.push({ text: "Put it on something you're carrying...", x: p.x, y: p.y - 110, life: 2.4 });
+  }
+  if (drag.cloud) {
+    drag.cloud = false;
+    if (!kingTargetable()) return;
+    const k = kingPos(), s = king.scale || 1, body = kingPt(0, -20);
+    if (Math.abs(drag.wx - k.x) < 110 * s && drag.wy > body.y - 200 * s && drag.wy < body.y + 220 * s) startTables(drag.wx, drag.wy);
+  }
+});
+function startTables(fx, fy) {
+  king.phase = "tables"; king.tt = 0; king.cloudFrom = { x: fx, y: fy };
+  state = "king"; p.vx = 0; p.vy = 0; p.tugVx = 0;
+  if (king.F) king.F.cur = null;
+  $("choice").classList.remove("show");
+}
+function updateTables(dt) {
+  king.tt += dt;
+  const e = king.tt;
+  if (e < .5 && p.carry) { /* the cloud flies into him */ }
+  if (e >= .5 && !king.caged) { king.caged = true; king.cageT = 0; p.carry = null; p.cageCloud = false; shake = 1;
+    const k = kingPt(0, -40); burst(k.x, k.y, "168,85,247"); burst(k.x, k.y, "250,204,21"); }
+  if (king.caged) king.cageT += dt;
+  king.warn = false; king.dizzy = false;
+  king.say2 = e > .9 && e < 2 ? "What?!" : e >= 2 && e < 3.6 ? "I'm supposed to be trapping YOU!" : "";
+  king.kSay = "";
+  king.youSay = e >= 3.6 && e < 5.2 ? "How the tables have turned!" : "";
+  if (!p.onGround) { p.vy += GRAVITY * dt; p.y += p.vy * dt; for (const pl of platforms) if (p.x > pl.x - 12 && p.x < pl.x + pl.w + 12 && p.y >= pl.y && p.y - p.vy * dt <= pl.y + 1) { p.y = pl.y; p.vy = 0; p.onGround = true; } }
+  if (e >= 5.6) { state = "play"; triggerEnding("tables"); }
+}
+function drawKingCage() {
+  if (!king || king.gone) return;
+  if (king.phase === "tables" && !king.caged) {        // the CAGE cloud flying into him
+    const r = Math.min(king.tt / .5, 1), f = king.cloudFrom, k = kingPt(0, -40);
+    const x = f.x + (k.x - f.x) * r, y = f.y + (k.y - f.y) * r;
+    ctx.save(); ctx.fillStyle = "#fff";
+    for (const [dx, dy, rr] of [[-10, 0, 9], [2, -6, 11], [13, 0, 8]]) { ctx.beginPath(); ctx.arc(x + dx, y + dy, rr * (1 + r), 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#7e22ce"; ctx.font = "bold 12px Fredoka"; ctx.textAlign = "center"; ctx.fillText("CAGE", x + 1, y + 1);
+    ctx.restore(); return;
+  }
+  if (!king.caged) return;
+  const s = king.scale || 1, top = kingPt(0, -200), bot = kingPt(0, 195), k = kingPos();
+  const drop = Math.min(king.cageT / .2, 1), off = (1 - drop) * -400;
+  const left = k.x - 120 * s, right = k.x + 120 * s, y1 = top.y + off, y2 = bot.y + off;
+  ctx.save(); ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 6 * Math.max(.6, s); ctx.lineCap = "round";
+  const n = 7;
+  for (let i = 0; i <= n; i++) { const x = left + (right - left) * i / n; ctx.beginPath(); ctx.moveTo(x, y1 + 20 * s); ctx.lineTo(x, y2); ctx.stroke(); }
+  ctx.lineWidth = 9 * Math.max(.6, s);
+  ctx.beginPath(); ctx.moveTo(left - 8, y2); ctx.lineTo(right + 8, y2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(left - 8, y1 + 20 * s); ctx.quadraticCurveTo(k.x, y1 - 50 * s, right + 8, y1 + 20 * s); ctx.stroke();
+  ctx.restore();
+}
+
 function drawCarried() {
   if (!p.carry || p.gone) return;
   let x = p.x, y = p.y - 78;
@@ -2012,8 +2123,15 @@ function drawCarried() {
     if (merge.boom) return;
   }
   if (p.carry === "cloud") {
+    if (drag.cloud) { x = drag.wx; y = drag.wy; }
     ctx.save(); ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#bfdbfe"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(x - 10, y, 9, 0, 7); ctx.arc(x + 2, y - 6, 11, 0, 7); ctx.arc(x + 13, y, 8, 0, 7); ctx.fill();
+    for (const [dx, dy, r] of [[-10, 0, 9], [2, -6, 11], [13, 0, 8]]) { ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, 7); ctx.fill(); }
+    if (p.cageCloud) {
+      ctx.fillStyle = "#7e22ce"; ctx.font = "bold 11px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillText("CAGE", x + 1, y + 1);
+      if (king && kingTargetable() && !drag.cloud && Math.floor(t * 2) % 2) {   // hint: drag me!
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + 1, y - 2, 22, 0, 7); ctx.stroke();
+      }
+    }
     ctx.restore();
   } else if (p.carry === "ctrophy") drawCloudTrophy(x, y + 20, .8);
 }
