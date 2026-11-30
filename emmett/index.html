@@ -186,7 +186,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem('emmett_' + k);
 
 const EM = {
   speed: 3.2, r: 0.32, useRange: 1.4, reportRange: 2.2, chompRange: 1.3,
-  chompCd: 16, firstCd: 12, emergeTime: 7, callsEach: 1, meetTime: 45, voteShow: 4.5, tasksEach: 5, introTime: 5.5, splashR: 7,
+  chompCd: 16, firstCd: 12, emergeTime: 7, callsEach: 1, meetTime: 45, voteShow: 7, tasksEach: 5, introTime: 5.5, splashR: 7,
   smallGameCd: 6, cdCap: 45, firstK: 0.7,   // the chomp wait: 6 s longer for each player under 8 (and shorter for each one over)
   vision: 5.6, emmettVision: 7,
   botTask: [8, 13], loneR: 3.5, witnessR: 4, huntR: 16,   // computer players: seconds per task; Emmett hunts someone with nobody else within loneR
@@ -489,7 +489,7 @@ function startGame(list, opts = {}) {
   G.watch = G.me;
   for (const p of emms) p.cd = firstWait();
   for (const p of players) loadLook(p.look);
-  ['img/emmett.png', 'img/glob.png', 'img/egg.png', 'img/twig.png', 'img/yeast.png', 'img/spik.png', '../images/find/floating-text.png'].forEach(img);
+  ['img/emmett.png', '../images/games/lava-ball-ball.png', '../images/lava/pop-lines.png', 'img/glob.png', 'img/egg.png', 'img/twig.png', 'img/yeast.png', 'img/spik.png', '../images/find/floating-text.png'].forEach(img);
   openStage();
 }
 const botLook = c => c.sep ? `${c.id}@${pick(Object.keys(COLORS))}` : c.id;
@@ -973,7 +973,8 @@ function renderMeeting() {
   closeMG(); box.hidden = false;
   if (meetSeen !== m.no) { meetSeen = m.no; myVote = null; chatSeen = -1; }
   const P = $('#meetPanel'), alive = G.me.alive, key = m.no + G.phase;
-  if (G.phase === 'eject') {
+  if (G.phase === 'eject') { box.hidden = true; return; }   // the lava ball animation plays on the canvas
+  if (G.phase === 'eject-old') {
     if (meetShown === key) return; meetShown = key;
     const e = G.eject || {};
     const why = e.why || (e.who ? 'out' : 'none'), multi = (e.n || 1) > 1;
@@ -1219,7 +1220,60 @@ function draw(time) {
   }
   if (MAP.floors.length > 1 && F.name) { g.textAlign = 'center'; g.font = `900 ${Math.max(12, U * 0.3)}px system-ui`; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(`📍 ${roomOf(cam.x, cam.y).outside ? 'THE TOWN' : F.name}`, W / 2, 26); }
   if (G.phase === 'intro') drawIntro(W, H, time);
+  if (G.phase === 'eject') drawEject(W, H, time);
   if (G.copiedMe) { g.textAlign = 'center'; g.font = `900 ${Math.min(26, W * 0.05)}px system-ui`; g.fillStyle = '#ff6b5b'; g.fillText('Emmett copied you! You\'re a ghost now.', W / 2, H * 0.16); }
+}
+// after a vote: a white screen with the lava ball at the bottom. Whoever got voted out pops in and falls in.
+// Not Emmett: they just pop. Emmett: they turn back into Emmett first, then pop.
+let ejectSeen = '';
+const popSound = () => { try { const a = new Audio('../images/lava/pop.mp3'); a.volume = 0.8; a.play().catch(() => {}); } catch {} };
+function drawEject(W, H, time) {
+  const e = G.eject || {}, t = EM.voteShow - G.phaseT, who = e.who, D = Math.min(W * 0.75, H * 0.6), bx = W / 2, by = H + D * 0.16, top = by - D / 2;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textAlign = 'center';
+  // the lava ball (wobbling a little)
+  const ball = img('../images/games/lava-ball-ball.png'), wob = 1 + Math.sin(time * 4) * 0.012;
+  if (ok(ball)) g.drawImage(ball, bx - D * wob / 2, by - D / wob / 2, D * wob, D / wob); else { g.fillStyle = '#e8432d'; g.beginPath(); g.arc(bx, by, D / 2, 0, 7); g.fill(); }
+  const fs = Math.min(34, W * 0.06), say = (l1, l2, col) => { const al = Math.min(1, (t - (who ? (e.was ? 3.4 : 2.6) : 0.6)) * 3); if (al <= 0) return; g.globalAlpha = al;
+    g.font = `900 ${fs}px system-ui, sans-serif`; g.fillStyle = col || '#111'; wrapText(l1, W / 2, H * 0.3, W * 0.9, fs * 1.15);
+    if (l2) { g.font = `700 ${fs * 0.6}px system-ui, sans-serif`; g.fillStyle = '#555'; g.fillText(l2, W / 2, H * 0.3 + fs * 2.3); } g.globalAlpha = 1; };
+  const left = (e.n || 1) > 1 ? `${e.left === 1 ? '1 Emmett is' : (e.left || 0) + ' Emmetts are'} left.` : '';
+  if (!who) {   // nobody: just the lava ball
+    say('Nobody was thrown into the lava ball.', (e.why === 'tie' ? "🤝 It was a tie!" : e.why === 'skip' ? '⏭ Most people skipped.' : '🤷 Nobody voted.') + (left ? ' ' + left : ''));
+    return;
+  }
+  const key = (G.meet ? G.meet.no : 0) + who, h = Math.min(H * 0.22, 170), x = W / 2, popAt = e.was ? 3.1 : 2.3;
+  if (t >= popAt && ejectSeen !== key) { ejectSeen = key; popSound(); }
+  if (t < popAt) {
+    let y, sc = 1, rot = 0;
+    if (t < 0.5) { g.globalAlpha = 0; }
+    else if (t < 0.9) { const k = (t - 0.5) / 0.4; sc = k < 0.7 ? k / 0.7 * 1.15 : 1.15 - (k - 0.7) / 0.3 * 0.15; y = H * 0.22; }   // pop in
+    if (t >= 0.9) { const k = Math.min(1, (t - 0.9) / 1.4); y = H * 0.22 + (top + h * 0.15 - H * 0.22) * k * k; rot = Math.sin(t * 5) * 0.35 * k; }   // fall
+    y = y || H * 0.22;
+    if (t >= 0.5) {
+      g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc);
+      if (e.was && t >= 2.3) {   // merging back into Emmett, shaking
+        const m = Math.min(1, (t - 2.3) / 0.6), sh = Math.sin(time * 80) * h * 0.04, em = img('img/emmett.png');
+        g.globalAlpha = 1 - m; drawChar({ look: e.look, moving: false, walkT: 0, face: 1, alive: true }, sh, 0, h, time);
+        g.globalAlpha = m; if (ok(em)) { const ih = h * 1.3, iw = ih * em.naturalWidth / em.naturalHeight; g.drawImage(em, -iw / 2 + sh, -ih, iw, ih); }
+      } else drawChar({ look: e.look, moving: false, walkT: 0, face: 1, alive: true }, 0, 0, h, time);
+      g.restore(); g.globalAlpha = 1;
+      if (t < 0.9 && t >= 0.5) popLines(x, H * 0.22 - h * 0.5, h, (t - 0.5) / 0.6);   // a little pop as they appear
+    }
+  } else {   // the pop
+    const k = (t - popAt) / 0.8; if (k < 1) popLines(x, top - h * 0.35, h * 1.3, k);
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, d = Math.min(1, k) * h * 1.2; g.globalAlpha = Math.max(0, 1 - k * 0.8); g.fillStyle = '#ff7a3a'; g.beginPath(); g.arc(x + Math.cos(a) * d, top - Math.abs(Math.sin(a)) * d * 0.8, h * 0.05, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  say(e.was ? `🦷 ${who} WAS ${(e.n || 1) > 1 ? 'AN ' : ''}EMMETT!` : `${who} was not Emmett.`, left, e.was ? '#d22' : '#111');
+}
+function popLines(x, y, h, k) {
+  const lines = img('../images/lava/pop-lines.png'); if (!ok(lines)) return;
+  const sz = h * (0.55 + k * 1.9); g.save(); g.globalAlpha = Math.max(0, 1 - Math.max(0, k - 0.45) / 0.55); g.drawImage(lines, x - sz / 2, y - sz * 0.81 / 2, sz, sz * 0.81); g.restore();
+}
+function wrapText(t, x, y, maxW, lh) {
+  const words = String(t).split(' '); let line = '', lines = [];
+  for (const w of words) { const tryL = line ? line + ' ' + w : w; if (g.measureText(tryL).width > maxW && line) { lines.push(line); line = w; } else line = tryL; }
+  lines.push(line); lines.forEach((l, i) => g.fillText(l, x, y + i * lh));
 }
 // the start: everything goes dark, then it shows who you are (like Among Us)
 function drawIntro(W, H, time) {
@@ -1253,7 +1307,7 @@ function drawLine(p, x, y, h, time, emerge, t) {
 function hud() {
   const W = cv.clientWidth, me = G.me, r = myRole(), tb = G.client ? (NET.snap ? { d: NET.snap.tb[0], t: NET.snap.tb[1] } : { d: 0, t: 1 }) : taskBar();
   hearFx();
-  if (G.phase === 'intro') { $$('.hud-btns button').forEach(b => b.hidden = true); return; }
+  if (G.phase === 'intro' || G.phase === 'eject') { $$('.hud-btns button').forEach(b => b.hidden = true); if (G.phase === 'eject') { renderMeetingThrottled(); } return; }
   // task bar + my tasks
   g.textAlign = 'left'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(10, 10, Math.min(260, W - 110), 22); g.fillStyle = '#2fb35a'; g.fillRect(12, 12, (Math.min(260, W - 110) - 4) * Math.min(1, tb.d / Math.max(1, tb.t)), 18);
   g.font = '800 12px system-ui, sans-serif'; g.fillStyle = '#fff'; g.fillText(`TASKS ${tb.d}/${tb.t}`, 18, 26);
