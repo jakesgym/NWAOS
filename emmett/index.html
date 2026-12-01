@@ -217,7 +217,7 @@ const EM = {
   chompCd: 16, firstCd: 12, emergeTime: 7, callsEach: 1, meetTime: 45, voteShow: 7, tallyTime: 7, tasksEach: 5, introTime: 5.5, splashR: 7,
   smallGameCd: 6, cdCap: 45, firstK: 0.7,   // the chomp wait: 6 s longer for each player under 8 (and shorter for each one over)
   vision: 5.6, emmettVision: 7,
-  botTask: [8, 13], loneR: 3.5, witnessR: 4, huntR: 16,   // computer players: seconds per task; Emmett hunts someone with nobody else within loneR
+  botTask: [9, 14], wander: 0.3, loneR: 3.5, witnessR: 4, huntR: 16,   // computer players: seconds per task; Emmett hunts someone with nobody else within loneR
   pick: { who: store.get('who', 'sweater'), mode: store.get('mode', 'regular'), bots: 7, colors: store.get('colors', {}) },
   maxPlayers: 15,
 };
@@ -677,7 +677,7 @@ function doChomp(p, copy) {
 }
 // the chomp wait: longer when each Emmett has fewer people to chomp (small games), shorter in big ones
 function chompWait() {
-  const n = G.players.length, k = (n - G.emmN) / G.emmN, base = Math.max(9, Math.min(EM.cdCap, EM.chompCd + (7 - k) * EM.smallGameCd)) * (G.emmN > 1 ? (G.set.map === 'big' ? 1.2 : 1.25) : G.set.map === 'big' ? 0.9 : 1);   // more Emmetts: each one waits longer
+  const n = G.players.length, k = (n - G.emmN) / G.emmN, base = Math.max(9, Math.min(EM.cdCap, EM.chompCd + (7 - k) * EM.smallGameCd)) * (G.emmN > 1 ? (G.set.map === 'big' ? 1.45 : 1.25) : G.set.map === 'big' ? 1.05 : 1);   // more Emmetts: each one waits longer
   const mul = (G.set.cd === 'auto' ? 1 : +G.set.cd) / Math.max(1, +G.set.speed || 1);   // faster games: everyone gets around quicker, so Emmett waits less
   return Math.max(5, base * mul);
 }
@@ -788,11 +788,12 @@ function botStep(p, dt) {
     }
   }
   // doing a task
-  if (p.taskT > 0) { p.taskT -= dt; if (p.taskT <= 0) { if (!p.emmett) { if (p.curTask === 'feed' && !p.bread) p.bread = true; else taskDone(p, p.curTask); } p.curTask = null; p.path = []; } return { x: 0, y: 0 }; }
+  if (p.taskT > 0) { p.taskT -= dt; if (p.taskT <= 0) { if (!p.emmett) { if (p.curTask === 'feed' && !p.bread) p.bread = true; else taskDone(p, p.curTask); } p.curTask = null; p.path = []; p.wanderNext = Math.random() < EM.wander; } return { x: 0, y: 0 }; }
   if (!p.path.length) {
     if (p.think > 0 && !p.curTask) return { x: 0, y: 0 };
     const todo = p.tasks.filter(id => !p.done.includes(id));
     let id = p.emmett ? pick(Object.keys(TASKS)) : todo[0];
+    if (p.wanderNext) { p.wanderNext = false; id = null; }   // computer players wander around between tasks (gives Emmett a chance)
     if (!id) { const r = pick(ROOMS.filter(r => !r.name.includes('Elevator') && r.id.indexOf('stair'))); p.path = route(p, r.cx, r.cy); p.curTask = null; }
     else { let spot = TASKS[id]; if (id === 'feed' && p.bread) spot = pick(PENS); const ty = id === 'feed' && p.bread ? spot.y - 1 : spot.y + 0.4;
       p.path = route(p, spot.x + rnd(-0.3, 0.3), ty); p.curTask = id; }
@@ -988,23 +989,23 @@ function openMG(id) {
   MG.open = true; MG.id = id; Object.assign(K, { up: 0, down: 0, left: 0, right: 0 });
   const T = TASKS[id], kind = T.mg || id, P = $('#mgPanel'); let html = `<h2>${esc(T.name)}</h2>`;
   const close = '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn small" id="mgClose">CLOSE</button></div>';
-  if (kind === 'wires') {
+  if (kind === 'wires') {   // drag each wire from the left to the same color on the right
     const cols = ['#e8432d', '#1e88ff', '#ffd23f', '#d34ae8'], right = shuffle([0, 1, 2, 3]);
-    html += `<p class="note">Tap a wire on the left, then the same color on the right.</p><div class="mg-area"><svg class="wire-lines" id="wl"></svg><div class="wires"><div class="col">${cols.map((c, i) => `<button class="wire" data-l="${i}" style="background:${c}"></button>`).join('')}</div><div class="col">${right.map(i => `<button class="wire" data-r="${i}" style="background:${cols[i]}"></button>`).join('')}</div></div></div>`;
+    html += `<p class="note">Drag each wire from the left to the same color on the right.</p><div class="mg-area" id="wireArea" style="touch-action:none"><svg class="wire-lines" id="wl"></svg><div class="wires"><div class="col">${cols.map((c, i) => `<button class="wire" data-l="${i}" style="background:${c};touch-action:none"></button>`).join('')}</div><div class="col">${right.map(i => `<button class="wire" data-r="${i}" style="background:${cols[i]}"></button>`).join('')}</div></div></div>`;
     P.innerHTML = html + close;
-    let sel = null, made = 0;
-    P.querySelector('.wires').onclick = e => {
-      const l = e.target.closest('[data-l]'), r = e.target.closest('[data-r]');
-      if (l && !l.classList.contains('done')) { P.querySelectorAll('[data-l]').forEach(b => b.classList.remove('sel')); l.classList.add('sel'); sel = l; }
-      if (r && sel && !r.classList.contains('done')) {
-        if (r.dataset.r === sel.dataset.l) {
-          const box = P.querySelector('.mg-area').getBoundingClientRect(), a = sel.getBoundingClientRect(), b = r.getBoundingClientRect();
-          P.querySelector('#wl').insertAdjacentHTML('beforeend', `<line x1="${a.right - box.left}" y1="${a.top + a.height / 2 - box.top}" x2="${b.left - box.left}" y2="${b.top + b.height / 2 - box.top}" stroke="${sel.style.background}" stroke-width="8" stroke-linecap="round"/>`);
-          sel.classList.add('done'); r.classList.add('done'); sel.classList.remove('sel'); sel = null; if (++made === 4) finishMG();
-        } else toast('Wrong color!');
-      }
-    };
-    P.querySelector('#wl').setAttribute('width', '100%'); P.querySelector('#wl').setAttribute('height', '100%');
+    const A = P.querySelector('#wireArea'), wl = P.querySelector('#wl'); wl.setAttribute('width', '100%'); wl.setAttribute('height', '100%');
+    let drag = null, made = 0;
+    const pt = (x, y) => { const b = A.getBoundingClientRect(); return [x - b.left, y - b.top]; };
+    const line = (x1, y1, x2, y2, col) => { const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); Object.entries({ x1, y1, x2, y2, stroke: col, 'stroke-width': 9, 'stroke-linecap': 'round' }).forEach(([k, v]) => l.setAttribute(k, v)); wl.appendChild(l); return l; };
+    A.addEventListener('pointerdown', e => { const l = e.target.closest('[data-l]'); if (!l || l.classList.contains('done')) return; e.preventDefault();
+      const b = l.getBoundingClientRect(), [x, y] = pt(b.right, b.top + b.height / 2); drag = { l, x, y, ln: line(x, y, x, y, l.style.background) }; l.classList.add('sel'); A.setPointerCapture(e.pointerId); });
+    A.addEventListener('pointermove', e => { if (!drag) return; const [x, y] = pt(e.clientX, e.clientY); drag.ln.setAttribute('x2', x); drag.ln.setAttribute('y2', y); });
+    const drop = e => { if (!drag) return; const d = drag; drag = null; d.l.classList.remove('sel');
+      const r = [...P.querySelectorAll('[data-r]')].find(b => { const q = b.getBoundingClientRect(); return e.clientX > q.left - 14 && e.clientX < q.right + 14 && e.clientY > q.top - 12 && e.clientY < q.bottom + 12; });
+      if (r && !r.classList.contains('done') && r.dataset.r === d.l.dataset.l) { const q = r.getBoundingClientRect(), [x, y] = pt(q.left, q.top + q.height / 2); d.ln.setAttribute('x2', x); d.ln.setAttribute('y2', y);
+        d.l.classList.add('done'); r.classList.add('done'); if (++made === 4) setTimeout(finishMG, 250); }
+      else { d.ln.remove(); if (r) toast('Wrong color!'); } };
+    A.addEventListener('pointerup', drop); A.addEventListener('pointercancel', () => { if (drag) { drag.ln.remove(); drag.l.classList.remove('sel'); drag = null; } });
   } else if (kind === 'doors') {
     html += `<p class="note">Lock all four anomaly cell doors. (Everyone can see the doors close!)</p><div class="mg-area doors">${PENS.map((p, i) => `<button data-d="${i}">🔓 ${esc(p.name)}</button>`).join('')}</div>`;
     P.innerHTML = html + close; let n = 0;
