@@ -70,7 +70,15 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
 .cam-grid figcaption i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff3b30;margin-right:4px;animation:rec 1s infinite}
 @keyframes rec{50%{opacity:.2}}
 #bCopy{background:#4a1d5c;color:#f3c8ff}#bSlide{background:#1d6fa5;color:#fff}#bPrev,#bNext{background:#9fd6ff;width:60px;height:60px}#bLift{background:#8f9aa6;color:#111}
-#endBox{background:#000}#endBox .panel{background:transparent;color:#fff;border:0;box-shadow:none}#endBox .panel .note{color:#aab}
+#endBox{background:#000}.win-team{font-weight:900;font-size:1.3rem;letter-spacing:2px;margin:4px 0}
+.emcard{display:flex;flex-direction:column;align-items:center;gap:2px;background:#2b0c0c!important;border-color:#7a1d1d!important;min-width:140px}
+.emcard img{height:70px}.emcard.big img{height:110px}.emcard img.small{height:44px}.emcard .was{color:#ff9b8f;font-size:.75rem}
+.crew-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 14px}.crew-row div{display:flex;flex-direction:column;align-items:center;background:#0f2233;border:2px solid #2d5a80;border-radius:12px;padding:6px 8px;min-width:76px;font-size:.75rem;font-weight:700}
+.crew-row img{height:44px;max-width:70px;object-fit:contain}.crew-row .gone{opacity:.5}
+.dead-intro{background:#1b1d22;color:#fff;border-radius:12px;padding:10px;margin:8px 0}.dead-intro h3{margin:0 0 6px}
+.dead-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.dead-list div{background:#2a2d34;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;font-size:.78rem;font-weight:700;min-width:90px}
+.dead-list img{height:40px;filter:grayscale(.6)}.dead-list .copy{background:#4a1d5c;border:2px solid #d38cff}.dead-list small{color:#f3c8ff;font-weight:600}
+#meetPanel.intro .meet-main{display:none}#endBox .panel{background:transparent;color:#fff;border:0;box-shadow:none}#endBox .panel .note{color:#aab}
 .end-title{font-size:clamp(2.2rem,10vw,4rem);font-weight:900;letter-spacing:3px;margin:4px 0}
 .reveal{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:14px 0}
 .reveal div{background:#16181d;border:2px solid #333;border-radius:14px;padding:10px 12px;min-width:150px}
@@ -638,7 +646,7 @@ function startGame(list, opts = {}) {
   const each = Math.min(ids.length, set.tasks === 'auto' ? auto : +set.tasks);
   for (const p of players) { p.realLook = p.look; p.realLabel = p.label; p.tasks = shuffle(ids).slice(0, each); p.calls = +set.calls; }
   G = { players, mode: opts.mode || EM.pick.mode, set, emmN: emms.length, phase: 'intro', t: 0, phaseT: EM.introTime, bodies: [], fx: [], fxN: 0, meetNo: 0, meet: null, eject: null, win: null,
-    host: !!opts.host, client: false, me: players.find(p => p.ctl === 'local') || players[0], last: performance.now(), doorsLocked: 0, hearts: [], gchat: [], echat: [], camOn: 0, sab: null, sabCd: 0, tv: null, attnT: 0, clogs: {} };
+    host: !!opts.host, client: false, me: players.find(p => p.ctl === 'local') || players[0], last: performance.now(), doorsLocked: 0, hearts: [], gchat: [], echat: [], deadLog: [], camOn: 0, sab: null, sabCd: 0, tv: null, attnT: 0, clogs: {} };
   SC.seen = 0; SC.open = false; CAMV.open = false; MAPV.open = false;
   G.watch = G.me;
   for (const p of emms) p.cd = firstWait() * botK(p);
@@ -720,7 +728,8 @@ function doChomp(p, copy) {
   if (G.mode === 'emerge' && p.emerged <= 0) return;
   if (copy && (p.kills < 2 || p.copiedOnce)) return;
   const v = nearVictim(p); if (!v) return;
-  v.alive = false; v.killedBy = p.label; makeGhost(v); p.kills++; p.cd = chompWait() * botK(p); p.emerged = 0;
+  v.alive = false; v.killedBy = p.label; makeGhost(v); p.kills++;
+  G.deadLog.push({ i: v.id, l: v.label, c: v.look, cp: copy ? 1 : 0 }); p.cd = chompWait() * botK(p); p.emerged = 0;
   addFx({ k: 'chomp', x: v.x, y: v.y, by: p.id });
   // everyone who could see it saw Emmett pop out
   for (const o of G.players) if (o.alive && !o.emmett && (canSee(o, p) || canSee(o, v))) o.sus[p.id] = (o.sus[p.id] || 0) + 12;
@@ -846,8 +855,10 @@ function taskDone(p, id) {
 }
 function startMeeting(by, why, body) {
   G.meetNo++; G.phase = 'meeting'; G.phaseT = +G.set.vote || EM.meetTime;
-  G.meet = { no: G.meetNo, by: by.id, byLabel: by.label, why, body: body ? body.label : '', skin: !!(body && body.skin), snail: !!body && !body.skin && /snail/.test(baseOf(body.look)), votes: {}, chat: [], acc: [], rq: [] };
+  G.meet = { no: G.meetNo, by: by.id, byLabel: by.label, why, body: body ? body.label : '', skin: !!(body && body.skin), snail: !!body && !body.skin && /snail/.test(baseOf(body.look)), votes: {}, chat: [], acc: [], rq: [], dead: G.deadLog.splice(0) };
   for (const p of G.players) { p.path = []; p.taskT = 0; if (p.inSlide != null) { p.inSlide = null; } }
+  // a copied person was found: everyone knows whoever is walking around with that name is Emmett
+  for (const d of G.meet.dead) if (d.cp) { const fake = G.players.find(q => q.alive && !q.copied && q.label === d.l); if (fake) for (const o of G.players) if (o.bot && o.alive && !o.emmett) o.sus[fake.id] = (o.sus[fake.id] || 0) + 12; }
   // computer players think about who they saw near the body
   if (body) for (const o of G.players) if (o.bot && o.alive && !o.emmett) for (const q of G.players) {
     if (q === o || !q.alive) continue; const s = o.seen[q.id];
@@ -1291,7 +1302,7 @@ function addChat(p, text) {
   const t = cleanChat(text); if (!t) return;
   G.meet.chat.push({ w: p.label, t }); if (G.meet.chat.length > 40) G.meet.chat.shift();
   const a = accused(p, t);   // computer players listen to who people are blaming (or sticking up for)
-  for (const id of a.acc) G.meet.acc.push({ by: p.id, on: id, h: !p.bot });
+  for (const id of a.acc) G.meet.acc.push({ by: p.id, on: id, h: !p.bot || (p.emmett && p.blameId === id) });
   for (const id of a.def) G.meet.acc.push({ by: p.id, on: id, h: !p.bot, def: true });
   if (!p.bot) hearHuman(p, t);
 }
@@ -1347,6 +1358,13 @@ function botLine(p) {
   if (p.emmett && others.length && Math.random() < 0.3) return pick([`I think it's ${pick(others).label}...`, `${pick(others).label} was acting weird.`]);
   return pick([`I was in the ${room}.`, 'I was doing my tasks.', "I didn't see anything.", 'Where was it?', 'Skip?', "It's not me!", 'Hmm...', 'Who called?']);
 }
+// who died since the last meeting (shown big for the first few seconds, then small at the top). Copied people are marked, so everyone knows someone is walking around as them.
+function deadHTML(m) {
+  const d = m.dead || []; if (!d.length) return '';
+  const copies = d.filter(x => x.cp);
+  return `<div class="dead-intro"><h3>💀 ${d.length === 1 ? 'Someone' : d.length + ' people'} got chomped since the last vote</h3><div class="dead-list">${d.map(x => `<div class="${x.cp ? 'copy' : ''}"><img src="${charPic(x.c)}" alt="">${esc(x.l)}${x.cp ? '<small>🎭 COPIED by Emmett!</small>' : ''}</div>`).join('')}</div>
+    ${copies.length ? `<p style="color:#f3c8ff;font-weight:800;margin:6px 0 0">🎭 ${copies.map(x => esc(x.l)).join(' and ')} got copied! The real ${copies.length > 1 ? 'ones are' : 'one is'} gone, so the ${copies.map(x => esc(x.l)).join(' / ')} walking around is EMMETT!</p>` : ''}</div>`;
+}
 function renderMeeting() {
   const m = G.meet, box = $('#meet');
   if (!m || (G.phase !== 'meeting' && G.phase !== 'eject' && G.phase !== 'tally')) { box.hidden = true; meetShown = ''; return; }
@@ -1368,14 +1386,16 @@ function renderMeeting() {
     meetShown = key;
     P.innerHTML = `<img class="ft" src="../images/find/floating-text.png" alt="Floating Text">
       <h2>${m.why === 'report' ? (m.skin ? `📢 ${esc(m.byLabel)} found an empty, deflated ${esc(m.body)} skin! Emmett was hiding inside it!` : m.snail ? `📢 ${esc(m.byLabel)} found ${esc(m.body)} hiding in their shell!` : `📢 ${esc(m.byLabel)} found what's left of ${esc(m.body)}!`) : `📞 ${esc(m.byLabel)} called Floating Text!`}</h2>
-      <p class="note" id="mTime"></p>
+      ${deadHTML(m)}
+      <div class="meet-main"><p class="note" id="mTime"></p>
       <div class="meet-grid" id="mGrid"></div>
       <div class="row" style="justify-content:center"><button class="btn" data-vote="skip" id="mSkip">⏭ SKIP VOTE</button></div>
       <div class="confirm" id="mAsk" hidden></div>
       <div class="chat" id="mChat"></div>
       ${alive ? `<form class="chat-row" id="mChatForm"><input id="mChatIn" maxlength="70" autocomplete="off" placeholder="Say something... (be nice!)"><button class="btn small blue">SEND</button></form>
-      <div class="quick-chat">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : '<p class="note">Ghosts can\'t vote or talk here. Use 👻 GHOST CHAT (top right) to talk to the other ghosts!</p>'}`;
+      <div class="quick-chat">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : '<p class="note">Ghosts can\'t vote or talk here. Use 👻 GHOST CHAT (top right) to talk to the other ghosts!</p>'}</div>`;
   }
+  P.classList.toggle('intro', !!(m.dead && m.dead.length) && (+G.set.vote || EM.meetTime) - G.phaseT < 4 && G.phaseT > 0);   // first 4 seconds: just who died
   $('#mTime').textContent = m.wait && G.phaseT <= 0 ? 'Floating Text says: "Take your time! I\'m waiting for YOUR vote."' : `Floating Text says: "Who is Emmett? Talk it out, then vote!" · ${Math.max(0, Math.ceil(G.phaseT))}s left`;
   const ask = $('#mAsk'), askKey = VOTE.ask && !myVote ? VOTE.ask : '';
   if (ask.dataset.k !== askKey) { ask.dataset.k = askKey; ask.hidden = !askKey;
@@ -2025,21 +2045,27 @@ function hud() {
 let lastMeetRender = 0;
 function renderMeetingThrottled() { const now = performance.now(); if (now - lastMeetRender > 300) { lastMeetRender = now; renderMeeting(); } }
 // the end: a dark screen that shows who Emmett really was
-function showEnd() {
+function showEnd() {   // the end: the winning team. Emmetts win: the Emmetts in their real form, with who they were disguised as underneath.
+  // Workers win: all the workers, and above them the Emmetts with who they were disguised as (and who they copied).
   if (!$('#endBox').hidden) return;
   const w = G.client ? NET.snap.win : G.win;
-  const em = G.client ? (Array.isArray(NET.snap.em) ? NET.snap.em : []) : endList();
+  const em = G.client ? (Array.isArray(NET.snap.em) ? NET.snap.em : []) : endList(), emIds = new Set(em.map(e => e.i));
   const iWasEmmett = myRole().emmett, crewWon = w !== 'emmett' && w !== 'twig', iWon = iWasEmmett ? !crewWon : crewWon, many = em.length > 1;
+  const emCard = (e, big) => `<div class="emcard ${big ? 'big' : ''}"><img src="img/emmett.png" alt="Emmett"><b>${esc(e.l)}</b><span class="was">was disguised as</span><img class="small" src="${charPic(e.c)}" alt=""><span>${esc(e.n)}</span>${e.cp ? `<span class="was">then copied</span><b>🎭 ${esc(e.cp)}</b>` : ''}</div>`;
+  const workers = G.players.filter(p => !emIds.has(p.id) && !em.some(e => !e.i && e.l === p.realLabel)).map(p => ({ look: p.realLook || p.look, label: p.realLabel || p.label, alive: p.alive && !p.copied, me: p === G.me }));
+  const title = crewWon ? (w === 'tasks' ? 'ALL THE TASKS ARE DONE!' : many ? 'EVERY EMMETT GOT CAUGHT!' : 'EMMETT GOT CAUGHT!') : w === 'twig' ? `🌿 TWIG ESCAPED ${MAP.twig.toName === 'the Town' ? 'TO THE TOWN' : 'OUT THE FRONT DOOR'}!` : many ? 'THE EMMETTS CHOMPED EVERYONE!' : 'EMMETT CHOMPED EVERYONE!';
   $('#endPanel').innerHTML = `<div class="end-title" style="color:${iWon ? '#6fd2ff' : '#ff4b3a'}">${iWon ? 'VICTORY' : 'DEFEAT'}</div>
-    <h2>${crewWon ? (w === 'tasks' ? 'ALL THE TASKS ARE DONE!' : many ? 'EVERY EMMETT GOT CAUGHT!' : 'EMMETT GOT CAUGHT!') : w === 'twig' ? `🌿 TWIG ESCAPED ${MAP.twig.toName === 'the Town' ? 'TO THE TOWN' : 'OUT THE FRONT DOOR'}!` : many ? 'THE EMMETTS CHOMPED EVERYONE!' : 'EMMETT CHOMPED EVERYONE!'}</h2>
-    <p class="note">${many ? 'The Emmetts were...' : 'Emmett was...'}</p>
-    <div class="reveal">${em.map(e => `<div><img src="${charPic(e.c)}" alt=""><span class="arrow">➜</span><img src="img/emmett.png" alt=""><br><b>${esc(e.l)}</b><br><span class="note">disguised as ${esc(e.n)}${e.cp ? `, then copied ${esc(e.cp)}` : ''}</span></div>`).join('')}</div>
+    <h2>${title}</h2>
+    <p class="win-team" style="color:${crewWon ? '#6fd2ff' : '#ff4b3a'}">${crewWon ? '🔧 THE WORKERS WIN!' : many ? '🦷 THE EMMETTS WIN!' : '🦷 EMMETT WINS!'}</p>
+    ${crewWon ? `<p class="note">${many ? 'The Emmetts were...' : 'Emmett was...'}</p><div class="reveal">${em.map(e => emCard(e)).join('')}</div>
+      <p class="note">The workers:</p><div class="crew-row">${workers.map(c => `<div class="${c.alive ? '' : 'gone'}"><img src="${charPic(c.look)}" alt=""><span>${esc(c.label)}${c.me ? ' ⭐' : ''}</span>${c.alive ? '' : '<small>👻</small>'}</div>`).join('')}</div>`
+    : `<div class="reveal">${em.map(e => emCard(e, true)).join('')}</div>`}
     <div class="row" style="justify-content:center"><button class="btn red" id="againBtn">${NET.room ? 'BACK TO THE GAME ROOM' : 'PLAY AGAIN'}</button><button class="btn" id="menuBtn">MENU</button></div>`;
   $('#endBox').hidden = false; $('#meet').hidden = true; $$('.hud-btns button').forEach(b => b.hidden = true);
   $('#againBtn').onclick = () => { if (NET.room) backToRoom(); else { $('#endBox').hidden = true; startGame(); } };
   $('#menuBtn').onclick = () => { netLeave(); closeStage(); };
 }
-const endList = () => G.players.filter(p => p.emmett).map(p => ({ l: p.realLabel, c: p.realLook, n: charById(p.realLook).name, cp: p.copiedLabel || '' }));
+const endList = () => G.players.filter(p => p.emmett).map(p => ({ i: p.id, l: p.realLabel, c: p.realLook, n: charById(p.realLook).name, cp: p.copiedLabel || '' }));
 
 /* =========================================================
    ONLINE (host runs the game; friends send moves)
@@ -2108,7 +2134,7 @@ function enterTown() {
   if (!NET.room || !ME || G) return;
   const set = cleanSet({ map: 'big' }); setMap('big');
   G = { lobby: true, players: [], set, mode: 'regular', phase: 'lobby', t: 0, phaseT: 0, bodies: [], fx: [], fxN: 0, meet: null, host: false, client: false, last: performance.now(),
-    hearts: [], gchat: [], echat: [], camOn: 0, sab: null, sabCd: 0, tv: null, attnT: 0, clogs: {}, byId: {} };
+    hearts: [], gchat: [], echat: [], deadLog: [], camOn: 0, sab: null, sabCd: 0, tv: null, attnT: 0, clogs: {}, byId: {} };
   G.me = mkPlayer({ id: ME.uid, look: myLook(), label: ME.username, ctl: 'local' }, 0); Object.assign(G.me, { x: TOWN.spawn.x + rnd(-3, 3), y: TOWN.spawn.y + rnd(0, 2) });
   G.players.push(G.me); loadLook(G.me.look); TOWN.chat = []; TOWN.seen = {};
   $('#townQuick').innerHTML = ['Hi!', 'Ready?', 'Nice outfit!', "Let's go!", 'Who wants to be Emmett? 😈'].map(q => `<button type="button" data-tq="${esc(q)}">${esc(q)}</button>`).join('');
@@ -2239,7 +2265,7 @@ function broadcast(now, force) {
     p: G.players.map(p => ({ i: p.id, c: p.look, l: p.label, x: r2(p.x), y: r2(p.y), f: p.face, a: p.alive ? 1 : 0, m: p.moving ? 1 : 0, e: p.emerged > 0 ? 1 : 0, cp: p.copied ? 1 : 0, s: p.inSlide != null ? 1 : 0 })),
     b: G.bodies.map(b => [r2(b.x), r2(b.y), b.look, b.label, b.id, b.skin ? 1 : 0]),
     fx: G.fx.filter(f => f.k === 'chomp' || f.k === 'splash' || f.k === 'coin').map(f => [f.k, r2(f.x), r2(f.y), r2(f.t), f.id]), cw: G.camOn,
-    mt: G.meet ? { no: G.meet.no, by: G.meet.byLabel, why: G.meet.why, body: G.meet.body, sn: G.meet.snail ? 1 : 0, sk: G.meet.skin ? 1 : 0, v: Object.fromEntries(Object.keys(G.meet.votes).map(k => [k, 1])), ch: G.meet.chat.slice(-30), w: G.meet.wait ? 1 : 0 } : null,
+    mt: G.meet ? { no: G.meet.no, by: G.meet.byLabel, why: G.meet.why, body: G.meet.body, sn: G.meet.snail ? 1 : 0, sk: G.meet.skin ? 1 : 0, v: Object.fromEntries(Object.keys(G.meet.votes).map(k => [k, 1])), ch: G.meet.chat.slice(-30), w: G.meet.wait ? 1 : 0, dd: G.meet.dead } : null,
     ej: G.eject && (G.phase === 'eject' || G.phase === 'tally') ? G.eject : null,
     win: G.win || '', em: G.win && G.phase === 'over' ? endList() : '',
     sab: G.sab ? (G.sab.k === 'twig' ? { k: 'twig', t: r2(G.sab.t), x: r2(G.sab.x), y: r2(G.sab.y), h: G.sab.hold } : { k: G.sab.k }) : null, scd: r2(G.sabCd || 0),
@@ -2280,7 +2306,7 @@ function follow(dt) {
   if (sec.copied && !G.copiedMe) G.copiedMe = true;
   G.bodies = (st.b || []).map(([x, y, look, label, id, sk]) => ({ x, y, look, label, id, skin: !!sk }));
   G.fx = (st.fx || []).map(([k, x, y, t, id]) => ({ k, x, y, t, id: 'n' + id }));
-  G.meet = st.mt ? { no: st.mt.no, byLabel: st.mt.by, why: st.mt.why, body: st.mt.body, snail: !!st.mt.sn, skin: !!st.mt.sk, votes: st.mt.v || {}, chat: st.mt.ch || [], wait: !!st.mt.w } : null;
+  G.meet = st.mt ? { no: st.mt.no, byLabel: st.mt.by, why: st.mt.why, body: st.mt.body, snail: !!st.mt.sn, skin: !!st.mt.sk, votes: st.mt.v || {}, chat: st.mt.ch || [], wait: !!st.mt.w, dead: st.mt.dd || [] } : null;
   G.camOn = st.cw || 0; G.sab = st.sab || null; G.sabCd = st.scd || 0; G.tv = st.tv || null; G.attnT = st.at || 0; G.clogs = st.cl || {};
   G.eject = st.ej || null;
   if (st.ph === 'over') G.phase = 'over';
