@@ -4298,7 +4298,7 @@ const BADGES = [
   { id: 'pole-wrecker',       name: 'Pole Wrecker',      how: 'Knock 100 things off the pole in To The Top' },
   { id: 'perfect-climb',      name: 'Perfect Climb',     how: 'Beat HARD in To The Top without losing a single heart' },
   { id: 'sep-foundation',     name: 'SEP-Foundation',            how: 'In SEP Foundation, ask Spikester what he likes doing, then click his link' },
-  { id: 'christmas',          name: 'Christmas',         how: 'Open the Christmas present on nwaos.com (only during Christmas)' },
+  { id: 'christmas',          name: 'Christmas',         how: 'Open the Christmas present on nwaos.com (only during Christmas)', secret: true },   // a surprise: hidden until you have it
   { id: 'nwaos-ending',       name: 'NWAOS Ending',      how: 'Find the NWAOS Ending in Get the Trophy, then claim it with the button there' },
   // Don't Touch the Lava Ball
   { id: 'lava-first-win',     name: 'First Win',         how: "Win a round of Don't Touch the Lava Ball" },
@@ -4566,7 +4566,7 @@ function openProfile(uid) {
   $('#profPic').src = pfpSrc(pfpOf(uid));
   $('#profName').textContent = name;
   $('#profCreator').hidden = !isCreatorName(name);
-  const list = own ? BADGES : BADGES.filter(b => got.includes(b.id));
+  const list = own ? BADGES.filter(b => !b.secret || got.includes(b.id)) : BADGES.filter(b => got.includes(b.id));
   $('#profBadges').innerHTML = list.length ? list.map(b => `<figure class="badge-card ${got.includes(b.id) ? '' : 'locked'}">
       <img src="${badgeSrc(b.id)}" alt=""><figcaption><strong>${esc(b.name)}</strong>${own && !got.includes(b.id) ? `<small>${esc(b.how)}</small>` : ''}</figcaption></figure>`).join('')
     : '<p class="form-note">No badges yet!</p>';
@@ -4579,7 +4579,7 @@ function openProfile(uid) {
       : ME.status === 'approved' ? '✅ Approved! You can post, and earn badges.'
       : ME.status === 'banned' ? '🚫 This account can\'t post, like or vote.'
       : '⏳ Waiting for Eli to approve your account. You can still play, like and vote! Badges start once you\'re approved.';
-    $('#profPfps').innerHTML = PFPS.filter(p => (!p.creatorOnly || ME.admin) && (!p.badge || badgeById(p.badge)) && (!(badgeById(p.badge) || {}).owner || pfpUnlocked(p, got))).map(p => {   // voice actor pictures only show for people who have them
+    $('#profPfps').innerHTML = PFPS.filter(p => (!p.creatorOnly || ME.admin) && (!p.badge || badgeById(p.badge)) && (!((badgeById(p.badge) || {}).owner || (badgeById(p.badge) || {}).secret) || pfpUnlocked(p, got))).map(p => {   // voice actor pictures only show for people who have them
       const open = pfpUnlocked(p, got), on = myPfp() === p.id;
       return `<button type="button" class="pfp-pick ${open ? '' : 'locked'}" data-pfp="${p.id}" aria-pressed="${on}" title="${esc(p.name)}">
         <img src="${pfpSrc(p.id)}" alt=""><span>${esc(p.name)}</span>${open ? '' : `<small>🔒 ${esc(badgeById(p.badge).name)} badge</small>`}</button>`;
