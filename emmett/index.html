@@ -154,6 +154,8 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
   <div class="box" id="offlineBox">
     <h3>OR PLAY AGAINST COMPUTER PLAYERS</h3>
     <div class="seg" id="bots"></div>
+    <div id="roleRow"><h3 style="margin-top:14px">WHO DO YOU WANT TO BE?</h3>
+    <div class="seg" id="roles"><button type="button" data-role="random">🎲 RANDOM</button><button type="button" data-role="emmett">🦷 EMMETT</button><button type="button" data-role="worker">🔧 WORKER</button></div></div>
     <div class="row" style="margin-top:12px"><button class="btn red" id="startBtn">▶ START</button></div>
   </div>
   <div class="box">
@@ -218,7 +220,7 @@ const EM = {
   smallGameCd: 6, cdCap: 45, firstK: 0.7,   // the chomp wait: 6 s longer for each player under 8 (and shorter for each one over)
   vision: 5.6, emmettVision: 7,
   botTask: [9, 14], wander: 0.3, loneR: 3.5, witnessR: 4, huntR: 16,   // computer players: seconds per task; Emmett hunts someone with nobody else within loneR
-  pick: { who: store.get('who', 'sweater'), mode: store.get('mode', 'regular'), bots: 7, colors: store.get('colors', {}) },
+  pick: { who: store.get('who', 'sweater'), mode: store.get('mode', 'regular'), bots: 7, colors: store.get('colors', {}), role: 'random' },
   maxPlayers: 15,
 };
 // game settings (the host picks them online)
@@ -529,7 +531,8 @@ function renderMenu() {
   renderSettings();
   const inRoom = !!NET.room; $('#offlineBox').hidden = inRoom && !(NET.host && !NET.quick);
   $('#offlineBox h3').textContent = inRoom ? 'COMPUTER PLAYERS IN YOUR GAME' : 'OR PLAY AGAINST COMPUTER PLAYERS';
-  $('#startBtn').hidden = inRoom;
+  $('#startBtn').hidden = inRoom; $('#roleRow').hidden = inRoom;
+  $$('#roles button').forEach(b => b.setAttribute('aria-pressed', b.dataset.role === EM.pick.role));
   $('#modes').style.opacity = inRoom && !NET.host ? .5 : 1;
 }
 $('#chars').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (!b) return;
@@ -550,6 +553,7 @@ $('#settings').addEventListener('click', e => { const b = e.target.closest('[dat
   const k = b.dataset.set, v = b.dataset.val; EM.pick.set[k] = isNaN(+v) ? v : +v; store.set('set', EM.pick.set); renderMenu();
   if (NET.host && NET.room) { rref(`rooms/${NET.room}/meta`).update({ set: EM.pick.set }); rref(`lobby/${NET.room}/map`).set(EM.pick.set.map); } });
 $('#bots').addEventListener('click', e => { const b = e.target.closest('[data-bots]'); if (b) { EM.pick.bots = +b.dataset.bots; renderMenu(); } });
+$('#roles').addEventListener('click', e => { const b = e.target.closest('[data-role]'); if (b) { EM.pick.role = b.dataset.role; renderMenu(); } });
 $('#startBtn').addEventListener('click', () => startGame());
 
 /* =========================================================
@@ -570,6 +574,7 @@ function mkPlayer(o, i, n) {
 function startGame(list, opts = {}) {
   const me = charById(EM.pick.who), set = cleanSet(opts.set || EM.pick.set);
   setMap(set.map);
+  const offline = !list;
   if (!list) {   // offline: you + computer players
     const pool = shuffle(CHARS.filter(c => c.id !== me.id && c.id !== 'stickman' && c.id !== 'find-xmas'));
     list = [{ id: 'me', uid: ME ? ME.uid : 'me', look: myLook(), label: ME ? ME.username : 'YOU', ctl: 'local' },
@@ -577,7 +582,10 @@ function startGame(list, opts = {}) {
   }
   const players = list.map((o, i) => mkPlayer(o, i, list.length));
   const ne = emmettsFor(players.length, set);
-  const emms = opts.emmetts ? players.filter(p => opts.emmetts.includes(p.id)) : shuffle(players).slice(0, ne);
+  // playing alone: you can pick to be Emmett or a worker (RANDOM unless you pick)
+  const role = offline ? EM.pick.role : 'random', meP = players[0], bots = shuffle(players.slice(1));
+  const emms = opts.emmetts ? players.filter(p => opts.emmetts.includes(p.id))
+    : role === 'emmett' ? [meP, ...bots.slice(0, ne - 1)] : role === 'worker' ? bots.slice(0, ne) : shuffle(players).slice(0, ne);
   emms.forEach(p => p.emmett = true);
   const ids = Object.keys(TASKS);
   const auto = players.length <= 3 ? 2 : players.length <= 4 ? 3 : players.length <= 6 ? 4 : EM.tasksEach;   // AUTO: fewer tasks in small games
