@@ -53,6 +53,19 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
 .hud-btns button[hidden]{display:none}
 .hud-btns button[disabled]{opacity:.35}
 #bUse{background:#fff}#bReport{background:var(--red);color:#fff}#bCall{background:var(--yellow)}#bChomp{background:#2b0c0c;color:#ff8b7a}#bEmerge{background:#5b1515;color:#fff}
+#bCams{background:#1d2a20;color:#b7ffbf}
+.top-btns{position:absolute;right:10px;top:calc(52px + env(safe-area-inset-top));z-index:8;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.top-btns .btn[hidden]{display:none}.top-btns .badge{background:var(--red);color:#fff;border-radius:10px;padding:0 6px;margin-left:4px;font-size:.75rem}
+.schat{position:absolute;right:10px;top:calc(140px + env(safe-area-inset-top));width:min(330px,86vw);z-index:8;background:#f6f3ec;color:#111;border:3px solid #111;border-radius:14px;padding:8px;box-shadow:4px 4px 0 #111}
+.schat[hidden]{display:none}.schat.ghost{background:#e4f1ff}.schat.emm{background:#ffe1dc}
+.schat-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.schat .chat{height:120px}
+.map-panel{width:min(760px,100%)}#mapCv{width:100%;display:block;background:#0b0c0f;border:3px solid #111;border-radius:10px;touch-action:none}
+.cam-panel{width:min(820px,100%);background:#1a1d22;color:#fff}.cam-panel .note{color:#aab}
+.cam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:10px 0}
+.cam-grid figure{margin:0;position:relative}.cam-grid canvas{width:100%;aspect-ratio:4/3;display:block;border:3px solid #111;border-radius:8px;background:#000}
+.cam-grid figcaption{position:absolute;left:6px;top:4px;font:700 .72rem ui-monospace,monospace;color:#b7ffbf;text-shadow:0 1px 2px #000}
+.cam-grid figcaption i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff3b30;margin-right:4px;animation:rec 1s infinite}
+@keyframes rec{50%{opacity:.2}}
 #bCopy{background:#4a1d5c;color:#f3c8ff}#bSlide{background:#1d6fa5;color:#fff}#bPrev,#bNext{background:#9fd6ff;width:60px;height:60px}#bLift{background:#8f9aa6;color:#111}
 #endBox{background:#000}#endBox .panel{background:transparent;color:#fff;border:0;box-shadow:none}#endBox .panel .note{color:#aab}
 .end-title{font-size:clamp(2.2rem,10vw,4rem);font-weight:900;letter-spacing:3px;margin:4px 0}
@@ -63,7 +76,8 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
 .setting{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.setting b{min-width:110px;font-size:.85rem;letter-spacing:1px}
 .seg button[disabled]{opacity:.6;cursor:default}
 .quit{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:4}
-.pad{position:absolute;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.08);border:3px solid rgba(255,255,255,.3);z-index:3;touch-action:none}
+.pad{position:absolute;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08);border:3px solid rgba(255,255,255,.3);z-index:3;touch-action:none}
+.pad.float{bottom:auto}
 .pad[hidden]{display:none}
 .knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.85);border:3px solid var(--ink)}
 .overlay{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:12px}
@@ -101,6 +115,13 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
 .voter.picked{background:#ffe9a3}
 .voter small{display:block;font-weight:600;color:#666}
 .ft{height:54px;max-width:90%;object-fit:contain;display:block;margin:0 auto 4px}
+.confirm{background:#fff7d6;border:3px solid var(--ink);border-radius:12px;padding:10px;margin:8px 0;box-shadow:3px 3px 0 var(--ink)}
+.confirm img{height:44px;vertical-align:middle;margin-right:8px}
+.tally-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:10px 0;text-align:left}
+.tally{display:flex;gap:8px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:6px}
+.tally>img{width:40px;height:40px;object-fit:contain}.tally small{display:block;color:#555;font-weight:700}
+.tally.dead{opacity:.45}.tally.out{background:#ffd9d2}
+.vby{display:flex;flex-wrap:wrap;gap:2px;margin-top:3px}.vby img{width:22px;height:22px;object-fit:contain;background:#eee;border-radius:50%;border:1px solid #999}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;border:2px solid #fff;border-radius:12px;padding:10px 16px;z-index:50;font-weight:700;max-width:90vw;text-align:center}
 </style>
 </head>
@@ -137,14 +158,18 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
   </div>
   <div class="box">
     <h3>HOW TO PLAY</h3>
-    <p class="note"><b>Workers:</b> walk with arrows/WASD or the joystick. Go to your tasks (yellow on the map) and press USE (E). Find a body? REPORT (R). Everyone gets ONE Floating Text call: go to the 📞 phone in the Cafeteria and press CALL (C) to start a vote. You can't see through walls! On the big map, ride the 🛗 elevator or stairs (E) between floors. If all the tasks get done, or every Emmett gets voted out, you win!<br><br>
-    <b>Emmett:</b> you look like everybody else. CHOMP (Q) someone close to you, but don't get caught. In EMERGE mode you have to EMERGE (F) first, and everyone can see your real form until you chomp. After two chomps you get one COPY CHOMP (X): you take that person's look and name, and they vanish... but you leave your old disguise behind as an empty, deflated skin. Only Emmett can ride the 💦 water slides (V): hop in, pick a slide with ◀ ▶, and pop out. People close by can hear a little splash! Emmett wins when there are as many Emmetts as workers left. Bigger games can have more than one Emmett (thanks, cloning machine).</p>
+    <p class="note"><b>Workers:</b> walk with arrows/WASD or the joystick. Go to your tasks (yellow on the map) and press USE (E). Find a body? REPORT (R). Everyone gets ONE Floating Text call: go to the 📞 phone in the Cafeteria and press CALL (C) to start a vote. You can't see through walls! Lost? Follow the yellow signs on the floor, or open the 🗺️ MAP (M) to see where you are and where your tasks are. In the Camera Room, press 🎥 CAMS (G) to watch the security cameras live (a tiny red light blinks on the cameras while someone watches). On the big map, ride the 🛗 elevator or stairs (E) between floors. When you vote, it asks "are you sure?" first. If you get chomped, you're a ghost: you float through walls, go faster, and can talk to the other ghosts in 👻 GHOST CHAT. If all the tasks get done, or every Emmett gets voted out, you win!<br><br>
+    <b>Emmett:</b> you look like everybody else. CHOMP (Q) someone close to you, but don't get caught. In EMERGE mode you have to EMERGE (F) first, and everyone can see your real form until you chomp. After two chomps you get one COPY CHOMP (X): you take that person's look and name, and they vanish... but you leave your old disguise behind as an empty, deflated skin. Only Emmett can ride the 💦 water slides (V): hop in, pick a slide with ◀ ▶, and pop out. People close by can hear a little splash! Emmett wins when there are as many Emmetts as workers left. Bigger games can have more than one Emmett (thanks, cloning machine). Emmetts can plan together any time in the secret 🦷 EMMETT CHAT.</p>
   </div>
 </div>
 
 <div id="stage" hidden>
   <canvas id="cv"></canvas>
   <button class="btn small quit" id="quitBtn">✕ QUIT</button>
+  <div class="top-btns"><button class="btn small" id="mapBtn" hidden>🗺️ MAP</button><button class="btn small" id="scBtn" hidden>💬 CHAT</button></div>
+  <div class="schat" id="scBox" hidden><div class="schat-head"><b id="scTitle"></b><button class="btn small" id="scClose">✕</button></div>
+    <div class="chat" id="scList"></div><form class="chat-row" id="scForm"><input id="scIn" maxlength="70" autocomplete="off" placeholder="Psst..."><button class="btn small blue">SEND</button></form>
+    <div class="quick-chat" id="scQuick"></div></div>
   <div class="pad" id="pad" hidden><div class="knob" id="knob"></div></div>
   <div class="hud-btns">
     <button type="button" id="bChomp" hidden>🦷 CHOMP</button>
@@ -156,9 +181,12 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
     <button type="button" id="bCall" hidden>📞 CALL</button>
     <button type="button" id="bReport" hidden>📢 REPORT</button>
     <button type="button" id="bLift" hidden>🛗 RIDE</button>
+    <button type="button" id="bCams" hidden>🎥 CAMS</button>
     <button type="button" id="bUse" hidden>✋ USE</button>
   </div>
   <div class="overlay" id="mg" hidden><div class="panel" id="mgPanel"></div></div>
+  <div class="overlay" id="mapBox" hidden><div class="panel map-panel"><h2 id="mapTitle">🗺️ MAP</h2><canvas id="mapCv"></canvas><p class="note" id="mapNote"></p><button class="btn small" id="mapClose">CLOSE</button></div></div>
+  <div class="overlay" id="camBox" hidden><div class="panel cam-panel"><h2>🎥 SECURITY CAMERAS</h2><p class="note">Live! A little red light blinks on the cameras while you watch.</p><div class="cam-grid" id="camGrid"></div><button class="btn small" id="camClose">STOP WATCHING</button></div></div>
   <div class="overlay" id="meet" hidden><div class="panel" id="meetPanel"></div></div>
   <div class="overlay" id="endBox" hidden><div class="panel" id="endPanel"></div></div>
 </div>
@@ -185,8 +213,8 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 const store = { get(k, d) { try { const v = localStorage.getItem('emmett_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('emmett_' + k, JSON.stringify(v)); } catch {} } };
 
 const EM = {
-  speed: 3.2, r: 0.32, useRange: 1.4, reportRange: 2.2, chompRange: 1.3,
-  chompCd: 16, firstCd: 12, emergeTime: 7, callsEach: 1, meetTime: 45, voteShow: 7, tasksEach: 5, introTime: 5.5, splashR: 7,
+  speed: 3.2, r: 0.3, useRange: 1.4, reportRange: 2.2, ghostSpeed: 1.5, camRange: 1.9,
+  chompCd: 16, firstCd: 12, emergeTime: 7, callsEach: 1, meetTime: 45, voteShow: 7, tallyTime: 7, tasksEach: 5, introTime: 5.5, splashR: 7,
   smallGameCd: 6, cdCap: 45, firstK: 0.7,   // the chomp wait: 6 s longer for each player under 8 (and shorter for each one over)
   vision: 5.6, emmettVision: 7,
   botTask: [8, 13], loneR: 3.5, witnessR: 4, huntR: 16,   // computer players: seconds per task; Emmett hunts someone with nobody else within loneR
@@ -194,16 +222,25 @@ const EM = {
   maxPlayers: 15,
 };
 // game settings (the host picks them online)
-const DEF_SET = { map: 'small', emm: 'auto', speed: 1, vision: 1, cd: 'auto', reach: 1 };
-EM.pick.set = Object.assign({}, DEF_SET, store.get('set', {}));
+// reach = chomp distance between the middles of the two characters (1 = touching, 2 = a one-player gap, 3 = a two-player gap)
+const DEF_SET = { map: 'small', emm: 'auto', speed: 1, vision: 1, evision: 1, cd: 'auto', reach: 2, tasks: 'auto', vote: 45, calls: 1, anon: 0, visual: 1 };
 const SETTINGS = [
   ['map', 'MAP', [['small', '🏢 SMALL MAP'], ['big', '🏙️ BIG MAP']]],
   ['emm', 'EMMETTS', [['auto', 'AUTO'], [1, '1'], [2, '2'], [3, '3']]],
-  ['speed', 'SPEED', [[0.8, '🐌 SLOW'], [1, 'NORMAL'], [1.25, '⚡ FAST']]],
-  ['vision', 'VISION', [[0.75, '🔦 SHORT'], [1, 'NORMAL'], [1.35, '💡 FAR']]],
+  ['speed', 'SPEED', [[0.8, '🐌 SLOW'], [1, 'NORMAL'], [1.25, '⚡ FAST'], [1.5, '🚀 SUPER FAST'], [1.85, '💨 LUDICROUS']]],
+  ['vision', 'WORKER VISION', [[0.75, '🔦 SHORT'], [1, 'NORMAL'], [1.35, '💡 FAR']]],
+  ['evision', 'EMMETT VISION', [[0.75, '🔦 SHORT'], [1, 'NORMAL'], [1.35, '💡 FAR'], [1.7, '🌟 SUPER FAR']]],
   ['cd', 'CHOMP WAIT', [['auto', 'AUTO'], [0.7, 'SHORT'], [1.4, 'LONG']]],
-  ['reach', 'CHOMP DISTANCE', [[0.75, 'SHORT'], [1, 'NORMAL'], [1.4, 'LONG']]],
+  ['reach', 'CHOMP DISTANCE', [[1, 'SHORT (TOUCHING)'], [2, 'NORMAL (1 GAP)'], [3, 'LONG (2 GAPS)']]],
+  ['tasks', 'TASKS EACH', [['auto', 'AUTO'], [3, '3'], [5, '5'], [7, '7']]],
+  ['vote', 'VOTE TIME', [[30, '30s'], [45, '45s'], [60, '60s'], [90, '90s']]],
+  ['calls', 'FLOATING TEXT CALLS', [[0, 'NONE'], [1, '1 EACH'], [2, '2 EACH'], [3, '3 EACH']]],
+  ['anon', 'ANONYMOUS VOTES', [[0, 'OFF'], [1, 'ON']]],
+  ['visual', 'VISUAL TASKS', [[1, 'ON'], [0, 'OFF']]],
 ];
+// keep only choices that exist (old saves had different chomp distances)
+const cleanSet = s => { const o = Object.assign({}, DEF_SET); for (const [k, , opts] of SETTINGS) if (s && opts.some(([v]) => String(v) === String(s[k]))) o[k] = s[k]; return o; };
+EM.pick.set = cleanSet(store.get('set', {}));
 // one Emmett for every 5 players, 3 at most (the cloning machine made copies!)
 const autoEmmetts = n => Math.max(1, Math.min(3, Math.floor(n / 5)));
 const emmettsFor = (n, set) => Math.max(1, Math.min(set.emm === 'auto' ? autoEmmetts(n) : +set.emm, Math.floor((n - 1) / 3) || 1));
@@ -255,7 +292,7 @@ MAPS.small = {
       ['break', 'Break Room', 50, 59, '#33302c']], false, 18, 19, 29),
   ],
   // walls inside rooms: sneaky spots behind them
-  blocks: [[54, 6, 57, 6], [15, 8, 21, 8], [3, 24, 8, 24], [56, 21, 56, 27], [28, 6, 32, 7], [49, 5, 52, 5]],
+  blocks: [[55, 6, 57, 6], [16, 8, 19, 8], [4, 24, 7, 24], [56, 22, 56, 25], [29, 6, 31, 6]],
   // furniture: things you can see and bump into (but see over): [x1, y1, x2, y2, kind]
   furn: [[1, 1, 3, 1, 'counter'], [10, 6, 11, 7, 'vending'], [11, 11, 11, 11, 'plant'], [1, 10, 2, 11, 'table'],
     [16, 1, 17, 1, 'counter'], [22, 1, 23, 2, 'machine'], [23, 11, 23, 11, 'plant'], [13, 10, 14, 11, 'crate'],
@@ -284,7 +321,8 @@ MAPS.small = {
     alarm:  { name: 'Reset the alarm', room: 'armory', x: 5.5, y: 21.2 },
     slide:  { name: 'Check the water slide', room: 'slide', x: 44, y: 22 },
   },
-  cams: ['cafe', 'lab', 'admin', 'cells'],
+  cams: [{ room: 'cafe' }, { room: 'hall', name: 'Main Hallway', x: 30, y: 13.1, vx: 30, vy: 15.5, vr: 7 }, { room: 'elec' }, { room: 'cells', vr: 7 }, { room: 'lab' }, { room: 'admin' }],
+  guides: [[16, 15.6, '◀ CAFETERIA'], [44, 15.6, 'ELECTRICAL ▶']],
   slides: [{ x: 45.5, y: 26.5 }, { x: 58.3, y: 2.6 }, { x: 50.5, y: 9.5 }, { x: 14.3, y: 2.5 }, { x: 2.5, y: 27.6 }, { x: 58.2, y: 27.5 }],
   lifts: [],
   deco: [{ k: 'tube', x: 42, y: 23.5 }, { k: 'monitors', at: [[39.5, 1.3], [41.5, 1.3], [43.5, 1.3]] }],
@@ -310,8 +348,8 @@ MAPS.big = {
     { id: 'town', name: 'The Town', x1: 1, y1: 63, x2: 91, y2: 90, floor: '#35532e', outside: true, label: [46, 64.6], extra: [[44, 59, 46, 62]] },
   ],
   // inside walls: Electrical's big wall, shelves, desks... and the town's houses
-  blocks: [[86, 6, 89, 6], [9, 24, 15, 24], [29, 6, 34, 6], [52, 22, 52, 27], [74, 22, 74, 27], [78, 22, 78, 27], [50, 6, 54, 6], [3, 5, 4, 8],
-    [17, 6, 23, 6], [33, 5, 33, 9], [14, 40, 18, 40], [46, 40, 52, 40], [60, 40, 64, 41], [83, 39, 88, 39], [10, 56, 16, 56], [64, 55, 64, 58]],
+  blocks: [[87, 6, 89, 6], [10, 24, 14, 24], [30, 6, 33, 6], [52, 23, 52, 26], [76, 23, 76, 26], [51, 6, 53, 6],
+    [18, 6, 22, 6], [15, 40, 17, 40], [47, 40, 51, 40], [61, 40, 63, 40], [84, 39, 87, 39], [11, 56, 15, 56]],
   houses: [[5, 67, 6, 4, '#c0392b'], [16, 70, 5, 4, '#2f6fd6'], [27, 66, 7, 5, '#8e44ad'], [54, 67, 6, 4, '#d68910'], [66, 70, 5, 5, '#16a085'], [78, 66, 7, 4, '#c0392b'],
     [6, 79, 6, 5, '#7f8c8d'], [20, 82, 5, 4, '#d35400'], [33, 78, 7, 4, '#2f6fd6'], [52, 80, 6, 5, '#16a085'], [66, 82, 5, 4, '#8e44ad'], [80, 78, 7, 5, '#d68910']],
   furn: [[11, 9, 13, 10, 'table'], [12, 4, 13, 5, 'vending'], [1, 11, 1, 11, 'plant'],
@@ -357,8 +395,13 @@ MAPS.big = {
     phone:  { name: 'Contain the Banana Phone', room: 'ee7', x: 27, y: 37, mg: 'banana' },
     calc:   { name: 'Type the code into the Calculator', room: 'ee27', x: 37, y: 37, mg: 'alarm' },
     trash:  { name: 'Pick up trash in the Town', room: 'town', x: 46, y: 74, mg: 'slime', trash: true },
+    coin:   { name: 'Throw a coin in the fountain', room: 'town', x: 46.5, y: 80.6, visual: true },
   },
-  cams: ['cafe', 'cells', 'srl', 'town'],
+  fountain: { x: 46.5, y: 79 },
+  cams: [{ room: 'cafe' }, { room: 'hall', name: 'Main Hallway', x: 46, y: 13.1, vx: 46, vy: 15.5, vr: 8 }, { room: 'elec' }, { room: 'exit', name: 'Surface Exit', vr: 6 },
+    { room: 'cells', vr: 8 }, { room: 'hall4', name: 'Safe Floor Hallway', x: 46, y: 47.1, vx: 46, vy: 49.5, vr: 8 }],
+  guides: [[10, 15.6, '◀ ELEVATOR · CAFETERIA'], [29, 15.6, '◀ ELEVATOR'], [63, 15.6, 'STAIRS ▶'], [82, 15.6, 'STAIRS · ELECTRICAL ▶'],
+    [12, 49.6, '◀ ELEVATOR'], [30, 49.6, '◀ ELEVATOR'], [62, 49.6, 'STAIRS ▶'], [80, 49.6, 'STAIRS ▶'], [45.5, 64, '▲ BACK TO THE BASE'], [45.5, 76.6, '⛲ FOUNTAIN']],
   slides: [{ x: 55.5, y: 9.5 }, { x: 83.3, y: 2.5 }, { x: 90.3, y: 2.6 }, { x: 8.5, y: 27.6 }, { x: 82.5, y: 27.5 }, { x: 13.5, y: 42.6 }, { x: 89.5, y: 36.5 }, { x: 18.5, y: 58.6 }, { x: 46, y: 88.5 }],
   lifts: [{ x: 3.5, y: 21, side: 0, fl: 0, name: 'Elevator' }, { x: 89.5, y: 21, side: 1, fl: 0, name: 'Stairs' }, { x: 3.5, y: 55, side: 0, fl: 1, name: 'Elevator' }, { x: 89.5, y: 55, side: 1, fl: 1, name: 'Stairs' }],
   deco: [{ k: 'tube', x: 13, y: 38 }, { k: 'monitors', at: [[32.5, 28.2], [34.5, 28.2], [36.5, 28.2]] },
@@ -374,7 +417,8 @@ function buildMap(def) {
     R[r.id] = r; carve(r, r.x1, r.y1, r.x2, r.y2); for (const e of r.extra || []) carve(r, ...e);
     r.cx = (r.x1 + r.x2 + 1) / 2; r.cy = (r.y1 + r.y2 + 1) / 2;
     r.fl = def.floors.findIndex(f => r.cy >= f.y0 && r.cy < f.y1);
-    if (r.doorY != null) { const dx = Math.floor((r.x1 + r.x2) / 2); carve(hallOf(r.doorY) || r, dx, r.doorY, dx + 1, r.doorY); }
+    if (r.doorY != null) { const dx = Math.floor((r.x1 + r.x2) / 2), wide = r.x2 - r.x1 >= 7, a = wide ? dx - 1 : dx, b = dx + (wide ? 2 : 1);
+      carve(hallOf(r.doorY) || r, Math.max(r.x1, a), r.doorY, Math.min(r.x2, b), r.doorY); r.doorX = (Math.max(r.x1, a) + Math.min(r.x2, b) + 1) / 2; }
   }
   for (const [x1, y1, x2, y2] of def.blocks || []) for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { walk[y * W + x] = 0; roomAt[y * W + x] = null; }
   for (const [hx, hy, hw, hh] of def.houses || []) for (let y = hy; y < hy + hh; y++) for (let x = hx; x < hx + hw; x++) { walk[y * W + x] = 0; roomAt[y * W + x] = null; }
@@ -382,6 +426,16 @@ function buildMap(def) {
   for (const [x1, y1, x2, y2] of def.furn || []) for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { if (walk[y * W + x]) { walk[y * W + x] = 0; furnAt[y * W + x] = 1; } }
   for (const id in def.tasks) { const t = def.tasks[id]; t.id = id; }
   def.slides.forEach((s, i) => { s.i = i; s.room = (roomAt[Math.floor(s.y) * W + Math.floor(s.x)] || {}).name || ''; });
+  // floor signs (like Among Us): the room's name painted on the hallway floor in front of each door, plus some arrows
+  const short = n => n.replace(/^[A-ZĚ]+\d+ · /, '').replace(/ 1–12$/, '').toUpperCase();
+  def.signs = def.rooms.filter(r => r.doorX != null && !r.hall && hallOf(r.doorY)).map(r => ({ x: r.doorX, y: r.top ? r.doorY + 1.55 : r.doorY - 0.45, t: (r.top ? '▲ ' : '▼ ') + short(r.name) }))
+    .concat((def.guides || []).map(([x, y, t]) => ({ x, y, t, big: true })));
+  // the cameras: a little black dot on the wall, looking at the middle of the room
+  def.camList = (def.cams || []).map(c => { const r = R[c.room], o = { room: c.room, name: c.name || r.name, x: c.x != null ? c.x : r.cx, y: c.y != null ? c.y : r.y1 + 0.12, vx: c.vx != null ? c.vx : r.cx, vy: c.vy != null ? c.vy : r.cy, vr: c.vr || 5 };
+    // don't look out from inside a wall: move to the nearest open spot
+    const open = (x, y) => see[Math.floor(y) * W + Math.floor(x)] === 1;
+    if (!open(o.vx, o.vy)) find: for (let d = 1; d < 5; d++) for (const [dx, dy] of [[0, -d], [0, d], [-d, 0], [d, 0]]) if (open(o.vx + dx, o.vy + dy)) { o.vx += dx; o.vy += dy; break find; }
+    return o; });
   Object.assign(def, { walk, see, furnAt, roomAt, R, built: true, prev: new Int32Array(W * H), seenAt: new Int32Array(W * H), gen: 0 });
   return def;
 }
@@ -484,7 +538,7 @@ $('#chars').addEventListener('click', e => { const b = e.target.closest('[data-w
 $('#colors').addEventListener('click', e => { const b = e.target.closest('[data-color]'); if (!b) return; const id = charById(EM.pick.who).id;
   EM.pick.colors[id] = b.dataset.color; store.set('colors', EM.pick.colors); renderMenu(); netPick(); });
 $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b || (NET.room && !NET.host)) return; EM.pick.mode = b.dataset.mode; store.set('mode', EM.pick.mode); renderMenu(); if (NET.host) rref(`rooms/${NET.room}/meta`).update({ mode: EM.pick.mode }); });
-function curSet() { return NET.room && !NET.host ? Object.assign({}, DEF_SET, (NET.meta || {}).set || {}) : EM.pick.set; }
+function curSet() { return NET.room && !NET.host ? cleanSet((NET.meta || {}).set || {}) : EM.pick.set; }
 function renderSettings() {
   const set = curSet(), mine = !(NET.room && !NET.host);
   $('#settings').innerHTML = SETTINGS.map(([k, name, opts]) => `<div class="setting"><b>${name}</b><div class="seg">${opts.map(([v, lab]) =>
@@ -514,7 +568,7 @@ function mkPlayer(o, i, n) {
     bot: false, path: [], taskT: 0, think: 0, sus: {}, seen: {} }, o);
 }
 function startGame(list, opts = {}) {
-  const me = charById(EM.pick.who), set = Object.assign({}, DEF_SET, opts.set || EM.pick.set);
+  const me = charById(EM.pick.who), set = cleanSet(opts.set || EM.pick.set);
   setMap(set.map);
   if (!list) {   // offline: you + computer players
     const pool = shuffle(CHARS.filter(c => c.id !== me.id && c.id !== 'stickman' && c.id !== 'find-xmas'));
@@ -526,10 +580,12 @@ function startGame(list, opts = {}) {
   const emms = opts.emmetts ? players.filter(p => opts.emmetts.includes(p.id)) : shuffle(players).slice(0, ne);
   emms.forEach(p => p.emmett = true);
   const ids = Object.keys(TASKS);
-  const each = players.length <= 3 ? 2 : players.length <= 4 ? 3 : players.length <= 6 ? 4 : EM.tasksEach;   // fewer tasks in small games
-  for (const p of players) { p.realLook = p.look; p.realLabel = p.label; p.tasks = shuffle(ids).slice(0, each); }
+  const auto = players.length <= 3 ? 2 : players.length <= 4 ? 3 : players.length <= 6 ? 4 : EM.tasksEach;   // AUTO: fewer tasks in small games
+  const each = Math.min(ids.length, set.tasks === 'auto' ? auto : +set.tasks);
+  for (const p of players) { p.realLook = p.look; p.realLabel = p.label; p.tasks = shuffle(ids).slice(0, each); p.calls = +set.calls; }
   G = { players, mode: opts.mode || EM.pick.mode, set, emmN: emms.length, phase: 'intro', t: 0, phaseT: EM.introTime, bodies: [], fx: [], fxN: 0, meetNo: 0, meet: null, eject: null, win: null,
-    host: !!opts.host, client: false, me: players.find(p => p.ctl === 'local') || players[0], last: performance.now(), doorsLocked: 0, hearts: [] };
+    host: !!opts.host, client: false, me: players.find(p => p.ctl === 'local') || players[0], last: performance.now(), doorsLocked: 0, hearts: [], gchat: [], echat: [], camOn: 0 };
+  SC.seen = 0; SC.open = false; CAMV.open = false; MAPV.open = false;
   G.watch = G.me;
   for (const p of emms) p.cd = firstWait();
   for (const p of players) loadLook(p.look);
@@ -545,6 +601,7 @@ function openStage() {
   sizeCanvas(); requestAnimationFrame(frame);
 }
 function closeStage() {
+  closeMap(); closeCams(); SC.open = false; $('#scBox').hidden = true; $('#scBtn').hidden = true;
   G = null; $('#stage').hidden = true; $('#menu').hidden = false; document.body.classList.remove('playing'); closeMG(); closeLift(); renderMenu(); renderLobby();
 }
 $('#quitBtn').addEventListener('click', () => { if (NET.room) backToRoom(); else closeStage(); });
@@ -552,7 +609,7 @@ $('#quitBtn').addEventListener('click', () => { if (NET.room) backToRoom(); else
 const crewAlive = () => G.players.filter(p => p.alive && !p.emmett);
 const emmAlive = () => G.players.filter(p => p.alive && p.emmett);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const visionOf = p => (p.emmett ? EM.emmettVision : EM.vision) * (G.set.vision || 1);
+const visionOf = p => p.emmett ? EM.emmettVision * (G.set.evision || 1) : EM.vision * (G.set.vision || 1);
 // can o see p right now? (close enough, same floor, no wall in the way, not hiding in a slide)
 const canSee = (o, p, r) => p.inSlide == null && o.inSlide == null && dist(o, p) <= (r || visionOf(o)) && floorOf(o.y) === floorOf(p.y) && los(o.x, o.y, p.x, p.y);
 function taskBar() {
@@ -561,10 +618,23 @@ function taskBar() {
   return { d, t };
 }
 // move with walls (circle against the map grid)
+// you slide along walls, and get nudged around corners and into doorways instead of getting stuck
 function moveBy(p, dx, dy) {
-  const r = EM.r, ox = p.x, oy = p.y;
-  if (freeAt(p.x + dx, p.y, r)) p.x += dx;
-  if (freeAt(p.x, p.y + dy, r)) p.y += dy;
+  const r = EM.r, ox = p.x, oy = p.y, step = Math.hypot(dx, dy);
+  if (!p.alive) {   // ghosts float through walls (but stay on their floor and inside the map)
+    const F = MAP.floors[floorOf(p.y)];
+    p.x = Math.max(0.5, Math.min(MW - 0.5, p.x + dx)); p.y = Math.max(F.y0 + 0.5, Math.min(F.y1 - 0.5, p.y + dy));
+  } else {
+    let mx = false, my = false;
+    if (freeAt(p.x + dx, p.y, r)) { p.x += dx; mx = true; }
+    if (freeAt(p.x, p.y + dy, r)) { p.y += dy; my = true; }
+    // blocked mostly-straight? look a little to each side for an opening and slide toward it
+    const nudge = (along, side) => { for (const k of [0.25, 0.5, 0.75]) for (const sgn of [1, -1]) {
+      const sx = side === 'y' ? 0 : sgn * k, sy = side === 'y' ? sgn * k : 0;
+      if (freeAt(p.x + sx + (along === 'x' ? dx : 0), p.y + sy + (along === 'y' ? dy : 0), r) && freeAt(p.x + sx * 0.3, p.y + sy * 0.3, r)) return sgn; } return 0; };
+    if (!mx && Math.abs(dx) > Math.abs(dy) * 1.5 && Math.abs(dx) > 1e-4) { const sgn = nudge('x', 'y'); if (sgn && freeAt(p.x, p.y + sgn * step * 0.8, r)) p.y += sgn * step * 0.8; }
+    if (!my && Math.abs(dy) > Math.abs(dx) * 1.5 && Math.abs(dy) > 1e-4) { const sgn = nudge('y', 'x'); if (sgn && freeAt(p.x + sgn * step * 0.8, p.y, r)) p.x += sgn * step * 0.8; }
+  }
   p.walkT += Math.hypot(p.x - ox, p.y - oy);
   if (Math.abs(dx) > 0.001) p.face = dx > 0 ? 1 : -1;
 }
@@ -579,7 +649,7 @@ function nearestStation(p) {
   return best;
 }
 const nearBody = p => G.bodies.find(b => dist(p, b) < EM.reportRange && floorOf(b.y) === floorOf(p.y) && los(p.x, p.y, b.x, b.y));
-const chompR = () => EM.chompRange * ((G && G.set && G.set.reach) || 1);
+const chompR = () => +((G && G.set && G.set.reach) || 2);
 function nearVictim(p) {
   let best = null, bd = chompR();
   for (const o of G.players) if (o !== p && o.alive && !o.emmett && o.inSlide == null) { const d = dist(p, o); if (d < bd && los(p.x, p.y, o.x, o.y)) { bd = d; best = o; } }
@@ -593,7 +663,7 @@ function doChomp(p, copy) {
   if (G.mode === 'emerge' && p.emerged <= 0) return;
   if (copy && (p.kills < 2 || p.copiedOnce)) return;
   const v = nearVictim(p); if (!v) return;
-  v.alive = false; p.kills++; p.cd = chompWait(); p.emerged = 0;
+  v.alive = false; v.killedBy = p.label; p.kills++; p.cd = chompWait(); p.emerged = 0;
   addFx({ k: 'chomp', x: v.x, y: v.y, by: p.id });
   // everyone who could see it saw Emmett pop out
   for (const o of G.players) if (o.alive && !o.emmett && (canSee(o, p) || canSee(o, v))) o.sus[p.id] = (o.sus[p.id] || 0) + 12;
@@ -607,9 +677,9 @@ function doChomp(p, copy) {
 }
 // the chomp wait: longer when each Emmett has fewer people to chomp (small games), shorter in big ones
 function chompWait() {
-  const n = G.players.length, k = (n - G.emmN) / G.emmN, base = Math.max(9, Math.min(EM.cdCap, EM.chompCd + (7 - k) * EM.smallGameCd)) * (G.emmN > 1 ? (G.set.map === 'big' ? 1.5 : 1.25) : 1);   // more Emmetts: each one waits longer
-  const mul = G.set.cd === 'auto' ? 1 : +G.set.cd;
-  return Math.max(6, base * mul);
+  const n = G.players.length, k = (n - G.emmN) / G.emmN, base = Math.max(9, Math.min(EM.cdCap, EM.chompCd + (7 - k) * EM.smallGameCd)) * (G.emmN > 1 ? (G.set.map === 'big' ? 1.2 : 1.25) : G.set.map === 'big' ? 0.9 : 1);   // more Emmetts: each one waits longer
+  const mul = (G.set.cd === 'auto' ? 1 : +G.set.cd) / Math.max(1, +G.set.speed || 1);   // faster games: everyone gets around quicker, so Emmett waits less
+  return Math.max(5, base * mul);
 }
 const firstWait = () => Math.max(EM.firstCd, chompWait() * (G.players.length <= 3 ? 1 : EM.firstK));   // the first chomp of the game (and after a vote)
 function doEmerge(p) {
@@ -637,12 +707,15 @@ function slideTo(p, dir) {
 function taskDone(p, id) {
   if (p.emmett || !p.tasks.includes(id) || p.done.includes(id)) return;
   p.done.push(id);
-  if (id === 'doors') G.doorsLocked = 8;
-  if (id === 'hug') G.hearts.push({ t: 0 });
+  if (+G.set.visual) {   // visual tasks: everyone nearby sees it happen (with VISUAL TASKS off, nothing shows)
+    if (id === 'doors') G.doorsLocked = 8;
+    if (id === 'hug') G.hearts.push({ t: 0 });
+    if (id === 'coin' && MAP.fountain) addFx({ k: 'coin', x: p.x, y: p.y });
+  }
   checkWin();
 }
 function startMeeting(by, why, body) {
-  G.meetNo++; G.phase = 'meeting'; G.phaseT = EM.meetTime;
+  G.meetNo++; G.phase = 'meeting'; G.phaseT = +G.set.vote || EM.meetTime;
   G.meet = { no: G.meetNo, by: by.id, byLabel: by.label, why, body: body ? body.label : '', skin: !!(body && body.skin), snail: !!body && !body.skin && /snail/.test(baseOf(body.look)), votes: {}, chat: [], acc: [] };
   for (const p of G.players) { p.path = []; p.taskT = 0; if (p.inSlide != null) { p.inSlide = null; } }
   // computer players think about who they saw near the body
@@ -650,8 +723,11 @@ function startMeeting(by, why, body) {
     if (q === o || !q.alive) continue; const s = o.seen[q.id];
     if (s && G.t - s.t < 25 && Math.hypot(s.x - body.x, s.y - body.y) < 4.5 && floorOf(s.y) === floorOf(body.y)) o.sus[q.id] = (o.sus[q.id] || 0) + (q === by ? 2 : 5);
   }
-  for (const p of G.players) if (p.bot && p.alive) { p.voteAt = rnd(12, 30); p.chatAt = Math.random() < 0.75 ? rnd(2, 10) : 99; p.chatted = 0; }
+  const vk = (+G.set.vote || EM.meetTime) / EM.meetTime;   // computer players take longer with a longer vote time
+  for (const p of G.players) if (p.bot && p.alive) { p.voteAt = Math.min(rnd(12, 30) * vk, G.phaseT - 2); p.chatAt = Math.random() < 0.75 ? rnd(2, 10) : 99; p.chatted = 0; }
 }
+// if you're the only real person in the game, the vote waits until you've voted (or skipped)
+function soloWait() { const humans = G.players.filter(p => !p.bot); return humans.length === 1 && humans[0].alive && !G.meet.votes[humans[0].id]; }
 function castVote(p, target) { if (!G.meet || !p.alive || G.phase !== 'meeting' || G.meet.votes[p.id]) return; G.meet.votes[p.id] = target; }
 function endMeeting() {
   const tally = {};
@@ -661,7 +737,8 @@ function endMeeting() {
   const out = tie || top === 'skip' ? null : G.players.find(p => p.id === top);
   const why = !Object.keys(tally).length ? 'none' : tie ? 'tie' : top === 'skip' ? 'skip' : 'out';
   if (out) out.alive = false;
-  G.eject = { who: out ? out.label : '', look: out ? out.look : '', was: out ? !!out.emmett : false, why, tally, left: emmAlive().length, n: G.emmN };
+  G.eject = { who: out ? out.label : '', look: out ? out.look : '', was: out ? !!out.emmett : false, why, tally, left: emmAlive().length, n: G.emmN,
+    anon: +G.set.anon ? 1 : 0, votes: +G.set.anon ? null : Object.assign({}, G.meet.votes) };
   G.phase = 'eject'; G.phaseT = EM.voteShow; G.meet.done = true;
   checkWin();
 }
@@ -676,7 +753,7 @@ function checkWin() {
   if (!ea) G.win = 'crew';
   else if (tb.d >= tb.t) G.win = 'tasks';
   else if (crew <= ea) G.win = 'emmett';
-  if (G.win && G.phase !== 'eject') { G.phase = 'over'; G.phaseT = 99; }
+  if (G.win && G.phase !== 'eject' && G.phase !== 'tally') { G.phase = 'over'; G.phaseT = 99; }
 }
 
 // ----- computer players -----
@@ -761,28 +838,35 @@ function botVote(p) {
 function step(dt) {
   G.t += dt; G.phaseT -= dt;
   G.fx.forEach(f => f.t += dt); G.fx = G.fx.filter(f => f.t < 2.5);
+  G.camOn = G.players.some(p => p.ctl === 'local' ? CAMV.open || (MG.open && MG.id === 'cams') : p.ctl !== 'bot' && (NET.inputs[p.ctl] || {}).cam) ? 1 : 0;
   G.hearts.forEach(h => h.t += dt); G.hearts = G.hearts.filter(h => h.t < 3);
   G.doorsLocked = Math.max(0, G.doorsLocked - dt);
   if (G.phase === 'intro') { if (G.phaseT <= 0) { G.phase = 'play'; } return; }
+  botSChat(dt);
   if (G.phase === 'meeting') {
     for (const p of G.players) if (p.bot && p.alive) { p.chatAt -= dt; if (p.chatAt <= 0) { p.chatAt = Math.random() < 0.35 ? rnd(4, 10) : 99; addChat(p, botLine(p)); }
       if (!G.meet.votes[p.id]) { p.voteAt -= dt; if (p.voteAt <= 0) castVote(p, botVote(p)); } }
     const alive = G.players.filter(p => p.alive);
-    if (G.phaseT <= 0 || alive.every(p => G.meet.votes[p.id])) endMeeting();
+    G.meet.wait = soloWait(); if (G.meet.wait) G.phaseT = Math.max(0, G.phaseT);
+    if ((G.phaseT <= 0 && !G.meet.wait) || alive.every(p => G.meet.votes[p.id])) endMeeting();
     return;
   }
-  if (G.phase === 'eject') { if (G.phaseT <= 0) { if (G.win) { G.phase = 'over'; G.phaseT = 99; } else afterEject(); } return; }
+  // after the lava ball: the vote results, then back to the game
+  if (G.phase === 'eject') { if (G.phaseT <= 0) { G.phase = 'tally'; G.phaseT = EM.tallyTime; } return; }
+  if (G.phase === 'tally') { if (G.phaseT <= 0 || G.skipTally) { G.skipTally = false; if (G.win) { G.phase = 'over'; G.phaseT = 99; } else afterEject(); } return; }
   if (G.phase !== 'play') return;
   const speed = EM.speed * (G.set.speed || 1);
   for (const p of G.players) {
     let dir = { x: 0, y: 0 };
     if (p.ctl === 'bot') dir = botStep(p, dt);
-    else if (p.ctl === 'local') { if (!MG.open && !LIFT.open) { dir = { x: (K.right - K.left) + K.pad.x, y: (K.down - K.up) + K.pad.y }; } }
+    else if (p.ctl === 'local') { if (!MG.open && !CAMV.open) { dir = { x: (K.right - K.left) + K.pad.x, y: (K.down - K.up) + K.pad.y }; } }
     else { const i = NET.inputs[p.ctl] || {}; dir = { x: +i.x || 0, y: +i.y || 0 }; netActions(p, i); }
+    if (Math.hypot(dir.x, dir.y) > 1) { const k = Math.hypot(dir.x, dir.y); dir.x /= k; dir.y /= k; }
     if (p.inSlide != null) dir = { x: 0, y: 0 };
     const m = Math.hypot(dir.x, dir.y);
     p.moving = m > 0.15;
-    if (p.moving) { const sp = speed * (p.emerged > 0 ? 1.2 : 1) * dt / Math.max(1, m); moveBy(p, dir.x * sp, dir.y * sp); }
+    // the joystick: a small push walks slowly, anything past halfway is full speed (ghosts float 1.5x faster)
+    if (p.moving) { const full = Math.min(1, (m - 0.15) / 0.4 + 0.25), sp = speed * full * (p.emerged > 0 ? 1.2 : 1) * (p.alive ? 1 : EM.ghostSpeed) * dt / m; moveBy(p, dir.x * sp, dir.y * sp); }
     if (p.emmett) { p.cd = Math.max(0, p.cd - (p.inSlide != null ? dt * 0.5 : dt)); if (p.emerged > 0) { p.emerged -= dt; if (p.emerged <= 0) p.cd = Math.max(p.cd, 6); } }
   }
   // computer players remember where they last saw everyone, and who was standing over a body
@@ -803,6 +887,8 @@ const KEYS = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S:
 addEventListener('keydown', e => {
   if (!G || MG.open) { if (MG.open && e.key === 'Escape') closeMG(); return; }
   if (e.target.closest && e.target.closest('input, textarea')) return;
+  if (e.key === 'Escape') { closeMap(); closeCams(); SC.open = false; return; }
+  if (CAMV.open) return;
   if (G.me && G.me.inSlide != null && KEYS[e.key] === 'left') { e.preventDefault(); return act('sprev'); }
   if (G.me && G.me.inSlide != null && KEYS[e.key] === 'right') { e.preventDefault(); return act('snext'); }
   if (KEYS[e.key]) { K[KEYS[e.key]] = 1; e.preventDefault(); }
@@ -813,19 +899,29 @@ addEventListener('keydown', e => {
   else if (e.key === 'f' || e.key === 'F') act('emerge');
   else if (e.key === 'c' || e.key === 'C') act('call');
   else if (e.key === 'v' || e.key === 'V') act('slide');
+  else if (e.key === 'm' || e.key === 'M' || e.key === 'Tab') { e.preventDefault(); act('map'); }
+  else if (e.key === 'g' || e.key === 'G') act('cams');
 });
 addEventListener('keyup', e => { if (KEYS[e.key]) K[KEYS[e.key]] = 0; });
 addEventListener('blur', () => Object.assign(K, { up: 0, down: 0, left: 0, right: 0 }));
+// the joystick: touch anywhere on the left side of the screen and it pops up under your thumb
 (() => {
-  const pad = $('#pad'), knob = $('#knob'); let id = null;
-  const mv = e => { const r = pad.getBoundingClientRect(), max = r.width / 2 - 10; let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2; const d = Math.hypot(dx, dy); if (d > max) { dx *= max / d; dy *= max / d; }
+  const pad = $('#pad'), knob = $('#knob'), cv = $('#cv'); let id = null, cx = 0, cy = 0;
+  const mv = e => { const max = pad.offsetWidth / 2 - 8; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > max) { dx *= max / d; dy *= max / d; }
     knob.style.transform = `translate(${dx}px,${dy}px)`; K.pad = { x: dx / max, y: dy / max }; };
-  const end = () => { id = null; knob.style.transform = ''; K.pad = { x: 0, y: 0 }; };
-  pad.addEventListener('pointerdown', e => { id = e.pointerId; pad.setPointerCapture(id); mv(e); e.preventDefault(); });
-  pad.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); });
-  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+  const end = e => { if (e && e.pointerId !== id) return; id = null; knob.style.transform = ''; K.pad = { x: 0, y: 0 }; pad.classList.remove('float'); pad.style.left = pad.style.top = ''; };
+  const start = (e, floating) => {
+    if (id != null) return; id = e.pointerId;
+    if (floating) { const st = $('#stage').getBoundingClientRect(), half = pad.offsetWidth / 2; pad.classList.add('float'); pad.style.left = (e.clientX - st.left - half) + 'px'; pad.style.top = (e.clientY - st.top - half) + 'px'; cx = e.clientX; cy = e.clientY; }
+    else { const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+    try { (floating ? cv : pad).setPointerCapture(id); } catch {}
+    mv(e); e.preventDefault();
+  };
+  pad.addEventListener('pointerdown', e => start(e, false));
+  cv.addEventListener('pointerdown', e => { if (pad.hidden || !G || e.pointerType === 'mouse' || e.clientX > cv.clientWidth * 0.5) return; start(e, true); });
+  for (const el of [pad, cv]) { el.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); }
 })();
-for (const [b, a] of [['#bUse', 'use'], ['#bReport', 'report'], ['#bCall', 'call'], ['#bChomp', 'chomp'], ['#bCopy', 'copy'], ['#bEmerge', 'emerge'], ['#bSlide', 'slide'], ['#bPrev', 'sprev'], ['#bNext', 'snext'], ['#bLift', 'lift']])
+for (const [b, a] of [['#bCams', 'cams'], ['#bUse', 'use'], ['#bReport', 'report'], ['#bCall', 'call'], ['#bChomp', 'chomp'], ['#bCopy', 'copy'], ['#bEmerge', 'emerge'], ['#bSlide', 'slide'], ['#bPrev', 'sprev'], ['#bNext', 'snext'], ['#bLift', 'lift']])
   $(b).addEventListener('click', () => act(a));
 // no zooming by double-tapping (or pinching) while playing
 ['dblclick', 'gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
@@ -842,10 +938,12 @@ function canDo() {
   const chompOK = emm && me.alive && !slid && (G.mode !== 'emerge' || me.emerged > 0) && me.cd <= 0 && !!nearVictim(me);
   return { use: !emm && !slid && !!nearestStation(meView()), report: me.alive && !slid && !!nearBody(me), call: me.alive && !slid && (r.calls ?? me.calls) > 0 && G.t > 10 && nearPhone(me),
     chomp: chompOK, copy: chompOK && kills >= 2 && !copied, emerge: emm && me.alive && !slid && G.mode === 'emerge' && me.emerged <= 0 && me.cd <= 0,
-    slide: emm && me.alive && (slid || !!nearSlide(me)), slid, lift: !slid && !!nearLift(me), emm };
+    slide: emm && me.alive && (slid || !!nearSlide(me)), slid, lift: !slid && !!nearLift(me), cams: !slid && nearCams(me), emm };
 }
 function act(what) {
   if (!G || G.phase !== 'play') return;
+  if (what === 'cams') return openCams();
+  if (what === 'map') return MAPV.open ? closeMap() : openMap();
   if (what === 'use') {
     if (myRole().emmett) return;
     const id = nearestStation(meView()); if (id) openMG(id); return;
@@ -923,7 +1021,7 @@ function openMG(id) {
       $('#giveBread').onclick = () => { MG.bread = false; if (!G.client) G.me.bread = false; finishMG(); };
     }
   } else if (kind === 'hug' || kind === 'cams' || kind === 'slide' || kind === 'hold') {
-    const pic = kind === 'hug' ? '<img src="img/glob.png" alt="" style="height:120px">' : kind === 'slide' ? '<div style="font-size:70px">🛝💦</div>' : kind === 'hold' ? `<div style="font-size:64px">${T.icon || '✋'}</div>` : `<div class="cams" id="camList"></div>`;
+    const pic = kind === 'hug' ? '<img src="img/glob.png" alt="" style="height:120px">' : kind === 'slide' ? '<div style="font-size:70px">🛝💦</div>' : kind === 'hold' ? `<div style="font-size:64px">${T.icon || '✋'}</div>` : `<div class="cam-grid" id="camList" style="background:#1a1d22;padding:6px;border-radius:8px"></div>`;
     html += `<p class="note">${kind === 'hug' ? 'Hold the button to give Glob a big hug. (Everyone can see the hearts!)' : kind === 'cams' ? 'Hold WATCH to look through the cameras for a bit.' : kind === 'hold' ? esc(T.note) : 'Hold to check that the water slide is working.'}</p>
       <div class="mg-area">${pic}<div class="hold"><i id="holdBar"></i></div><button class="btn blue" id="holdBtn">${kind === 'hug' ? '🤗 HOLD TO HUG' : kind === 'cams' ? '📹 HOLD TO WATCH' : kind === 'hold' ? esc(T.btn) : '✋ HOLD TO CHECK'}</button></div>`;
     P.innerHTML = html + close;
@@ -932,10 +1030,9 @@ function openMG(id) {
     btn.addEventListener('pointerdown', down); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, up));
     const tick = setInterval(() => {
       if (!MG.open || MG.id !== id) return clearInterval(tick);
-      if (kind === 'cams') renderCams();
       if (held) { prog += 0.1; $('#holdBar').style.width = Math.min(100, prog / need * 100) + '%'; if (prog >= need) { clearInterval(tick); finishMG(); } }
     }, 100);
-    if (kind === 'cams') renderCams();
+    if (kind === 'cams') { camGrid($('#camList')); if (G.client) sendInput(true); }
   } else if (kind === 'slime') {
     html += `<p class="note">${T.trash ? 'Tap all the trash to pick it up.' : 'Tap all the slime to mop it up.'}</p><div class="mg-area" id="slimeArea" style="height:240px${T.trash ? ';background:#5d8a4e' : ''}"></div>`;
     P.innerHTML = html + close; const A = $('#slimeArea'); let n = 6;
@@ -974,18 +1071,25 @@ function openMG(id) {
     play();
     P.querySelector('.lights').onclick = e => { const b = e.target.closest('[data-li]'); if (!b || !ready) return; flash(+b.dataset.li, 200);
       if (+b.dataset.li === seq[pos]) { if (++pos === seq.length) finishMG(); } else { toast('Oops! Watch again.'); play(); } };
+  } else if (kind === 'coin') {   // toss a coin: drag it up and let go (or just tap it)
+    html += `<p class="note">${+G.set.visual ? 'Flick the coin into the fountain. (Everyone nearby sees it fly in!)' : 'Flick the coin into the fountain.'}</p>
+      <div class="mg-area" id="coinArea" style="height:260px;overflow:hidden;touch-action:none;background:linear-gradient(#bfe6ff,#e9f7ff)">
+        <div style="position:absolute;left:50%;top:22px;transform:translateX(-50%);width:170px;height:70px;border-radius:50%;background:#9aa4ae;border:4px solid #111"><div id="coinWater" style="position:absolute;inset:10px 14px;border-radius:50%;background:#4fc3ff"></div></div>
+        <div id="coin" style="position:absolute;left:50%;bottom:18px;width:58px;height:58px;margin-left:-29px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a0,#f2c81e 55%,#b8860b);border:4px solid #111;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#8a6200">¢</div>
+      </div>`;
+    P.innerHTML = html + close;
+    const coin = $('#coin'); let y0 = null, gone = false;
+    const toss = () => { if (gone) return; gone = true; coin.style.transition = 'transform .6s cubic-bezier(.3,.9,.4,1)'; coin.style.transform = 'translateY(-185px) scale(.45) rotate(540deg)';
+      setTimeout(() => { coin.style.opacity = 0; const w = $('#coinWater'); if (w) { w.style.transition = 'box-shadow .5s'; w.style.boxShadow = '0 0 0 10px rgba(255,255,255,.7) inset'; } }, 600); setTimeout(finishMG, 1100); };
+    coin.addEventListener('pointerdown', e => { y0 = e.clientY; coin.setPointerCapture(e.pointerId); e.preventDefault(); });
+    coin.addEventListener('pointermove', e => { if (y0 != null && !gone) coin.style.transform = `translateY(${Math.min(0, e.clientY - y0)}px)`; });
+    coin.addEventListener('pointerup', e => { if (y0 == null) return; y0 = null; toss(); });
   }
   $('#mg').hidden = false;
   const c = $('#mgClose'); if (c) c.onclick = closeMG;
 }
-function renderCams() {
-  const box = $('#camList'); if (!box || !G) return;
-  const seeIn = MAP.cams.map(id => R[id]);
-  box.innerHTML = seeIn.map(r => { const who = G.players.filter(p => p.alive && !p.copied && p.inSlide == null && roomOf(p.x, p.y) === r && !(p.id === G.me.id));
-    return `<div class="cam"><b>CAM · ${esc(r.name)}</b><br>${who.length ? who.map(p => esc(p.label) + (p.emerged > 0 ? ' 👹' : '')).join('<br>') : '<i>nobody</i>'}</div>`; }).join('');
-}
 function finishMG() { const id = MG.id; closeMG(); myDone(id); toast('✅ Task done!'); }
-function closeMG() { MG.open = false; MG.id = null; $('#mg').hidden = true; }
+function closeMG() { const wasCams = MG.id === 'cams'; MG.open = false; MG.id = null; $('#mg').hidden = true; if (wasCams && !CAMV.open) { CAMV.cvs = []; if (G && G.client) sendInput(true); } }
 
 /* ---------- meetings (Floating Text runs the vote, and everyone can chat) ---------- */
 let meetSeen = 0, meetShown = '', myVote = null, chatSeen = -1;
@@ -1028,11 +1132,12 @@ function botLine(p) {
 }
 function renderMeeting() {
   const m = G.meet, box = $('#meet');
-  if (!m || (G.phase !== 'meeting' && G.phase !== 'eject')) { box.hidden = true; meetShown = ''; return; }
-  closeMG(); box.hidden = false;
-  if (meetSeen !== m.no) { meetSeen = m.no; myVote = null; chatSeen = -1; }
+  if (!m || (G.phase !== 'meeting' && G.phase !== 'eject' && G.phase !== 'tally')) { box.hidden = true; meetShown = ''; return; }
+  closeMG(); closeCams(); closeMap(); box.hidden = false;
+  if (meetSeen !== m.no) { meetSeen = m.no; myVote = null; chatSeen = -1; VOTE.ask = null; }
   const P = $('#meetPanel'), alive = G.me.alive, key = m.no + G.phase;
   if (G.phase === 'eject') { box.hidden = true; return; }   // the lava ball animation plays on the canvas
+  if (G.phase === 'tally') { if (meetShown !== key) { meetShown = key; P.innerHTML = tallyHTML(); } const t = $('#tallyTime'); if (t) t.textContent = `Back to the game in ${Math.max(0, Math.ceil(G.phaseT))}...`; return; }
   if (G.phase === 'eject-old') {
     if (meetShown === key) return; meetShown = key;
     const e = G.eject || {};
@@ -1049,11 +1154,17 @@ function renderMeeting() {
       <p class="note" id="mTime"></p>
       <div class="meet-grid" id="mGrid"></div>
       <div class="row" style="justify-content:center"><button class="btn" data-vote="skip" id="mSkip">⏭ SKIP VOTE</button></div>
+      <div class="confirm" id="mAsk" hidden></div>
       <div class="chat" id="mChat"></div>
       ${alive ? `<form class="chat-row" id="mChatForm"><input id="mChatIn" maxlength="70" autocomplete="off" placeholder="Say something... (be nice!)"><button class="btn small blue">SEND</button></form>
-      <div class="quick-chat">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : '<p class="note">Ghosts can watch, but can\'t talk or vote.</p>'}`;
+      <div class="quick-chat">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : '<p class="note">Ghosts can\'t vote or talk here. Use 👻 GHOST CHAT (top right) to talk to the other ghosts!</p>'}`;
   }
-  $('#mTime').textContent = `Floating Text says: "Who is Emmett? Talk it out, then vote!" · ${Math.max(0, Math.ceil(G.phaseT))}s left`;
+  $('#mTime').textContent = m.wait && G.phaseT <= 0 ? 'Floating Text says: "Take your time! I\'m waiting for YOUR vote."' : `Floating Text says: "Who is Emmett? Talk it out, then vote!" · ${Math.max(0, Math.ceil(G.phaseT))}s left`;
+  const ask = $('#mAsk'), askKey = VOTE.ask && !myVote ? VOTE.ask : '';
+  if (ask.dataset.k !== askKey) { ask.dataset.k = askKey; ask.hidden = !askKey;
+    if (askKey) { const o = G.players.find(p => p.id === askKey);
+      ask.innerHTML = askKey === 'skip' ? `<b>Skip your vote?</b><div class="row" style="justify-content:center;margin-top:8px"><button class="btn green" data-yes="1">✔ YES, SKIP</button><button class="btn" data-no="1">✕ NO</button></div>`
+        : `<img src="${charPic(o ? o.look : '')}" alt=""><b>Vote for ${esc(o ? o.label : '?')}?</b><div class="row" style="justify-content:center;margin-top:8px"><button class="btn red" data-yes="1">✔ YES, VOTE</button><button class="btn" data-no="1">✕ NO</button></div>`; } }
   const votedIds = Object.keys(m.votes || {}), sig = votedIds.join() + '|' + myVote + '|' + G.players.map(p => p.alive ? 1 : 0).join('');
   if ($('#mGrid').dataset.sig !== sig) $('#mGrid').dataset.sig = sig, $('#mGrid').innerHTML = G.players.filter(p => !p.copied).map(p => `<button type="button" class="voter ${p.alive ? '' : 'dead'} ${myVote === p.id ? 'picked' : ''}" data-vote="${p.id}" ${!p.alive || !alive || myVote ? 'disabled' : ''}>
       <img src="${charPic(p.look)}" alt=""><span ${(myRole().mates || []).includes(p.id) ? 'style="color:#d22"' : ''}>${esc(p.label)}${p.id === G.me.id ? ' (you)' : ''}<small>${votedIds.includes(p.id) ? '✔ voted' : p.alive ? '' : 'gone'}</small></span></button>`).join('');
@@ -1070,13 +1181,145 @@ function sendChat(text) {
   setTimeout(renderMeeting, 50);
 }
 $('#meetPanel').addEventListener('submit', e => { if (e.target.id !== 'mChatForm') return; e.preventDefault(); const i = $('#mChatIn'); sendChat(i.value); i.value = ''; });
+// voting: tapping someone asks "are you sure?" first, and while you're typing in the chat, tapping people doesn't vote at all
+const VOTE = { ask: null, typing: false };
+$('#meetPanel').addEventListener('pointerdown', e => { VOTE.typing = document.activeElement && document.activeElement.id === 'mChatIn'; }, true);
+$('#meetPanel').addEventListener('focusin', e => { if (e.target.id === 'mChatIn') VOTE.ask = null, renderMeeting(); });
 $('#meetPanel').addEventListener('click', e => {
+  if (e.target.closest('#tallyGo')) { if (!G.client) G.skipTally = true; return; }
   const q = e.target.closest('[data-q]'); if (q) return sendChat(q.dataset.q);
+  if (e.target.closest('[data-no]')) { VOTE.ask = null; return renderMeeting(); }
+  if (e.target.closest('[data-yes]')) {
+    if (!VOTE.ask || myVote || !G.me.alive || G.phase !== 'meeting') return;
+    myVote = VOTE.ask; VOTE.ask = null;
+    if (G.client) { NET.vote = `${G.meet.no}:${myVote}`; sendInput(true); } else castVote(G.me, myVote);
+    return renderMeeting();
+  }
   const b = e.target.closest('[data-vote]'); if (!b || b.disabled || myVote || !G.me.alive) return;
-  myVote = b.dataset.vote;
-  if (G.client) { NET.vote = `${G.meet.no}:${myVote}`; sendInput(true); } else castVote(G.me, myVote);
-  renderMeeting();
+  const typing = VOTE.typing || (document.activeElement && document.activeElement.id === 'mChatIn'); VOTE.typing = false;
+  if (typing) { document.activeElement.blur(); return toast('⌨️ Done typing? Now tap who you want to vote for.'); }
+  VOTE.ask = b.dataset.vote; renderMeeting();
 });
+// the vote results (after the lava ball): how many votes everyone got, and who voted for who (unless votes are anonymous)
+function tallyHTML() {
+  const e = G.eject || {}, t = e.tally || {}, votes = e.votes || null, byId = id => G.players.find(p => p.id === id);
+  const voters = id => votes ? Object.entries(votes).filter(([, v]) => v === id).map(([k]) => byId(k)).filter(Boolean) : [];
+  const row = (pic, name, id, dead) => { const n = t[id] || 0, vs = voters(id);
+    return `<div class="tally ${dead ? 'dead' : ''} ${e.who && byId(id) && byId(id).label === e.who && id !== 'skip' ? 'out' : ''}">${pic}<div><b>${esc(name)}</b><small>${n} vote${n === 1 ? '' : 's'}</small>
+      ${vs.length ? `<span class="vby">${vs.map(v => `<img src="${charPic(v.look)}" title="${esc(v.label)}" alt="${esc(v.label)}">`).join('')}</span>` : ''}</div></div>`; };
+  const list = G.players.filter(p => !p.copied && (p.alive || t[p.id] || (e.who && p.label === e.who))).sort((a, b) => (t[b.id] || 0) - (t[a.id] || 0));
+  return `<img class="ft" src="../images/find/floating-text.png" alt="Floating Text"><h2>📊 THE VOTES</h2>
+    <p class="note">${e.anon ? '🕶️ Anonymous votes: you only see how many votes everyone got.' : 'The little pictures show who voted for who.'}</p>
+    <div class="tally-grid">${list.map(p => row(`<img src="${charPic(p.look)}" alt="">`, p.label + (p.id === G.me.id && p.label !== 'YOU' ? ' (you)' : ''), p.id, !p.alive && !(e.who && p.label === e.who))).join('')}
+    ${row('<span style="font-size:30px">⏭</span>', 'Skipped', 'skip')}</div>
+    <p class="note" id="tallyTime"></p>${G.client ? '' : '<button class="btn small" id="tallyGo">CONTINUE ▶</button>'}`;
+}
+
+/* ---------- the MAP: the whole base, where you are, your tasks (and for Emmett, the water slides) ---------- */
+const MAPV = { open: false, tick: 0 };
+function openMap() { if (!G || G.phase !== 'play') return; MAPV.open = true; $('#mapBox').hidden = false; drawMapView(); clearInterval(MAPV.tick); MAPV.tick = setInterval(() => { if (!MAPV.open || !G) return clearInterval(MAPV.tick); drawMapView(); }, 250); }
+function closeMap() { MAPV.open = false; clearInterval(MAPV.tick); $('#mapBox').hidden = true; }
+$('#mapBtn').addEventListener('click', () => MAPV.open ? closeMap() : openMap());
+$('#mapClose').addEventListener('click', closeMap);
+$('#mapBox').addEventListener('click', e => { if (e.target.id === 'mapBox') closeMap(); });
+function drawMapView() {
+  const c = $('#mapCv'), box = c.parentElement, wpx = Math.max(200, box.clientWidth - 32), hmax = Math.max(220, innerHeight * 0.68);
+  const ts = Math.min(wpx / MW, hmax / MH), D = Math.min(2, devicePixelRatio || 1);
+  c.style.width = Math.round(MW * ts) + 'px'; c.style.height = Math.round(MH * ts) + 'px'; c.style.margin = '0 auto';
+  if (c.width !== Math.round(MW * ts * D)) { c.width = Math.round(MW * ts * D); c.height = Math.round(MH * ts * D); }
+  const x = c.getContext('2d'), t = performance.now() / 1000; x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, MW * ts, MH * ts);
+  for (let yy = 0; yy < MH; yy++) for (let xx = 0; xx < MW; xx++) if (seeMap[yy * MW + xx]) { const r = roomAt[yy * MW + xx]; x.fillStyle = r && r.hall ? '#3a414c' : r && r.outside ? '#3d6b33' : '#4a5160'; x.fillRect(xx * ts, yy * ts, ts + 0.5, ts + 0.5); }
+  for (const [hx, hy, hw, hh] of MAP.houses || []) { x.fillStyle = '#2a2f36'; x.fillRect(hx * ts, hy * ts, hw * ts, hh * ts); }
+  x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.88)';
+  for (const r of MAP.rooms) { if (r.hall || /^(lift|stair)/.test(r.id)) continue;   // names shrink to fit their room
+    const name = r.name.replace(/^[A-ZĚ]+\d+ · /, '').replace('D-Class ', '').replace(' 1–12', '').toUpperCase(); let fs = Math.max(8, Math.min(12, ts * 1.5));
+    x.font = `800 ${fs}px system-ui`; const room = (r.x2 - r.x1 + 0.6) * ts; if (x.measureText(name).width > room) { fs = Math.max(6, fs * room / x.measureText(name).width); x.font = `800 ${fs}px system-ui`; }
+    x.fillText(name, r.cx * ts, (r.outside ? r.y1 + 3 : r.cy + 0.3) * ts); }
+  x.textAlign = 'left'; x.font = `900 ${Math.max(9, ts * 1.6)}px system-ui`; x.fillStyle = '#ffd23f';
+  for (const f of MAP.floors) if (f.name) x.fillText(f.name, ts * 0.4, (f.y0 + 0.4) * ts + Math.max(9, ts * 1.6) * 0.8 - ts * 0.4);
+  x.textAlign = 'center';
+  x.font = `${Math.max(10, ts * 2)}px system-ui`;
+  for (const L of MAP.lifts) x.fillText(L.side ? '🪜' : '🛗', L.x * ts, (L.y + 0.6) * ts);
+  if (MAP.lifts.length) { x.fillText('📞', PHONE.x * ts, (PHONE.y + 0.6) * ts); }
+  const r = myRole(), mv = meView();
+  if (r.emmett) for (const sl of MAP.slides) { x.fillStyle = '#4fc3ff'; x.strokeStyle = '#0d3b5c'; x.lineWidth = 2; x.beginPath(); x.ellipse(sl.x * ts, sl.y * ts, Math.max(4, ts * 0.8), Math.max(3, ts * 0.5), 0, 0, 7); x.fill(); x.stroke(); }
+  for (const id of mv.tasks) { if (mv.done.includes(id)) continue; const spots = id === 'feed' && mv.bread ? PENS.map(p => ({ x: p.x, y: p.y - 1 })) : [TASKS[id]];
+    for (const sp of spots) { x.fillStyle = '#ffd23f'; x.strokeStyle = '#111'; x.lineWidth = 1.5; const rr2 = Math.max(4, ts * 0.75); x.beginPath(); x.moveTo(sp.x * ts, sp.y * ts - rr2); x.lineTo(sp.x * ts + rr2, sp.y * ts); x.lineTo(sp.x * ts, sp.y * ts + rr2); x.lineTo(sp.x * ts - rr2, sp.y * ts); x.closePath(); x.fill(); x.stroke(); } }
+  const me = G.me, pr = Math.max(5, ts * 0.9) * (1 + Math.sin(t * 6) * 0.15);
+  x.fillStyle = 'rgba(30,136,255,.3)'; x.beginPath(); x.arc(me.x * ts, me.y * ts, pr * 2, 0, 7); x.fill();
+  x.fillStyle = '#1e88ff'; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.arc(me.x * ts, me.y * ts, pr, 0, 7); x.fill(); x.stroke();
+  $('#mapTitle').textContent = `🗺️ MAP · you're in: ${roomOf(me.x, me.y).name}`;
+  $('#mapNote').innerHTML = `🔵 you · 🔶 ${r.emmett ? 'your fake tasks' : 'your tasks'}${r.emmett ? ' · 💧 water slides (only you can see these)' : ''}${MAP.lifts.length ? ' · 🛗🪜 elevator and stairs' : ''}`;
+}
+
+/* ---------- SECURITY CAMERAS: sit at the screens in the Camera Room and watch live ---------- */
+const CAMV = { open: false, cvs: [] };
+const nearCams = p => { const c = TASKS.cams; return c && Math.hypot(p.x - c.x, p.y - c.y) < EM.camRange && floorOf(p.y) === floorOf(c.y); };
+function camGrid(box) {   // one little screen per camera
+  box.innerHTML = MAP.camList.map((c, i) => `<figure><canvas data-cam="${i}" width="320" height="240"></canvas><figcaption><i></i>CAM ${i + 1} · ${esc(c.name.toUpperCase())}</figcaption></figure>`).join('');
+  CAMV.cvs = [...box.querySelectorAll('canvas')];
+}
+function openCams() { if (!G || G.phase !== 'play' || !nearCams(G.me)) return; CAMV.open = true; Object.assign(K, { up: 0, down: 0, left: 0, right: 0 }); camGrid($('#camGrid')); $('#camBox').hidden = false; if (G.client) sendInput(true); }
+function closeCams() { if (!CAMV.open) return; CAMV.open = false; $('#camBox').hidden = true; CAMV.cvs = []; if (G && G.client) sendInput(true); }
+$('#camClose').addEventListener('click', closeCams);
+function drawCams(time) {
+  if (!CAMV.cvs.length) return;
+  const keep = g;
+  try { for (const c of CAMV.cvs) { if (!c.isConnected) continue; const cam = MAP.camList[+c.dataset.cam], D = Math.min(2, devicePixelRatio || 1), w = c.clientWidth || 320, h = c.clientHeight || 240;
+      if (c.width !== Math.round(w * D)) { c.width = Math.round(w * D); c.height = Math.round(h * D); }
+      g = c.getContext('2d'); g.setTransform(D, 0, 0, D, 0, 0);
+      draw(time, { W: w, H: h, U: Math.min(w, h) / Math.min(9, cam.vr * 1.5), vx: cam.vx, vy: cam.vy, vr: cam.vr });
+      g.fillStyle = 'rgba(120,255,140,.05)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1); } }
+  finally { g = keep; }
+}
+
+/* ---------- secret chats, the whole game: ghosts talk to ghosts, Emmetts talk to Emmetts ---------- */
+const SC = { open: false, seen: 0, kind: null };
+const S_QUICK = { g: ['Boo! 👻', 'I know who it is...', 'I got chomped!', 'Go finish your tasks!', 'Wheee, through the walls!'],
+  e: ['I\'ll take this side.', 'Wait for me!', 'Watch out for the cameras!', 'Let\'s blame someone.', 'Meet me at a water slide.'] };
+function addSChat(p, kind, text) {
+  if (!G || G.phase === 'intro' || G.phase === 'over') return;
+  if (kind === 'g' ? p.alive : !(p.emmett && p.alive)) return;
+  const t = cleanChat(text); if (!t) return;
+  const list = kind === 'g' ? G.gchat : G.echat; list.push({ w: p.label, t, n: (list.at(-1) || { n: 0 }).n + 1 }); if (list.length > 30) list.shift();
+}
+// computer players chat too: a ghost says something after it dies, Emmetts make plans now and then
+function botSChat(dt) {
+  for (const p of G.players) if (p.bot) {
+    if (!p.alive && !p.copied) { if (p.gLines == null) { p.gLines = 0; p.gAt = G.t + rnd(3, 9); }
+      if (p.gLines < 2 && G.t >= p.gAt) { p.gLines++; p.gAt = G.t + rnd(25, 60);
+        addSChat(p, 'g', p.gLines === 1 ? (p.killedBy ? pick([`${p.killedBy} chomped me!!`, `It was ${p.killedBy}! I saw it!`, 'Boo! 👻 I got chomped.']) : p.emmett ? 'Aww, they caught me.' : pick(["I wasn't Emmett!! 😭", 'They threw the wrong person in!']))
+          : pick(['I can go through walls now!', 'Being a ghost is kind of fun.', "Let's finish our tasks!", 'Boo!'])); } }
+    else if (p.alive && p.emmett && emmAlive().length > 1 && G.phase === 'play') { if (p.eAt == null) p.eAt = G.t + rnd(15, 40);
+      if (G.t >= p.eAt) { p.eAt = G.t + rnd(40, 80); const c = crewAlive().filter(o => !o.copied);
+        addSChat(p, 'e', pick([`I'm going to the ${roomOf(p.x, p.y).name}.`, 'Wait for me to chomp first.', "Don't chomp near the cameras!", c.length ? `Let's blame ${pick(c).label}.` : 'Almost done!', 'Meet me at a water slide.', 'Nobody suspects me yet 😈'])); } }
+  }
+}
+function myChatKind() { if (!G || !G.me || G.phase === 'intro' || G.phase === 'over') return null; if (!G.me.alive) return 'g'; const r = myRole(); return r.emmett && (r.mates || []).length ? 'e' : null; }
+function myChatList(kind) { if (G.client) { const sec = NET.secret || {}; return (kind === 'g' ? sec.gc : sec.ec) || []; } return kind === 'g' ? G.gchat : G.echat; }
+function renderSChat() {
+  const kind = myChatKind(), btn = $('#scBtn'), box = $('#scBox');
+  if (!kind) { btn.hidden = true; box.hidden = true; SC.open = false; return; }
+  if (SC.kind !== kind) { SC.kind = kind; SC.seen = 0; $('#scQuick').innerHTML = S_QUICK[kind].map(q => `<button type="button" data-sq="${esc(q)}">${esc(q)}</button>`).join(''); SC.sig = ''; }
+  const list = myChatList(kind), last = list.length ? list[list.length - 1].n : 0, unread = SC.open ? 0 : list.filter(m => m.n > SC.seen).length;
+  if (SC.open) SC.seen = last;
+  btn.hidden = false; btn.innerHTML = (kind === 'g' ? '👻 GHOST CHAT' : '🦷 EMMETT CHAT') + (unread ? `<span class="badge">${unread}</span>` : '');
+  box.hidden = !SC.open; box.className = 'schat ' + (kind === 'g' ? 'ghost' : 'emm');
+  if (!SC.open) return;
+  $('#scTitle').textContent = kind === 'g' ? '👻 GHOST CHAT (only ghosts see this)' : '🦷 EMMETT CHAT (only Emmetts see this)';
+  const sig = kind + last; if (SC.sig !== sig) { SC.sig = sig; const c = $('#scList'); c.innerHTML = list.map(x => `<p><b>${esc(x.w)}:</b> ${esc(x.t)}</p>`).join('') || '<p class="note">No messages yet.</p>'; c.scrollTop = c.scrollHeight; }
+}
+function sendSChat(text) {
+  const kind = myChatKind(); if (!kind) return; const t = cleanChat(text);
+  if (t === null) return toast("Let's keep it friendly! (No bad words, phone numbers or links.)");
+  if (!t) return;
+  if (G.client) { NET.scN = (NET.scN || 0) + 1; NET.sc = { n: NET.scN, k: kind, t }; sendInput(true); } else addSChat(G.me, kind, t);
+  setTimeout(renderSChat, 50);
+}
+$('#scBtn').addEventListener('click', () => { SC.open = !SC.open; renderSChat(); });
+$('#scClose').addEventListener('click', () => { SC.open = false; renderSChat(); });
+$('#scForm').addEventListener('submit', e => { e.preventDefault(); const i = $('#scIn'); sendSChat(i.value); i.value = ''; });
+$('#scQuick').addEventListener('click', e => { const b = e.target.closest('[data-sq]'); if (b) sendSChat(b.dataset.sq); });
 
 /* ---------- drawing ---------- */
 let cv = $('#cv'), g = cv.getContext('2d'), DPR = 1;
@@ -1088,6 +1331,7 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - G.last) / 1000)); G.last = now;
   if (G.client) follow(dt); else { step(dt); if (G.host) broadcast(now); }
   draw(now / 1000);
+  drawCams(now / 1000);
   hud();
   requestAnimationFrame(frame);
 }
@@ -1227,12 +1471,13 @@ function drawSkin(b, px, py, U) {   // an empty, deflated disguise: flat, wrinkl
   g.fillStyle = '#111'; g.beginPath(); g.ellipse(px + U * 0.15, py - h * 0.75, U * 0.2, U * 0.08, 0, 0, 7); g.fill();
   g.restore();
 }
-function draw(time) {
-  const W = cv.clientWidth, H = cv.clientHeight, U = Math.min(W, H) / (W < 700 ? 9 : 13);
-  const cam = G.me || { x: 30, y: 15 }, ox = W / 2 - cam.x * U, oy = H / 2 - cam.y * U, P = (x, y) => [ox + x * U, oy + y * U];
+// V (optional) = a security camera: draw what it sees instead of what I see
+function draw(time, V) {
+  const W = V ? V.W : cv.clientWidth, H = V ? V.H : cv.clientHeight, U = V ? V.U : Math.min(W, H) / (W < 700 ? 9 : 13);
+  const cam = V ? { x: V.vx, y: V.vy } : G.me || { x: 30, y: 15 }, ox = W / 2 - cam.x * U, oy = H / 2 - cam.y * U, P = (x, y) => [ox + x * U, oy + y * U];
   const fl = floorOf(cam.y), F = MAP.floors[fl], onFl = y => y >= F.y0 && y < F.y1;
-  const meAlive = G.me.alive, ghost = !meAlive, mates = new Set(myRole().mates || []);
-  const vr = visionOf({ emmett: myRole().emmett }) , see = q => ghost || q === G.me || (q.inSlide == null && Math.hypot(q.x - G.me.x, q.y - G.me.y) <= vr && onFl(q.y) && los(G.me.x, G.me.y, q.x, q.y));
+  const meAlive = V ? true : G.me.alive, ghost = !meAlive, mates = new Set(myRole().mates || []), eye = V ? { x: V.vx, y: V.vy } : G.me;
+  const vr = V ? V.vr : visionOf({ emmett: myRole().emmett }), see = q => ghost || (!V && q === G.me) || (q.inSlide == null && Math.hypot(q.x - eye.x, q.y - eye.y) <= vr && onFl(q.y) && los(eye.x, eye.y, q.x, q.y));
   g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H);
   // floors (only this floor)
   const x0 = Math.max(0, Math.floor(cam.x - W / 2 / U) - 1), x1 = Math.min(MW - 1, Math.ceil(cam.x + W / 2 / U) + 1), y0 = Math.max(F.y0, Math.floor(cam.y - H / 2 / U) - 1), y1 = Math.min(F.y1 - 1, MH - 1, Math.ceil(cam.y + H / 2 / U) + 1);
@@ -1255,6 +1500,15 @@ function draw(time) {
   // room names
   g.textAlign = 'center'; g.font = `800 ${Math.max(11, U * 0.32)}px system-ui, sans-serif`; g.fillStyle = 'rgba(255,255,255,.35)';
   for (const r of MAP.rooms) { if (!onFl(r.cy)) continue; const [px, py] = r.label ? P(r.label[0], r.label[1]) : P(r.cx, r.top ? r.y1 + 0.9 : r.y2 + 0.4); g.fillText(r.name.toUpperCase(), px, py); }
+  // signs painted on the floor (which way to go)
+  for (const sg of MAP.signs || []) { if (!onFl(sg.y)) continue; const [px, py] = P(sg.x, sg.y); if (px < -6 * U || px > W + 6 * U || py < -U || py > H + U) continue;
+    g.font = `900 ${Math.max(10, U * (sg.big ? 0.36 : 0.3))}px system-ui, sans-serif`; const tw = g.measureText(sg.t).width;
+    g.fillStyle = 'rgba(255,210,63,.12)'; g.fillRect(px - tw / 2 - U * 0.15, py - U * 0.32, tw + U * 0.3, U * 0.44);
+    g.fillStyle = sg.big ? 'rgba(255,210,63,.62)' : 'rgba(255,210,63,.5)'; g.fillText(sg.t, px, py); }
+  // the security cameras: a little black dot on the wall. While someone watches, a tiny red light circles around it.
+  for (const c of MAP.camList || []) { if (!onFl(c.y)) continue; const [px, py] = P(c.x, c.y);
+    g.fillStyle = '#0a0a0a'; g.beginPath(); g.arc(px, py, U * 0.12, 0, 7); g.fill(); g.strokeStyle = '#555'; g.lineWidth = 1; g.stroke();
+    if (G.camOn) { const a = time * 4; g.fillStyle = '#ff2a1a'; g.beginPath(); g.arc(px + Math.cos(a) * U * 0.1, py + Math.sin(a) * U * 0.1, U * 0.035, 0, 7); g.fill(); } }
   // furniture: cafeteria table, bread, the phone, Glob, anomaly pens, the water slide, monitors, elevators, slides
   if (onFl(SPAWN.y)) { const [px, py] = P(SPAWN.x, SPAWN.y); g.fillStyle = '#6b4f33'; g.beginPath(); g.ellipse(px, py, U * 1.4, U * 0.9, 0, 0, 7); g.fill(); }
   if (onFl(BREAD.y)) { const [px, py] = P(BREAD.x, BREAD.y - 0.8); g.font = `${U * 0.6}px system-ui`; g.fillText('🍞', px, py); }
@@ -1287,7 +1541,7 @@ function draw(time) {
     if (myRole().emmett && G.me.alive && nearSlide(G.me) === s && G.phase === 'play') { g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.ellipse(px, py, U * 0.75, U * 0.48, 0, 0, 7); g.stroke(); } }
   // my task spots
   const mv = meView();
-  for (const id of mv.tasks) {
+  if (!V) for (const id of mv.tasks) {
     if (mv.done.includes(id) || myRole().emmett) continue;
     const spots = id === 'feed' && mv.bread ? PENS.map(p => ({ x: p.x, y: p.y - 1 })) : [TASKS[id]];
     for (const s of spots) { if (!onFl(s.y)) continue; const [px, py] = P(s.x, s.y); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.globalAlpha = 0.6 + Math.sin(time * 5) * 0.3; g.beginPath(); g.arc(px, py, U * 0.45, 0, 7); g.stroke(); g.globalAlpha = 1; }
@@ -1296,11 +1550,11 @@ function draw(time) {
   for (const b of G.bodies) { if (!see(b)) continue; const [px, py] = P(b.x, b.y); if (b.skin) drawSkin(b, px, py, U); else drawBody(b, px, py, U); }
   // players (ghosts only show to other ghosts; nobody can see through walls)
   for (const p of G.players.slice().sort((a, b) => a.y - b.y)) {
-    if (!p.alive && !ghost && p !== G.me) continue;
-    if (p.copied && !ghost && p !== G.me) continue;
+    if (!p.alive && !ghost && (V || p !== G.me)) continue;
+    if (p.copied && !ghost && (V || p !== G.me)) continue;
     if (!see(p)) continue;
     const [px, py] = P(p.x, p.y), h = U * 1.05;
-    if (p.inSlide != null) { if (p === G.me) { g.font = `${U * 0.7}px system-ui`; g.fillText('💦', px, py - U * 0.2); } continue; }
+    if (p.inSlide != null) { if (p === G.me && !V) { g.font = `${U * 0.7}px system-ui`; g.fillText('💦', px, py - U * 0.2); } continue; }
     g.beginPath(); g.ellipse(px, py + h * 0.05, U * 0.38, U * 0.13, 0, 0, 7); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
     drawChar(p, px, py + h * 0.05, h, time, p.alive ? 1 : 0.4);
     g.font = `700 ${Math.max(10, U * 0.22)}px system-ui, sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#000';
@@ -1310,18 +1564,23 @@ function draw(time) {
   for (const f of G.fx) {
     if (!see(f)) continue; const [px, py] = P(f.x, f.y);
     if (f.k === 'chomp' && f.t < 0.8) { const im = img('img/emmett.png'), s = U * (1.4 + f.t * 0.6); if (ok(im)) { g.globalAlpha = 1 - f.t / 0.8; g.drawImage(im, px - s * 0.43, py - s, s * 0.86, s); g.globalAlpha = 1; } }
+    if (f.k === 'coin' && MAP.fountain && f.t < 1.6) {   // a coin pops out of you and plops into the fountain
+      const [fx, fy] = P(MAP.fountain.x, MAP.fountain.y), k = Math.min(1, f.t / 0.9), cx = px + (fx - px) * k, cy = py - U * 0.8 + (fy - py + U * 0.8) * k - Math.sin(k * Math.PI) * U * 1.6;
+      if (k < 1) { g.fillStyle = '#f2c81e'; g.strokeStyle = '#8a6200'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, U * 0.16 * Math.abs(Math.cos(f.t * 12)) + U * 0.03, U * 0.16, 0, 0, 7); g.fill(); g.stroke(); }
+      else { const r = (f.t - 0.9) / 0.7; g.globalAlpha = 1 - r; g.strokeStyle = '#dff5ff'; g.lineWidth = 2; g.beginPath(); g.ellipse(fx, fy, U * (0.2 + r * 0.7), U * (0.1 + r * 0.35), 0, 0, 7); g.stroke(); g.fillStyle = '#ffe680'; g.font = `${U * 0.4}px system-ui`; g.fillText('✨', fx, fy - U * 0.5 - r * U * 0.4); g.globalAlpha = 1; } }
     if (f.k === 'splash' && f.t < 0.6) { g.globalAlpha = 1 - f.t / 0.6; g.fillStyle = '#8fd8ff';
       for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28, d = U * (0.3 + f.t * 1.6); g.beginPath(); g.arc(px + Math.cos(a) * d, py + Math.sin(a) * d * 0.5 - f.t * U * 0.6 * Math.sin(k), U * 0.08, 0, 7); g.fill(); }
       g.globalAlpha = 1; }
   }
   // darkness: you only see what's in front of you (walls block it)
-  if (meAlive && (G.phase === 'play' || G.phase === 'intro')) {
-    const vrU = vr * U, [px, py] = P(G.me.x, G.me.y), poly = visPoly(G.me.x, G.me.y, vr);
+  if (meAlive && (V || G.phase === 'play' || G.phase === 'intro')) {
+    const vrU = vr * U, [px, py] = P(eye.x, eye.y), poly = visPoly(eye.x, eye.y, vr);
     g.save(); g.beginPath(); g.rect(0, 0, W, H); g.moveTo(...P(poly[0], poly[1])); for (let i = 2; i < poly.length; i += 2) g.lineTo(...P(poly[i], poly[i + 1])); g.closePath();
     g.fillStyle = 'rgba(0,0,0,.9)'; g.fill('evenodd'); g.restore();
-    const gr = g.createRadialGradient(px, py, vrU * 0.72, px, py, vrU); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.9)');
+    const gr = g.createRadialGradient(px, py, vrU * (V ? 0.88 : 0.72), px, py, vrU); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.9)');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
+  if (V) return;
   if (MAP.floors.length > 1 && F.name) { g.textAlign = 'center'; g.font = `900 ${Math.max(12, U * 0.3)}px system-ui`; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(`📍 ${roomOf(cam.x, cam.y).outside ? 'THE TOWN' : F.name}`, W / 2, 26); }
   if (G.phase === 'intro') drawIntro(W, H, time);
   if (G.phase === 'eject') drawEject(W, H, time);
@@ -1411,7 +1670,9 @@ function drawLine(p, x, y, h, time, emerge, t) {
 function hud() {
   const W = cv.clientWidth, me = G.me, r = myRole(), tb = G.client ? (NET.snap ? { d: NET.snap.tb[0], t: NET.snap.tb[1] } : { d: 0, t: 1 }) : taskBar();
   hearFx();
-  if (G.phase === 'intro' || G.phase === 'eject') { $$('.hud-btns button').forEach(b => b.hidden = true); if (G.phase === 'eject') { renderMeetingThrottled(); } return; }
+  renderSChat(); $('#mapBtn').hidden = G.phase !== 'play';
+  if (G.phase !== 'play') { if (MAPV.open) closeMap(); if (CAMV.open) closeCams(); }
+  if (G.phase === 'intro' || G.phase === 'eject' || G.phase === 'tally') { $$('.hud-btns button').forEach(b => b.hidden = true); if (G.phase !== 'intro') { renderMeetingThrottled(); } return; }
   // task bar + my tasks
   g.textAlign = 'left'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(10, 10, Math.min(260, W - 110), 22); g.fillStyle = '#2fb35a'; g.fillRect(12, 12, (Math.min(260, W - 110) - 4) * Math.min(1, tb.d / Math.max(1, tb.t)), 18);
   g.font = '800 12px system-ui, sans-serif'; g.fillStyle = '#fff'; g.fillText(`TASKS ${tb.d}/${tb.t}`, 18, 26);
@@ -1426,7 +1687,7 @@ function hud() {
     if ((G.client ? (r.kills || 0) : me.kills) >= 2 && !(G.client ? r.cpd : me.copiedOnce)) { g.fillStyle = '#e7b6ff'; g.fillText('🎭 You can use your COPY CHOMP!', 12, y + 22); } }
   // buttons: only the ones you can use right now
   const c = canDo();
-  $('#bUse').hidden = !c.use; $('#bReport').hidden = !c.report; $('#bCall').hidden = !c.call; $('#bLift').hidden = !c.lift;
+  $('#bCams').hidden = !c.cams; $('#bUse').hidden = !c.use; $('#bReport').hidden = !c.report; $('#bCall').hidden = !c.call; $('#bLift').hidden = !c.lift;
   $('#bChomp').hidden = !c.chomp; $('#bCopy').hidden = !c.copy; $('#bEmerge').hidden = !c.emerge;
   $('#bSlide').hidden = !c.slide; $('#bSlide').textContent = c.slid ? '💦 OUT' : '💦 SLIDE'; $('#bPrev').hidden = $('#bNext').hidden = !c.slid;
   if (c.call) $('#bCall').textContent = `📞 CALL (${G.client ? (NET.secret || {}).calls ?? 1 : me.calls})`;
@@ -1572,33 +1833,35 @@ function broadcast(now, force) {
   // votes from friends
   if (G.meet && G.phase === 'meeting') for (const p of G.players) if (p.ctl !== 'bot' && p.ctl !== 'local') { const i = NET.inputs[p.ctl] || {}, v = i.vote; if (v) { const [no, t] = String(v).split(':'); if (+no === G.meet.no) castVote(p, t); }
     if (i.chat && i.chat.m === G.meet.no && i.chat.n > (p.chatSeen || 0)) { p.chatSeen = i.chat.n; addChat(p, i.chat.t); } }
+  for (const p of G.players) if (p.ctl !== 'bot' && p.ctl !== 'local') { const sc = (NET.inputs[p.ctl] || {}).sc; if (sc && sc.n > (p.scSeen || 0)) { p.scSeen = sc.n; addSChat(p, sc.k, sc.t); } }
   const r2 = v => Math.round(v * 100) / 100, tb = taskBar();
   rref(`rooms/${NET.room}/state`).set({
     t: r2(G.t), ph: G.phase, pt: r2(G.phaseT), mode: G.mode, set: G.set, ne: G.emmN, tb: [tb.d, tb.t], dl: r2(G.doorsLocked), hn: G.hearts.length ? r2(G.hearts[G.hearts.length - 1].t) : -1,
     p: G.players.map(p => ({ i: p.id, c: p.look, l: p.label, x: r2(p.x), y: r2(p.y), f: p.face, a: p.alive ? 1 : 0, m: p.moving ? 1 : 0, e: p.emerged > 0 ? 1 : 0, cp: p.copied ? 1 : 0, s: p.inSlide != null ? 1 : 0 })),
     b: G.bodies.map(b => [r2(b.x), r2(b.y), b.look, b.label, b.id, b.skin ? 1 : 0]),
-    fx: G.fx.filter(f => f.k === 'chomp' || f.k === 'splash').map(f => [f.k, r2(f.x), r2(f.y), r2(f.t), f.id]),
-    mt: G.meet ? { no: G.meet.no, by: G.meet.byLabel, why: G.meet.why, body: G.meet.body, sn: G.meet.snail ? 1 : 0, sk: G.meet.skin ? 1 : 0, v: G.meet.votes, ch: G.meet.chat.slice(-30) } : null,
-    ej: G.eject && G.phase === 'eject' ? G.eject : null,
+    fx: G.fx.filter(f => f.k === 'chomp' || f.k === 'splash' || f.k === 'coin').map(f => [f.k, r2(f.x), r2(f.y), r2(f.t), f.id]), cw: G.camOn,
+    mt: G.meet ? { no: G.meet.no, by: G.meet.byLabel, why: G.meet.why, body: G.meet.body, sn: G.meet.snail ? 1 : 0, sk: G.meet.skin ? 1 : 0, v: Object.fromEntries(Object.keys(G.meet.votes).map(k => [k, 1])), ch: G.meet.chat.slice(-30), w: G.meet.wait ? 1 : 0 } : null,
+    ej: G.eject && (G.phase === 'eject' || G.phase === 'tally') ? G.eject : null,
     win: G.win || '', em: G.win && G.phase === 'over' ? endList() : '',
   }).catch(() => {});
   // each friend's secret: am I Emmett (and who the other Emmetts are), my tasks, what I finished, my calls, my cooldowns
   for (const p of G.players) if (p.ctl !== 'bot' && p.ctl !== 'local') {
     const sec = { emmett: !!p.emmett, tasks: p.tasks, done: p.done, calls: p.calls, cd: r2(p.cd), em: r2(p.emerged), kills: p.kills, copied: p.copied ? 1 : 0,
       cpd: p.copiedOnce ? 1 : 0, sl: p.inSlide == null ? -1 : p.inSlide, mates: p.emmett ? G.players.filter(q => q.emmett && q !== p).map(q => q.id) : [] };
+    if (!p.alive) sec.gc = G.gchat.slice(-20); else if (p.emmett) sec.ec = G.echat.slice(-20);
     const key = JSON.stringify(sec); if (NET.sentSecret[p.ctl] !== key) { NET.sentSecret[p.ctl] = key; rref(`secret/${NET.room}/${p.ctl}`).set(sec).catch(() => {}); }
   }
 }
 // friends: show the host's game
 function clientStart() {
   startGame([{ id: ME.uid, look: myLook(), label: ME.username, ctl: 'local' }], { set: (NET.meta || {}).set || DEF_SET });
-  G.client = true; G.players = []; G.byId = {}; NET.myDone = []; NET.act = {}; NET.vote = null; NET.snap = null; MG.bread = false;
+  G.client = true; G.players = []; G.byId = {}; NET.myDone = []; NET.act = {}; NET.vote = null; NET.snap = null; NET.sc = null; NET.chat = null; MG.bread = false;
   G.me = mkPlayer({ id: ME.uid, look: myLook(), label: ME.username }, 0);
 }
 function follow(dt) {
   const st = NET.snap; if (!st) return;
   G.phase = st.ph; G.phaseT = st.pt; G.t = st.t; G.mode = st.mode; G.doorsLocked = st.dl || 0; G.emmN = st.ne || 1;
-  if (st.set) { G.set = Object.assign({}, DEF_SET, st.set); setMap(G.set.map); }
+  if (st.set) { G.set = cleanSet(st.set); setMap(G.set.map); }
   if (st.hn >= 0 && st.hn < 0.2 && !G.hearts.some(h => h.t < 0.3)) G.hearts.push({ t: st.hn }); G.hearts.forEach(h => h.t += dt); G.hearts = G.hearts.filter(h => h.t < 3);
   const seen = new Set();
   for (const q of st.p || []) {
@@ -1615,7 +1878,8 @@ function follow(dt) {
   if (sec.copied && !G.copiedMe) G.copiedMe = true;
   G.bodies = (st.b || []).map(([x, y, look, label, id, sk]) => ({ x, y, look, label, id, skin: !!sk }));
   G.fx = (st.fx || []).map(([k, x, y, t, id]) => ({ k, x, y, t, id: 'n' + id }));
-  G.meet = st.mt ? { no: st.mt.no, byLabel: st.mt.by, why: st.mt.why, body: st.mt.body, snail: !!st.mt.sn, skin: !!st.mt.sk, votes: st.mt.v || {}, chat: st.mt.ch || [] } : null;
+  G.meet = st.mt ? { no: st.mt.no, byLabel: st.mt.by, why: st.mt.why, body: st.mt.body, snail: !!st.mt.sn, skin: !!st.mt.sk, votes: st.mt.v || {}, chat: st.mt.ch || [], wait: !!st.mt.w } : null;
+  G.camOn = st.cw || 0;
   G.eject = st.ej || null;
   if (st.ph === 'over') G.phase = 'over';
   sendInput(false);
@@ -1626,6 +1890,8 @@ function sendInput(force) {
   const inp = { x: MG.open ? 0 : x, y: MG.open ? 0 : y, n: NET.act, done: NET.myDone };
   if (NET.vote) inp.vote = NET.vote;
   if (NET.chat) inp.chat = NET.chat;
+  if (NET.sc) inp.sc = NET.sc;
+  if (CAMV.open || (MG.open && MG.id === 'cams')) inp.cam = 1;
   const key = JSON.stringify(inp), now = performance.now();
   if (!force && (key === NET.lastIn ? now - NET.lastSend < 1000 : now - NET.lastSend < 60)) return;
   NET.lastIn = key; NET.lastSend = now;
