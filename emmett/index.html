@@ -57,7 +57,6 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
 #bShop{background:#ff8a14;color:#fff}#tallyBtn[hidden]{display:none}
 .town{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top));width:min(330px,72vw);z-index:5;background:rgba(246,243,236,.95);color:#111;border:3px solid #111;border-radius:14px;padding:8px;box-shadow:4px 4px 0 #111}
 .town[hidden]{display:none}.town .chat{height:110px}.town .chars button{color:#eee}
-#tvWrap{position:absolute;z-index:2;pointer-events:none;overflow:hidden;background:#000}#tvWrap iframe{width:100%;height:100%;border:0}
 .top-btns{position:absolute;right:10px;top:calc(52px + env(safe-area-inset-top));z-index:8;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 .top-btns .btn[hidden]{display:none}.top-btns .badge{background:var(--red);color:#fff;border-radius:10px;padding:0 6px;margin-left:4px;font-size:.75rem}
 .schat{position:absolute;right:10px;top:calc(140px + env(safe-area-inset-top));width:min(330px,86vw);z-index:8;background:#f6f3ec;color:#111;border:3px solid #111;border-radius:14px;padding:8px;box-shadow:4px 4px 0 #111}
@@ -204,7 +203,6 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
   <div class="overlay" id="sabBox" hidden><div class="panel" style="background:#2b0c0c;color:#fff"><h2>🚨 SABOTAGE</h2><p class="note" style="color:#fbb">Pick one. After it's over, you have to wait a bit before the next one.</p>
     <div class="row" style="justify-content:center;margin:10px 0"><button class="btn red" data-sab="twig">🌿 TWIG BREAKOUT</button><button class="btn yellow" data-sab="power">⚡ POWER CUT</button></div>
     <p class="note" style="color:#ddd" id="sabNote"></p><button class="btn small" id="sabClose">CANCEL</button></div></div>
-  <div id="tvWrap" hidden></div>
   <button class="btn small" id="tallyBtn" hidden style="position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5">CONTINUE ▶</button>
   <div class="town" id="townBox" hidden><div id="townStatus"></div><div class="chat" id="townChat"></div>
     <form class="chat-row" id="townForm"><input id="townIn" maxlength="70" autocomplete="off" placeholder="Say hi! (be nice)"><button class="btn small blue">SEND</button></form>
@@ -277,11 +275,9 @@ const SETTINGS = [
   ['clogT', 'CLOG LASTS', [[10, '10s'], [20, '20s'], [30, '30s']]],
   ['clogCd', 'CLOG COOLDOWN', [[15, '15s'], [30, '30s'], [60, '1 MIN']]],
 ];
-// the NWAOS episodes (same as the Episodes page), for the Hacker's TV
-const EPISODES = [['Hi Spi-iky', 'zL4T2aDb5MY'], ['The Win Token', 'NKA1iarEjYU'], ['The Pool', 'eC8_-KiJAMs'], ['To The Top', 'tfZxPC38oF0'], ['Can You Find All The Gems', 'H6UU-ikH-MA']];
 // sabotages (Emmett) and ghost roles
 const SAB = { twigTime: 40, twigR: 1.7, grabHold: 3, cd: 35, first: 20 };
-const GROLES = { hacker: { name: 'HACKER', icon: '📺', tip: 'Float into a room and make a TV pop up that plays an NWAOS episode. You can\'t see any chat.' },
+const GROLES = { hacker: { name: 'HACKER', icon: '📺', tip: 'Every room has a TV. Float to one and turn it on: it shows a random NWAOS picture for a minute. You can\'t see chat until you do.' },
   attn: { name: 'ATTENTION GHOST', icon: '📢', tip: 'Make "📹 Check cams!" pop up on everyone\'s screen for a bit.' },
   clog: { name: 'CLOGGER', icon: '🚧', tip: 'Float to a water slide and clog it, so Emmett can\'t use it for a while.' } };
 // keep only choices that exist (old saves had different chomp distances)
@@ -647,7 +643,7 @@ function startGame(list, opts = {}) {
   G.watch = G.me;
   for (const p of emms) p.cd = firstWait() * botK(p);
   for (const p of players) loadLook(p.look);
-  ['img/emmett.png', '../images/games/lava-ball-ball.png', '../images/lava/pop-lines.png', 'img/glob.png', 'img/egg.png', 'img/twig.png', 'img/yeast.png', 'img/spik.png', '../images/find/floating-text.png'].forEach(img);
+  ['img/emmett.png', '../images/games/lava-ball-ball.png', '../images/lava/pop-lines.png', 'img/glob.png', 'img/egg.png', 'img/twig.png', 'img/yeast.png', 'img/spik.png', '../images/find/floating-text.png', ...TV_PICS].forEach(img);
   openStage();
 }
 const botLook = c => c.sep ? `${c.id}@${pick(Object.keys(COLORS))}` : c.id;
@@ -661,7 +657,7 @@ function openStage() {
 let LOOP = 0;   // only one game loop runs at a time (the Town lobby turns into the game)
 function closeStage() {
   leaveTown();
-  $('#tvWrap').hidden = true; $('#tvWrap').innerHTML = ''; TVR.key = ''; $('#sabBox').hidden = true;
+  $('#sabBox').hidden = true;
   closeMap(); closeCams(); SC.open = false; $('#scBox').hidden = true; $('#scBtn').hidden = true;
   G = null; $('#stage').hidden = true; $('#menu').hidden = false; document.body.classList.remove('playing'); closeMG(); closeLift(); renderMenu(); renderLobby();
 }
@@ -813,15 +809,26 @@ function makeGhost(p) {   // the host picks which roles exist and how many ghost
   if (p.gr || !G) return; const on = Object.keys(GROLES).filter(k => +G.set['gr_' + k]), have = G.players.filter(o => o.gr).length;
   if (!on.length || (G.set.groles !== 'all' && have >= +G.set.groles)) return;
   p.gr = pick(on); p.gcd = 8; p.tvUsed = 0; }
-function doTV(p) {   // HACKER: a TV pops up in this room, crackles with static, then plays an NWAOS episode (once per game)
-  if (p.alive || p.gr !== 'hacker' || p.tvUsed >= (+G.set.tvN || 1) || G.phase !== 'play') return; const r = roomOf(p.x, p.y); if (!r || r.hall || /^(lift|stair)/.test(r.id)) return;
-  let x = p.x, y = p.y; if (!isWalk(x, y)) { x = r.cx; y = r.cy; }
-  G.tv = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, room: r.id, ep: Math.floor(Math.random() * EPISODES.length), t0: G.t, n: (G.tv ? G.tv.n : 0) + 1 }; p.tvUsed++;   // a new TV replaces the old one
+// HACKER: every room already has a TV on the wall. Float to one and turn it on: static first, then a random NWAOS picture for a minute.
+const TV_PICS = ['../images/ep1-hi-spiiky.jpg', '../images/ep2-the-win-token.jpg', '../images/ep3-the-pool.jpg', '../images/ep4-to-the-top.jpg', '../images/ep5-find-all-the-gems.jpg',
+  'img/btn-spikester.png', 'img/btn-gd.png', 'img/btn-bba.png', 'img/btn-giant-snail.png', 'img/btn-heart-balloon.png', 'img/btn-cloudini.png', 'img/glob.png', 'img/twig.png', 'img/emmett.png'];
+const TV_TIME = 60, TV_STATIC = 2.5;
+// each room's TV hangs on its top wall, in a spot with no furniture or camera under it
+const roomTVs = () => MAP.rooms.filter(r => !r.hall && !r.outside && !/^(lift|stair)/.test(r.id)).map(r => {
+  const free = x => [-1, 0, 1].every(d => { const tx = Math.floor(x + d * 0.8), i = r.y1 * MW + tx; return tx >= r.x1 && tx <= r.x2 && seeMap[i] && !furnAt[i] && !furnAt[i + MW]; })
+    && !(MAP.camList || []).some(c => Math.abs(c.x - x) < 1.6 && Math.abs(c.y - r.y1) < 1);
+  let x = null; for (let d = 0; d <= r.x2 - r.x1; d++) { for (const c of [r.cx + 2 + d, r.cx + 2 - d]) if (x == null && free(c)) x = c; if (x != null) break; }
+  return { room: r.id, x: x == null ? r.cx + 2 : x, y: r.y1 + 0.05 }; });
+const nearTV = p => (MAP.tvs || (MAP.tvs = roomTVs())).find(t => Math.hypot(p.x - t.x, p.y - t.y - 0.6) < 1.8 && floorOf(p.y) === floorOf(t.y));
+function doTV(p) {
+  if (p.alive || p.gr !== 'hacker' || (p.tvUsed || 0) >= (+G.set.tvN || 1) || G.phase !== 'play') return; const t = nearTV(p); if (!t) return;
+  G.tv = { room: t.room, x: t.x, y: t.y, pic: Math.floor(Math.random() * TV_PICS.length), t0: G.t }; p.tvUsed = (p.tvUsed || 0) + 1;   // turning on another TV switches the old one off
 }
 function doAttn(p) { if (p.alive || p.gr !== 'attn' || (p.gcd || 0) > 0 || G.phase !== 'play') return; G.attnT = +G.set.attnT || 10; p.gcd = +G.set.attnCd || 60; }   // ATTENTION GHOST
 function doClog(p) { if (p.alive || p.gr !== 'clog' || (p.gcd || 0) > 0 || G.phase !== 'play') return; const s = nearSlide(p); if (!s) return; G.clogs[s.i] = +G.set.clogT || 20; p.gcd = +G.set.clogCd || 30; }   // CLOGGER
 const clogged = i => (G.clogs || {})[i] > 0;
 function ghostStep(dt) {
+  if (G.tv && G.t - G.tv.t0 > TV_TIME + TV_STATIC) G.tv = null;
   G.attnT = Math.max(0, (G.attnT || 0) - dt);
   for (const k in G.clogs) { G.clogs[k] -= dt; if (G.clogs[k] <= 0) delete G.clogs[k]; }
   for (const p of G.players) if (!p.alive) p.gcd = Math.max(0, (p.gcd || 0) - dt);
@@ -892,9 +899,10 @@ function botStep(p, dt) {
   if (!p.alive && p.gr && (p.gcd || 0) <= 0) {
     if (p.gr === 'attn' && Math.random() < dt * 0.012) doAttn(p);
     if (p.gr === 'clog') { const s = nearSlide(p); if (s && !clogged(s.i)) doClog(p); else if (!p.clogGo && Math.random() < dt * 0.02) { const t = pick(MAP.slides.filter(q => floorOf(q.y) === floorOf(p.y))); if (t) { p.path = [{ x: t.x, y: t.y }]; p.clogGo = 1; p.curTask = null; } } }
-    if (p.gr === 'hacker' && (p.tvUsed || 0) < (+G.set.tvN || 1) && Math.random() < dt * 0.004) doTV(p);
+    if (p.gr === 'hacker' && (p.tvUsed || 0) < (+G.set.tvN || 1)) { if (nearTV(p)) { if (Math.random() < dt * 0.3) doTV(p); } else if (!p.tvGo && Math.random() < dt * 0.01) { const t = pick(roomTVs().filter(q => floorOf(q.y) === floorOf(p.y))); if (t) { p.path = [{ x: t.x, y: t.y + 0.8 }]; p.tvGo = 1; p.curTask = null; } } }
   }
   if (!p.alive && p.clogGo && !p.path.length) p.clogGo = 0;
+  if (!p.alive && p.tvGo && !p.path.length) p.tvGo = 0;
   // Emmett sabotages now and then
   if (sabReady(p) && Math.random() < dt * 0.01) { doSabotage(p, Math.random() < 0.5 ? 'twig' : 'power'); return { x: 0, y: 0 }; }
   // TWIG BREAKOUT: workers run to grab him
@@ -1095,7 +1103,7 @@ function canDo() {
     slide: emm && me.alive && (slid || !!nearSlide(me) && !clogged(nearSlide(me).i)), slid, lift: !slid && !!nearLift(me), cams: !slid && nearCams(me), emm,
     sab: emm && me.alive && !slid && +G.set.sabs && !G.sab && (G.sabCd || 0) <= 0 && G.t > SAB.first,
     grab: !slid && nearTwig(me), tape: me.alive && !emm && !r.tape && nearTape(me), fix: me.alive && !emm && !!r.tape && nearFix(me),
-    ghost: !me.alive && r.gr && (r.gr === 'hacker' ? (r.tvU || 0) < (+G.set.tvN || 1) && (() => { const rm = roomOf(me.x, me.y); return rm && !rm.hall && !/^(lift|stair)/.test(rm.id); })()
+    ghost: !me.alive && r.gr && (r.gr === 'hacker' ? (r.tvU || 0) < (+G.set.tvN || 1) && !!nearTV(me)
       : (r.gcd || 0) <= 0 && (r.gr === 'attn' || (r.gr === 'clog' && !!nearSlide(me) && !clogged(nearSlide(me).i)))) };
 }
 function act(what) {
@@ -1379,7 +1387,7 @@ function renderMeeting() {
       <img src="${charPic(p.look)}" alt=""><span ${(myRole().mates || []).includes(p.id) ? 'style="color:#d22"' : ''}>${esc(p.label)}${p.id === G.me.id ? ' (you)' : ''}<small>${votedIds.includes(p.id) ? '✔ voted' : p.alive ? '' : 'gone'}</small></span></button>`).join('');
   $('#mSkip').disabled = !alive || !!myVote;
   const chat = m.chat || [];
-  if (myRole().gr === 'hacker') { $('#mChat').innerHTML = '<p class="note">📺 Hackers can\'t see the chat.</p>'; chatSeen = -1; }
+  if (hackerBlind()) { $('#mChat').innerHTML = '<p class="note">📺 Hackers can\'t see the chat until they turn on their TV.</p>'; chatSeen = -1; }
   else if (chat.length !== chatSeen) { chatSeen = chat.length; const c = $('#mChat'); c.innerHTML = chat.map(x => `<p><b>${esc(x.w)}:</b> ${esc(x.t)}</p>`).join('') || '<p class="note">No messages yet.</p>'; c.scrollTop = c.scrollHeight; }
 }
 function sendChat(text) {
@@ -1515,7 +1523,8 @@ function botSChat(dt) {
         else addSChat(p, 'e', pick([`I'm going to the ${roomOf(p.x, p.y).name}.`, 'Wait for me to chomp first.', "Don't chomp near the cameras!", 'Meet me at a water slide.', 'Nobody suspects me yet 😈'])); } }
   }
 }
-function myChatKind() { if (!G || !G.me || G.phase === 'intro' || G.phase === 'over') return null; if (!G.me.alive) return myRole().gr === 'hacker' ? null : 'g'; const r = myRole(); return r.emmett && (r.mates || []).length ? 'e' : null; }
+const hackerBlind = () => { const r = myRole(); return r.gr === 'hacker' && (r.tvU || 0) < (+((G && G.set) || {}).tvN || 1); };   // the Hacker can't see chat until their TVs are used
+function myChatKind() { if (!G || !G.me || G.phase === 'intro' || G.phase === 'over') return null; if (!G.me.alive) return hackerBlind() ? null : 'g'; const r = myRole(); return r.emmett && (r.mates || []).length ? 'e' : null; }
 function myChatList(kind) { if (G.client) { const sec = NET.secret || {}; return (kind === 'g' ? sec.gc : sec.ec) || []; } return kind === 'g' ? G.gchat : G.echat; }
 function renderSChat() {
   const kind = myChatKind(), btn = $('#scBtn'), box = $('#scBox');
@@ -1771,7 +1780,7 @@ function draw(time, V) {
   if (G.sab && G.sab.k === 'power' && onFl(MAP.tape.y)) { const [px, py] = P(MAP.tape.x, MAP.tape.y); g.fillStyle = '#c9ccd0'; g.strokeStyle = '#555'; g.lineWidth = Math.max(2, U * 0.08); g.beginPath(); g.arc(px, py, U * 0.3, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#7a6a55'; g.beginPath(); g.arc(px, py, U * 0.13, 0, 7); g.fill();
     if (!V && !myRole().emmett && G.me.alive && !myRole().tape) { g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.globalAlpha = 0.6 + Math.sin(time * 5) * 0.3; g.beginPath(); g.arc(px, py, U * 0.55, 0, 7); g.stroke(); g.globalAlpha = 1; } }
   if (!V && G.sab && G.sab.k === 'power' && myRole().tape && G.me.alive) { const T = TASKS.wires; if (onFl(T.y)) { const [px, py] = P(T.x, T.y); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.globalAlpha = 0.6 + Math.sin(time * 5) * 0.3; g.beginPath(); g.arc(px, py, U * 0.55, 0, 7); g.stroke(); g.globalAlpha = 1; } }
-  if (G.tv && onFl(G.tv.y)) drawTV(P, U, time, V);
+  for (const t of MAP.tvs || (MAP.tvs = roomTVs())) if (onFl(t.y)) { const [px, py] = P(t.x, t.y); if (px > -2 * U && px < W + 2 * U && py > -2 * U && py < H + 2 * U) drawTV(P, U, time, V, t); }
   if (G.lobby) drawShop(P, U);
   // my task spots
   const mv = meView();
@@ -1827,31 +1836,23 @@ function draw(time, V) {
   $('#tallyBtn').hidden = !(G.phase === 'tally' && !G.client);
   if (G.copiedMe) { g.textAlign = 'center'; g.font = `900 ${Math.min(26, W * 0.05)}px system-ui`; g.fillStyle = '#ff6b5b'; g.fillText('Emmett copied you! You\'re a ghost now.', W / 2, H * 0.16); }
 }
-// the Hacker's TV: static first, then an NWAOS episode. Only people in the same room hear it (the video plays in a real YouTube player on top of the screen).
-const TVR = { r: null, key: '' };
-function drawTV(P, U, time, V) {
-  const tv = G.tv, [px, py] = P(tv.x, tv.y), w = U * 2.2, h = U * 1.5, x = px - w / 2, y = py - h - U * 0.2, el = G.t - tv.t0;
-  g.save(); g.fillStyle = '#2a2a2a'; g.strokeStyle = '#111'; g.lineWidth = 2; rr(x, y, w, h, U * 0.12); g.fill(); g.stroke();
-  g.beginPath(); g.moveTo(px, y); g.lineTo(px - U * 0.45, y - U * 0.5); g.moveTo(px, y); g.lineTo(px + U * 0.45, y - U * 0.5); g.stroke();
-  const sx = x + U * 0.12, sy = y + U * 0.12, sw = w - U * 0.24, sh = h - U * 0.34;
-  if (el < 2.5) { for (let i = 0; i < 90; i++) { g.fillStyle = Math.random() < 0.5 ? '#ddd' : '#333'; g.fillRect(sx + Math.random() * sw, sy + Math.random() * sh, U * 0.08, U * 0.05); } }
-  else { g.fillStyle = `hsl(${(time * 40) % 360},55%,45%)`; g.fillRect(sx, sy, sw, sh); g.fillStyle = '#fff'; g.font = `800 ${U * 0.2}px system-ui`; g.textAlign = 'center'; g.fillText('📺 NWAOS', sx + sw / 2, sy + sh / 2); }
-  g.fillStyle = '#111'; g.fillRect(px - U * 0.3, y + h, U * 0.6, U * 0.15);
+// the TVs on the walls: dark until the Hacker turns one on (static first, then a random NWAOS picture for a minute)
+function drawTV(P, U, time, V, t) {
+  const [px, py] = P(t.x, t.y), w = U * 1.6, h = U * 1.05, x = px - w / 2, y = py + U * 0.05, on = G.tv && G.tv.room === t.room, el = on ? G.t - G.tv.t0 : 0;
+  g.save(); g.fillStyle = '#2a2a2a'; g.strokeStyle = '#111'; g.lineWidth = 2; rr(x, y, w, h, U * 0.08); g.fill(); g.stroke();
+  const sx = x + U * 0.09, sy = y + U * 0.09, sw = w - U * 0.18, sh = h - U * 0.18;
+  if (!on) { g.fillStyle = '#0c0f12'; g.fillRect(sx, sy, sw, sh); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(sx, sy, sw * 0.35, sh * 0.25); }
+  else if (el < TV_STATIC) { g.fillStyle = '#444'; g.fillRect(sx, sy, sw, sh); for (let i = 0; i < 70; i++) { g.fillStyle = Math.random() < 0.5 ? '#ddd' : '#222'; g.fillRect(sx + Math.random() * (sw - U * 0.07), sy + Math.random() * (sh - U * 0.05), U * 0.07, U * 0.05); } }
+  else { g.fillStyle = '#fff'; g.fillRect(sx, sy, sw, sh); const im = img(TV_PICS[G.tv.pic % TV_PICS.length]);
+    if (ok(im)) { const sc = Math.min(sw / im.naturalWidth, sh / im.naturalHeight), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc; g.drawImage(im, sx + (sw - iw) / 2, sy + (sh - ih) / 2, iw, ih); }
+    g.fillStyle = 'rgba(255,255,255,.06)'; for (let k = 0; k < sh; k += 3) g.fillRect(sx, sy + k, sw, 1); }
+  if (!V && !G.me.alive && myRole().gr === 'hacker' && nearTV(G.me) === t && canDo().ghost) { g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.strokeRect(x - 4, y - 4, w + 8, h + 8); }
   g.restore();
-  if (!V) TVR.r = [sx, sy, sw, sh];
 }
-function tvUpdate() {
-  const box = $('#tvWrap'), tv = G && G.tv;
-  const inRoom = tv && G.phase === 'play' && G.me && roomOf(G.me.x, G.me.y).id === tv.room && floorOf(G.me.y) === floorOf(tv.y) && G.t - tv.t0 >= 2.5 && TVR.r;
-  if (!inRoom) { if (!box.hidden) { box.hidden = true; box.innerHTML = ''; TVR.key = ''; } return; }
-  const key = tv.room + tv.t0;
-  if (TVR.key !== key) { TVR.key = key; const start = Math.max(0, Math.floor(G.t - tv.t0 - 2.5)), id = EPISODES[tv.ep % EPISODES.length][1];
-    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&start=${start}&controls=0&rel=0&playsinline=1" allow="autoplay; encrypted-media" title="NWAOS episode"></iframe>`; }
-  const [x, y, w, h] = TVR.r; Object.assign(box.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); box.hidden = false;
-}
+function tvUpdate() {}
 // the TV crackles (static sound) for people in its room
 let staticSeen = '';
-function tvStatic() { const tv = G.tv; if (!tv || !AC || G.phase !== 'play' || roomOf(G.me.x, G.me.y).id !== tv.room) return; const key = tv.room + tv.t0; if (staticSeen === key) return; staticSeen = key;
+function tvStatic() { const tv = G.tv; if (!tv || !AC || G.phase !== 'play' || roomOf(G.me.x, G.me.y).id !== tv.room) return; const key = tv.room + tv.t0; if (staticSeen === key || G.t - tv.t0 > TV_STATIC) return; staticSeen = key;
   try { const n = AC.sampleRate * 2.4, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 0.5;
     const src = AC.createBufferSource(); src.buffer = buf; const gn = AC.createGain(); gn.gain.value = 0.12; src.connect(gn); gn.connect(AC.destination); src.start(); } catch {} }
 // warnings at the top: sabotages, "check cams", my ghost role
@@ -1861,9 +1862,12 @@ function drawBanners(W, H, time) {
   if (G.sab && G.sab.k === 'power') lines.push([`⚡ POWER CUT! ${r.tape ? 'You have the tape: fix the wires in Electrical!' : `Get duct tape from the ${R[MAP.tape.room].name}, then fix the wires in Electrical.`}`, '#ffd23f']);
   if (G.attnT > 0 && G.me.alive) lines.push([`📹 Check cams! (${Math.ceil(G.attnT)})`, '#7fdcff']);
   if (!G.me.alive && r.gr && GROLES[r.gr]) { const gr = GROLES[r.gr]; lines.push([`${gr.icon} You're the ${gr.name}! ${gr.tip}${(r.gcd || 0) > 0 && r.gr !== 'hacker' ? ` (ready in ${Math.ceil(r.gcd)}s)` : ''}`, '#cfe3ff']); }
-  let y = 56; g.textAlign = 'center';
-  for (const [t, col] of lines) { g.font = `900 ${Math.min(17, W * 0.034)}px system-ui`; const tw = Math.min(W - 20, g.measureText(t).width + 24);
-    g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(W / 2 - tw / 2, y - 18, tw, 26); g.fillStyle = col; wrapText(t, W / 2, y, W - 34, 20); y += 32; }
+  // wide screens: in the middle, between the task list and the buttons. Narrow screens: under the task list.
+  const wide = W > 820, maxW = wide ? W - 2 * 300 : W - 24; let y = wide ? 56 : 175; g.textAlign = 'center';
+  for (const [t, col] of lines) { g.font = `900 ${Math.min(16, W * 0.034)}px system-ui`;
+    const words = t.split(' '); let line = '', n = 1; for (const w of words) { const tr = line ? line + ' ' + w : w; if (g.measureText(tr).width > maxW - 20 && line) { n++; line = w; } else line = tr; }
+    const tw = Math.min(maxW, g.measureText(t).width + 24); g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(W / 2 - tw / 2, y - 18, tw, 20 * n + 8);
+    g.fillStyle = col; wrapText(t, W / 2, y, maxW - 20, 20); y += 20 * n + 14; }
   // an arrow toward Twig if he's off the screen
   if (G.sab && G.sab.k === 'twig' && G.me.alive && floorOf(G.sab.y) === floorOf(G.me.y)) { const U = Math.min(W, H) / (W < 700 ? 9 : 13), dx = (G.sab.x - G.me.x) * U, dy = (G.sab.y - G.me.y) * U;
     if (Math.abs(dx) > W / 2 - 30 || Math.abs(dy) > H / 2 - 30) { const a = Math.atan2(dy, dx), ax = W / 2 + Math.cos(a) * (Math.min(W, H) / 2 - 40), ay = H / 2 + Math.sin(a) * (Math.min(W, H) / 2 - 40);
@@ -2009,7 +2013,7 @@ function hud() {
   // buttons: only the ones you can use right now
   const c = canDo();
   $('#bSab').hidden = !c.sab; $('#bGrab').hidden = !c.grab; $('#bTape').hidden = !c.tape; $('#bFix').hidden = !c.fix; $('#bGhost').hidden = !c.ghost;
-  if (c.ghost) { const gr = GROLES[r.gr]; $('#bGhost').textContent = `${gr.icon} ${r.gr === 'hacker' ? 'TV' : r.gr === 'attn' ? 'CHECK CAMS' : 'CLOG'}`; }
+  if (c.ghost) { const gr = GROLES[r.gr]; $('#bGhost').textContent = `${gr.icon} ${r.gr === 'hacker' ? 'TURN ON TV' : r.gr === 'attn' ? 'CHECK CAMS' : 'CLOG'}`; }
   $('#bCams').hidden = !c.cams; $('#bUse').hidden = !c.use; $('#bReport').hidden = !c.report; $('#bCall').hidden = !c.call; $('#bLift').hidden = !c.lift;
   $('#bChomp').hidden = !c.chomp; $('#bCopy').hidden = !c.copy; $('#bEmerge').hidden = !c.emerge;
   $('#bSlide').hidden = !c.slide; $('#bSlide').textContent = c.slid ? '💦 OUT' : '💦 SLIDE'; $('#bPrev').hidden = $('#bNext').hidden = !c.slid;
@@ -2245,7 +2249,7 @@ function broadcast(now, force) {
   for (const p of G.players) if (p.ctl !== 'bot' && p.ctl !== 'local') {
     const sec = { emmett: !!p.emmett, tasks: p.tasks, done: p.done, calls: p.calls, cd: r2(p.cd), em: r2(p.emerged), kills: p.kills, copied: p.copied ? 1 : 0,
       cpd: p.copiedOnce ? 1 : 0, sl: p.inSlide == null ? -1 : p.inSlide, mates: p.emmett ? G.players.filter(q => q.emmett && q !== p).map(q => q.id) : [] };
-    if (!p.alive && p.gr !== 'hacker') sec.gc = G.gchat.slice(-20); else if (p.alive && p.emmett) sec.ec = G.echat.slice(-20);
+    if (!p.alive && !(p.gr === 'hacker' && (p.tvUsed || 0) < (+G.set.tvN || 1))) sec.gc = G.gchat.slice(-20); else if (p.alive && p.emmett) sec.ec = G.echat.slice(-20);
     if (p.gr) { sec.gr = p.gr; sec.gcd = Math.ceil(p.gcd || 0); sec.tvU = p.tvUsed || 0; } if (p.tape) sec.tape = 1;
     const key = JSON.stringify(sec); if (NET.sentSecret[p.ctl] !== key) { NET.sentSecret[p.ctl] = key; rref(`secret/${NET.room}/${p.ctl}`).set(sec).catch(() => {}); }
   }
