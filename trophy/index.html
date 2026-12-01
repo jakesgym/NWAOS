@@ -181,7 +181,7 @@
   </div>
 </div>
 <div class="overlay" id="mpOverlay"><div class="panel" id="mpPanel"></div></div>
-<div class="game-title">Get the Trophy</div>
+<div class="game-title">Get the <span class="drag-word" id="titleWord">Trophy</span></div>
 <div class="count" id="count">Endings: 0 / 0</div>
 <div class="note" id="note"></div>
 <div class="toast" id="toast"></div>
@@ -294,7 +294,7 @@ const ENDINGS = [
   {
     id: "wordwin", name: "Word Win", difficulty: "Super Hard", trophy: "word",
     text: "You touched the word TROPHY. It's not exactly a real trophy... but it totally counts. WORD WIN!",
-    hint: "In the Cloud World, put the Cloud Trophy INSIDE a trophy cloud... then take it through a portal."
+    hint: "In the Cloud World, carry a trophy cloud... and take a good look at the name of this game."
   },
   {
     id: "ultimatewin", name: "Ultimate Win", difficulty: "Ultimate", trophy: "ultimate",
@@ -914,12 +914,6 @@ function update(dt) {
   // touch the trophy (not just the platform)
   if (!inVoid && !p.trophyTaken && Math.abs(p.x - TROPHY_X) < TROPHY_REACH && p.y > TROPHY_Y - 70 && p.y - 50 < TROPHY_Y) {
     if (brokenWorld) { setBroken(false); return triggerEnding("broken"); }   // grab the glitched trophy; the dimensions snap back
-    if (cloudWorld && p.carry === "ctrophy") {          // put the Cloud Trophy INSIDE the trophy cloud you're carrying
-      p.carry = "stuffed"; p.trophyTaken = true;
-      popups.push({ text: "The Cloud Trophy went inside your trophy cloud!", x: p.x, y: p.y - 100, life: 2.6 });
-      burst(TROPHY_X, TROPHY_Y - 25, "255,255,255");
-      return;
-    }
     if (tryCage(cloudWorld ? "cloud" : wordWorld ? "word" : "trophy")) return;
     if (wordWorld) return triggerEnding("wordwin");
     if (cloudWorld) return triggerEnding(p.glow ? "supercloud" : "cloudwin");
@@ -2170,15 +2164,18 @@ function kingTargetable() {
   return king && !king.gone && king.t >= 3.5 && ["intro", "fight", "angry", "final", "confront"].includes(king.phase) && !(king.phase === "confront" && !king.revealed);
 }
 // 1) drag the word "cage" out of the void note onto the cloud you're carrying
-document.getElementById("note").addEventListener("pointerdown", e => {
-  if (!e.target.closest("#cageWord")) return;
+function startWordDrag(e, el, word) {
   e.preventDefault();
-  e.target.closest("#cageWord").classList.add("touched");
-  drag.word = true;
-  drag.ghost = document.createElement("div"); drag.ghost.className = "drag-ghost"; drag.ghost.textContent = "cage";
+  el.classList.add("touched");
+  drag.word = word; drag.el = el;
+  drag.ghost = document.createElement("div"); drag.ghost.className = "drag-ghost"; drag.ghost.textContent = word;
   document.body.appendChild(drag.ghost);
   drag.ghost.style.left = e.clientX + "px"; drag.ghost.style.top = e.clientY + "px";
+}
+document.getElementById("note").addEventListener("pointerdown", e => {
+  const el = e.target.closest("#cageWord"); if (el) startWordDrag(e, el, "cage");
 });
+document.getElementById("titleWord").addEventListener("pointerdown", e => startWordDrag(e, e.currentTarget, "Trophy"));
 // 2) drag the CAGE cloud onto the Void King
 canvas.addEventListener("pointerdown", e => {
   if (!(p.carry === "cloud" && p.cageCloud && kingTargetable())) return;
@@ -2191,9 +2188,18 @@ addEventListener("pointermove", e => {
 });
 addEventListener("pointerup", e => {
   if (drag.word) {
+    const word = drag.word;
     drag.word = false; if (drag.ghost) drag.ghost.remove(); drag.ghost = null;
-    const cw = document.getElementById("cageWord"); if (cw) cw.classList.remove("touched");
-    const w = screenToWorld(e.clientX, e.clientY), c = cloudSpot();
+    if (drag.el) drag.el.classList.remove("touched");
+    const w = screenToWorld(e.clientX, e.clientY), c = cloudSpot(), onCloud = Math.hypot(w.x - c.x, w.y - c.y) < 45;
+    if (word === "Trophy") {          // the word TROPHY from the title, dropped on a trophy cloud (in the Cloud World)
+      if (onCloud && cloudWorld && p.carry === "ctrophy") {
+        p.carry = "stuffed";
+        popups.push({ text: "The word TROPHY went into your trophy cloud!", x: p.x, y: p.y - 110, life: 2.6 });
+        burst(c.x, c.y, "250,204,21"); flash = .4;
+      } else if (onCloud && p.carry) popups.push({ text: "Hmm... nothing happened.", x: p.x, y: p.y - 110, life: 2 });
+      return;
+    }
     if (p.carry === "wcloud" && Math.hypot(w.x - c.x, w.y - c.y) < 45) {   // the word "cage" + a word cloud = a REAL cage
       p.carry = null;
       if (!cage) { cage = { t: [] }; saveCage(); }
@@ -2360,10 +2366,9 @@ function drawCarried() {
     }
     ctx.restore();
   } else if (p.carry === "ctrophy") drawCloudTrophy(x, y + 20, .8);
-  else if (p.carry === "stuffed") {          // a trophy cloud with the Cloud Trophy tucked inside
+  else if (p.carry === "stuffed") {          // a trophy cloud with the word TROPHY inside
     drawCloudTrophy(x, y + 22, .85);
-    ctx.save(); ctx.globalAlpha = .85; drawCloudTrophy(x, y + 12, .45); ctx.restore();
-    ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(x + 16, y - 14, 3, 0, 7); ctx.fill();
+    wordText("TROPHY", x, y - 8, 11, "#d97706", "#fff");
   } else if (p.carry === "wcloud") wordText("cloud", x, y, 20, "#ffffff", "#78350f");
 }
 
