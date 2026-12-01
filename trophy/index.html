@@ -582,6 +582,8 @@ try { cage = JSON.parse(localStorage.getItem("stickman_cage") || "null"); } catc
 function saveCage() { try { localStorage.setItem("stickman_cage", JSON.stringify(cage)); } catch (e) {} }
 const CAGE_KINDS = [["trophy", "🏆", "Trophy"], ["void", "🟣", "Void Trophy"], ["cloud", "☁️", "Cloud Trophy"], ["word", "🔤", "Word Trophy"]];
 const cageFull = () => cage && CAGE_KINDS.every(([k]) => cage.t.includes(k));
+const caged = kind => !!(cage && cage.t.includes(kind));                       // already in your cage = gone from its spot
+const platformTrophyKind = () => cloudWorld ? "cloud" : wordWorld ? "word" : "trophy";
 // with the cage, touching a trophy puts it IN the cage (instead of an ending)
 function tryCage(kind) {
   if (!cage) return false;
@@ -903,7 +905,7 @@ function update(dt) {
   }
 
   // walk into the void trophy
-  if (inVoid && p.onGround && Math.abs(p.x - VOID_TROPHY_X) < 24) {
+  if (inVoid && p.onGround && !caged("void") && Math.abs(p.x - VOID_TROPHY_X) < 24) {
     if (p.carry === "ctrophy") { state = "merging"; merge = { t: 0 }; p.vx = 0; return; }   // the two trophies merge...
     if (tryCage("void")) return;
     return triggerEnding("voidwin");
@@ -912,7 +914,7 @@ function update(dt) {
   if (silly) return updateRunner(dt);
 
   // touch the trophy (not just the platform)
-  if (!inVoid && !p.trophyTaken && Math.abs(p.x - TROPHY_X) < TROPHY_REACH && p.y > TROPHY_Y - 70 && p.y - 50 < TROPHY_Y) {
+  if (!inVoid && !p.trophyTaken && !(caged(platformTrophyKind()) && !brokenWorld) && Math.abs(p.x - TROPHY_X) < TROPHY_REACH && p.y > TROPHY_Y - 70 && p.y - 50 < TROPHY_Y) {
     if (brokenWorld) { setBroken(false); return triggerEnding("broken"); }   // grab the glitched trophy; the dimensions snap back
     if (tryCage(cloudWorld ? "cloud" : wordWorld ? "word" : "trophy")) return;
     if (wordWorld) return triggerEnding("wordwin");
@@ -1932,7 +1934,9 @@ function draw(dt) {
     for (let y = 1740; y < 2400; y += 50) { ctx.beginPath(); ctx.moveTo(VOID_WALL_X - 40, y); ctx.lineTo(VOID_WALL_X, y); ctx.stroke(); }
   }
   if (inVoid) {
-    if (wordWorld) wordText("TROPHY", VOID_TROPHY_X, 2370 + Math.sin(t * 2) * 4, 18, "#e9d5ff", "#581c87"); else drawVoidTrophy(VOID_TROPHY_X, 2400);
+    if (!caged("void")) {   // (once you have the real cage, it's the normal Void Trophy even in Word World)
+      if (wordWorld && !cage) wordText("TROPHY", VOID_TROPHY_X, 2370 + Math.sin(t * 2) * 4, 18, "#e9d5ff", "#581c87"); else drawVoidTrophy(VOID_TROPHY_X, 2400);
+    }
     drawBlob();
     if (blob.dead) drawNote(NOTE_X, 2400);
   }
@@ -1967,13 +1971,13 @@ function draw(dt) {
     ctx.globalAlpha = pl.hidden ? Math.max(reveal, blob.dead ? 1 : 0) : 1;
     if (wordWorld && !(pl === platforms[0] && portalMode && !king)) {
       drawWordPlatform(pl);
-      if (pl.trophy && !silly && !p.trophyTaken) drawWordTrophy(pl.x + pl.w / 2 + 25, pl.y);
+      if (pl.trophy && !silly && !p.trophyTaken && !caged("word")) drawWordTrophy(pl.x + pl.w / 2 + 25, pl.y);
       continue;
     }
     ctx.fillStyle = pl === platforms[0] && portalMode && !king ? "#1e3a5f" : cloudWorld ? "#ffffff" : pl.color;
     roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill();
     ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(pl.x + 4, pl.y + pl.h - 6, pl.w - 8, 4);
-    if (pl.trophy && !silly && !p.trophyTaken) cloudWorld ? drawCloudTrophy(pl.x + pl.w / 2 + 25, pl.y) : drawTrophy(pl.x + pl.w / 2 + 25, pl.y);
+    if (pl.trophy && !silly && !p.trophyTaken && !caged(platformTrophyKind())) cloudWorld ? drawCloudTrophy(pl.x + pl.w / 2 + 25, pl.y) : drawTrophy(pl.x + pl.w / 2 + 25, pl.y);
     if (pl === platforms[0] && portalMode && !king) {
       ctx.fillStyle = "#22d3ee"; ctx.fillRect(pl.x, pl.y, pl.w, 3);
       drawPortal(PORTAL_X, pl.y);
