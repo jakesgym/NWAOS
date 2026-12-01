@@ -101,6 +101,11 @@
     background: #fde68a; color: #3f2d16; border: 2px solid #3f2d16; border-radius: 6px; padding: 2px 8px; font-weight: 700; font-size: 18px; }
   /* multiplayer */
   .mp-btn { left: 128px; }
+  .cage-chip { position: fixed; left: 14px; bottom: 54px; z-index: 5; display: none; background: #faf5ff; border: 2px solid #7e22ce;
+    border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 15px; color: #581c87; }
+  .cage-chip.show { display: block; }
+  .cage-chip .no { filter: grayscale(1); opacity: .3; }
+  body.is-touch .cage-chip { bottom: auto; top: 112px; }
   .nwaos-btn { left: calc(50% + 110px); text-decoration: none; }
   /* SIMPLE START: it looks like a tiny game where all you do is get the trophy */
   body.simple #homeBtn, body.simple #mpBtn, body.simple #nwaosBtn, body.simple #count, body.simple .help,
@@ -165,7 +170,16 @@
 <button class="home-btn mp-btn" id="mpBtn">👥 Multiplayer</button>
 <a class="home-btn nwaos-btn" id="nwaosBtn" href="https://nwaos.com/">🌐 Go to nwaos.com</a>
 <div class="mp-chip" id="mpChip"></div>
+<div class="cage-chip" id="cageChip"></div>
 <div class="mp-invite" id="mpInvite"></div>
+<div class="overlay" id="confirmOverlay" style="z-index:30">
+  <div class="panel" style="text-align:center;max-width:360px">
+    <h2>⚠️ Are you sure?</h2>
+    <p class="sub" style="margin-top:8px">This erases ALL your endings and story. You can't undo it!</p>
+    <button class="btn" id="confirmNo">No, keep everything</button>
+    <button class="btn plain" id="confirmYes" style="background:#fee2e2">Yes, erase it all</button>
+  </div>
+</div>
 <div class="overlay" id="mpOverlay"><div class="panel" id="mpPanel"></div></div>
 <div class="game-title">Get the Trophy</div>
 <div class="count" id="count">Endings: 0 / 0</div>
@@ -278,6 +292,16 @@ const ENDINGS = [
     hint: "Decline the friend from the cage. Read what's left behind... then face the Void King one more time."
   },
   {
+    id: "wordwin", name: "Word Win", difficulty: "Super Hard", trophy: "word",
+    text: "You touched the word TROPHY. It's not exactly a real trophy... but it totally counts. WORD WIN!",
+    hint: "In the Cloud World, put the Cloud Trophy INSIDE a trophy cloud... then take it through a portal."
+  },
+  {
+    id: "ultimatewin", name: "Ultimate Win", difficulty: "Ultimate", trophy: "ultimate",
+    text: "You collected EVERY kind of trophy in a real cage and fed them all to the portal. It turned into the ULTIMATE TROPHY! ULTIMATE WIN!",
+    hint: "The word CAGE can become a real cage, but only on a word cloud. Collect every kind of trophy in it... then visit the portal."
+  },
+  {
     id: "tables", name: "How the Tables Have Turned", difficulty: "Super Hard", trophy: "tables",
     text: "You trapped the Void King in his own cage! \"What?! I'm supposed to be trapping YOU!\"",
     hint: "Words can be grabbed (with your mouse or finger). One word in the void note would make a great trap... put it on something you're carrying."
@@ -378,6 +402,32 @@ const ENDING_STORY = { voidsmashed: ["monsters"], trapped: ["king"], soclose: ["
 let svgId = 0;
 function trophySVG(diff, size = 40, dim = false) {
   const gid = "gold" + (++svgId), eid = "emerald" + svgId, did = "diamond" + svgId;
+  if (diff === "word") {
+    const st = dim ? "filter:grayscale(1);opacity:.3" : "";
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${st}">
+      <rect x="4" y="16" width="56" height="22" rx="4" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>
+      <text x="32" y="32" text-anchor="middle" font-family="Georgia, serif" font-weight="900" font-size="12" fill="#b45309" letter-spacing=".5">TROPHY</text>
+      <rect x="28" y="38" width="8" height="10" fill="#d97706"/><rect x="18" y="48" width="28" height="6" rx="2" fill="#d97706"/>
+      <rect x="14" y="54" width="36" height="6" rx="2" fill="#4b5563" stroke="#1f2937" stroke-width="2"/>
+      <text x="9" y="12" font-size="9" fill="#92400e" font-family="Georgia">a</text><text x="50" y="12" font-size="9" fill="#92400e" font-family="Georgia">z</text>
+    </svg>`;
+  }
+  if (diff === "ultimate") {
+    const st = dim ? "filter:grayscale(1);opacity:.3" : "", rg = "ugr" + svgId, ag = "uga" + svgId;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${st}">
+      <defs><linearGradient id="${rg}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset=".25" stop-color="#facc15"/><stop offset=".5" stop-color="#4ade80"/><stop offset=".75" stop-color="#38bdf8"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
+      <radialGradient id="${ag}"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="32" cy="26" r="30" fill="url(#${ag})"/>
+      <g stroke="#1f2937" stroke-width="2" stroke-linejoin="round">
+        <path d="M14 14 C3 14 4 30 17 32 M50 14 C61 14 60 30 47 32" fill="none" stroke="url(#${rg})" stroke-width="4"/>
+        <path d="M14 8 L18 2 L23 8 L28 1 L32 7 L36 1 L41 8 L46 2 L50 8 V22 C50 35 41 41 32 41 C23 41 14 35 14 22 Z" fill="url(#${rg})"/>
+        <rect x="28" y="41" width="8" height="7" fill="url(#${rg})"/><rect x="19" y="48" width="26" height="6" rx="2" fill="url(#${rg})"/>
+        <rect x="14" y="54" width="36" height="7" rx="2" fill="#1f2937"/>
+      </g>
+      <g font-size="7" text-anchor="middle"><text x="22" y="59" fill="#facc15">🏆</text><text x="29" y="59">🟣</text><text x="36" y="59">☁️</text><text x="43" y="59" fill="#fff" font-weight="900" font-family="Georgia">A</text></g>
+      <path d="M32 14 l2 5 5 2 -5 2 -2 5 -2-5 -5-2 5-2z" fill="#fff"/>
+    </svg>`;
+  }
   if (diff === "tables") {
     const st = dim ? "filter:grayscale(1);opacity:.3" : "", gg = "tbg" + svgId;
     return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${st}">
@@ -523,18 +573,42 @@ function setBroken(on) { brokenWorld = on; try { localStorage.setItem("stickman_
 function saveSwitches() { try { localStorage.setItem("stickman_switches", String(dimSwitches)); } catch (e) {} }
 // every switch between dimensions counts (Cloud World and any future ones). Switch #7 breaks everything.
 const BREAK_AT = 7;
-function switchDimension(toCloud) {
+let wordWorld = false;
+try { wordWorld = localStorage.getItem("stickman_word") === "1"; } catch (e) {}
+function setWordWorld(on) { wordWorld = on; try { localStorage.setItem("stickman_word", on ? "1" : "0"); } catch (e) {} }
+// the real cage: kept across respawns, holds the trophies you collect
+let cage = null;
+try { cage = JSON.parse(localStorage.getItem("stickman_cage") || "null"); } catch (e) {}
+function saveCage() { try { localStorage.setItem("stickman_cage", JSON.stringify(cage)); } catch (e) {} }
+const CAGE_KINDS = [["trophy", "🏆", "Trophy"], ["void", "🟣", "Void Trophy"], ["cloud", "☁️", "Cloud Trophy"], ["word", "🔤", "Word Trophy"]];
+const cageFull = () => cage && CAGE_KINDS.every(([k]) => cage.t.includes(k));
+// with the cage, touching a trophy puts it IN the cage (instead of an ending)
+function tryCage(kind) {
+  if (!cage) return false;
+  if (!cage.t.includes(kind)) {
+    cage.t.push(kind); saveCage();
+    const name = CAGE_KINDS.find(k => k[0] === kind)[2];
+    popups.push({ text: `${name} → into the cage! (${cage.t.length}/4)`, x: p.x, y: p.y - 100, life: 2.4 });
+    burst(p.x + 18, p.y - 30, "250,204,21");
+    if (cageFull()) setTimeout(() => toast("🔒 Your cage is FULL! Now... the portal."), 600);
+  } else if (!(p.cageMsg > 0)) { popups.push({ text: "Already in your cage", x: p.x, y: p.y - 100, life: 1.4 }); }
+  p.cageMsg = 1.5;
+  return true;
+}
+// to = "cloud" | "word" | "regular"
+function switchDimension(to) {
+  if (to === true) to = "cloud"; else if (to === false) to = "regular";
   dimSwitches++; saveSwitches();
   if (dimSwitches >= BREAK_AT) {
     dimSwitches = 0; saveSwitches();
-    setCloudWorld(false); setBroken(true); reset(); flash = 1; shake = 1.6;
+    setCloudWorld(false); setWordWorld(false); setBroken(true); reset(); flash = 1; shake = 1.6;
     toast("⚠️ THE DIMENSIONS BROKE!");
     popups.push({ text: "Wh- what happened?!", x: 200, y: 140, life: 3 });
     return;
   }
-  setCloudWorld(toCloud); reset(); flash = 1;
-  toast(toCloud ? "☁️ Welcome to the CLOUD WORLD!" : "🌤️ Back to the regular world!");
-  popups.push({ text: toCloud ? "Everything is clouds now..." : "Home again...", x: 200, y: 140, life: 3 });
+  setCloudWorld(to === "cloud"); setWordWorld(to === "word"); reset(); flash = 1;
+  toast(to === "cloud" ? "☁️ Welcome to the CLOUD WORLD!" : to === "word" ? "🔤 Welcome to WORD WORLD!" : "🌤️ Back to the regular world!");
+  popups.push({ text: to === "cloud" ? "Everything is clouds now..." : to === "word" ? "Everything is... words?" : "Home again...", x: 200, y: 140, life: 3 });
   if (dimSwitches >= 4) popups.push({ text: "(the dimensions feel... wobbly)", x: 200, y: 175, life: 3 });
 }
 function setCloudWorld(on) { cloudWorld = on; try { localStorage.setItem("stickman_cloud", on ? "1" : "0"); } catch (e) {} }
@@ -608,7 +682,7 @@ function reset() {
   if (window.MP && MP.room && !MP.room.host) p.x += 50;   // multiplayer: the guest starts next to the host
   coin = { x: -175, y: 368, taken: brokenWorld };   // (no coin in the broken dimension)
   blob = { dead: false, squish: 0 };
-  king = null; irr = null; portalMode = false; merge = null;
+  king = null; irr = null; portalMode = false; merge = null; ult = null;
   $("choice").classList.remove("show");
   platforms[0].y = 220; platforms[0].x = 60; platforms[0].w = 260;
   for (let i = platforms.length - 1; i >= 0; i--) if (platforms[i].pole) platforms.splice(i, 1);
@@ -692,6 +766,7 @@ function update(dt) {
   shake = Math.max(0, shake - dt * 2);
   if (state === "cutscene") return updateCutscene(dt);
   if (state === "irritated") return updateIrritated(dt);
+  if (state === "ultimate") return updateUltimate(dt);
   if (state === "merging") {                 // Cloud Trophy + Void Trophy = SUPER DUPER
     merge.t += dt; shake = Math.max(shake, merge.t * .3);
     if (merge.t > .9 && !merge.boom) { merge.boom = true; burst(VOID_TROPHY_X, 2370, "250,204,21"); burst(VOID_TROPHY_X, 2370, "255,255,255"); burst(VOID_TROPHY_X, 2370, "168,85,247"); flash = .8; }
@@ -770,12 +845,21 @@ function update(dt) {
   if (portalMode && !king && Math.abs(p.x - PORTAL_X) < 24 && p.y <= platforms[0].y + 1 && p.y > platforms[0].y - 70) {
     burst(PORTAL_X, platforms[0].y - 35, "34,211,238"); burst(PORTAL_X, platforms[0].y - 35, "168,85,247");
     p.gone = true; shake = .5;
+    if (cageFull()) { startUltimate(); return; }   // every trophy in the cage: ULTIMATE
     if (p.carry === "cloud") {            // you put the cloud in the portal...
-      switchDimension(true);
+      switchDimension("cloud");
+      return;
+    }
+    if (p.carry === "stuffed" && cloudWorld) {   // a trophy cloud with the Cloud Trophy inside: WORD WORLD
+      switchDimension("word");
       return;
     }
     if (p.carry === "ctrophy" && cloudWorld) {   // a trophy cloud in the portal takes you home
-      switchDimension(false);
+      switchDimension("regular");
+      return;
+    }
+    if (p.carry === "wcloud" && wordWorld) {     // a word cloud in the portal takes you home
+      switchDimension("regular");
       return;
     }
     return triggerEnding("nwaos");
@@ -790,7 +874,15 @@ function update(dt) {
   // clouds: only near the TOP of a jump (so flying past one on the way somewhere doesn't grab it)
   if (!inVoid && !king) {
     const inCloud = c => p.x > c.x - 20 && p.x < c.x + 72 && p.y - 25 > c.y - 45 && p.y - 25 < c.y + 30;
-    if (!cloudWorld) {
+    if (wordWorld) {
+      // word world: every cloud is just the word "cloud", and you can grab it
+      p.takenClouds = p.takenClouds || {};
+      for (const c of BG_CLOUDS()) {
+        if (!inCloud(c) || p.carry || p.takenClouds[c.id]) continue;
+        p.carry = "wcloud"; p.carryFrom = c.id; p.takenClouds[c.id] = true;
+        popups.push({ text: "You grabbed the word \"cloud\"!", x: p.x, y: p.y - 90, life: 2 }); burst(c.x + 26, c.y, "120,53,15");
+      }
+    } else if (!cloudWorld) {
       // regular world: the cloud above the coin platform, grabbed with the coin's super jump
       const sc = SKY_CLOUD();
       if (p.glow && !p.carry && Math.abs(p.vy) < 260 && inCloud(sc)) { p.carry = "cloud"; p.cloudTaken = true; popups.push({ text: "You grabbed the cloud!", x: p.x, y: p.y - 90, life: 2 }); burst(sc.x + 25, sc.y, "255,255,255"); }
@@ -813,6 +905,7 @@ function update(dt) {
   // walk into the void trophy
   if (inVoid && p.onGround && Math.abs(p.x - VOID_TROPHY_X) < 24) {
     if (p.carry === "ctrophy") { state = "merging"; merge = { t: 0 }; p.vx = 0; return; }   // the two trophies merge...
+    if (tryCage("void")) return;
     return triggerEnding("voidwin");
   }
 
@@ -821,6 +914,14 @@ function update(dt) {
   // touch the trophy (not just the platform)
   if (!inVoid && !p.trophyTaken && Math.abs(p.x - TROPHY_X) < TROPHY_REACH && p.y > TROPHY_Y - 70 && p.y - 50 < TROPHY_Y) {
     if (brokenWorld) { setBroken(false); return triggerEnding("broken"); }   // grab the glitched trophy; the dimensions snap back
+    if (cloudWorld && p.carry === "ctrophy") {          // put the Cloud Trophy INSIDE the trophy cloud you're carrying
+      p.carry = "stuffed"; p.trophyTaken = true;
+      popups.push({ text: "The Cloud Trophy went inside your trophy cloud!", x: p.x, y: p.y - 100, life: 2.6 });
+      burst(TROPHY_X, TROPHY_Y - 25, "255,255,255");
+      return;
+    }
+    if (tryCage(cloudWorld ? "cloud" : wordWorld ? "word" : "trophy")) return;
+    if (wordWorld) return triggerEnding("wordwin");
     if (cloudWorld) return triggerEnding(p.glow ? "supercloud" : "cloudwin");
     return triggerEnding(p.glow ? "superwin" : "trophy");
   }
@@ -1801,9 +1902,10 @@ function draw(dt) {
   curDark = brokenWorld && !inVoid ? Math.max(dark, .6) : dark;   // light stick man + text on the dark glitchy sky
   const deeper = inVoid ? Math.max(0, Math.min(1, (cam.cy - 2400) / 900)) : 0;
   const g = ctx.createLinearGradient(0, 0, 0, innerHeight);
-  g.addColorStop(0, mix(cloudWorld ? "#fbcfe8" : "#bfdbfe", "#05020c", dark)); g.addColorStop(1, mix(cloudWorld ? "#f5f3ff" : "#eef4fb", "#1a0b2e", dark));
+  g.addColorStop(0, mix(wordWorld ? "#fef3c7" : cloudWorld ? "#fbcfe8" : "#bfdbfe", "#05020c", dark)); g.addColorStop(1, mix(wordWorld ? "#fffbeb" : cloudWorld ? "#f5f3ff" : "#eef4fb", "#1a0b2e", dark));
   ctx.fillStyle = g; ctx.fillRect(0, 0, innerWidth, innerHeight);
   if (brokenWorld && !inVoid) drawGlitchSky();
+  if (wordWorld && dark < .5) drawWordSky();
   if (dark > 0) {   // drifting void specks
     for (let i = 0; i < 60; i++) {
       const sx = (i * 137.5 + t * 6 * (i % 3 + 1)) % innerWidth;
@@ -1824,7 +1926,8 @@ function draw(dt) {
 
   ctx.fillStyle = `rgba(255,255,255,${.8 * (1 - dark)})`;
   if (!brokenWorld) for (const c of BG_CLOUDS()) {
-    if (cloudWorld) { if (!(p.takenClouds && p.takenClouds[c.id])) trophyCloud(c.x, c.y); }
+    if (wordWorld) { if (!(p.takenClouds && p.takenClouds[c.id])) wordText("cloud", c.x + 26, c.y - 4, 34, `rgba(255,255,255,${1 - dark})`, `rgba(120,53,15,${.6 * (1 - dark)})`); }
+    else if (cloudWorld) { if (!(p.takenClouds && p.takenClouds[c.id])) trophyCloud(c.x, c.y); }
     else if (!(c.id === "sky" && p.cloudTaken)) cloud(c.x, c.y);
   }
 
@@ -1835,7 +1938,7 @@ function draw(dt) {
     for (let y = 1740; y < 2400; y += 50) { ctx.beginPath(); ctx.moveTo(VOID_WALL_X - 40, y); ctx.lineTo(VOID_WALL_X, y); ctx.stroke(); }
   }
   if (inVoid) {
-    drawVoidTrophy(VOID_TROPHY_X, 2400);
+    if (wordWorld) wordText("TROPHY", VOID_TROPHY_X, 2370 + Math.sin(t * 2) * 4, 18, "#e9d5ff", "#581c87"); else drawVoidTrophy(VOID_TROPHY_X, 2400);
     drawBlob();
     if (blob.dead) drawNote(NOTE_X, 2400);
   }
@@ -1855,6 +1958,7 @@ function draw(dt) {
     if (pl.void) {
       ctx.globalAlpha = 1;   // (don't inherit the coin platform's fade)
       ctx.fillStyle = "#2e1a47"; roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill();
+      if (wordWorld) for (let vx = pl.x + 40; vx < pl.x + pl.w; vx += 90) wordText("VOID", vx, pl.y + 22, 16, "#c084fc");
       ctx.fillStyle = "#a855f7"; ctx.fillRect(pl.x, pl.y, pl.w, 3);
       continue;
     }
@@ -1867,6 +1971,11 @@ function draw(dt) {
       continue;
     }
     ctx.globalAlpha = pl.hidden ? Math.max(reveal, blob.dead ? 1 : 0) : 1;
+    if (wordWorld && !(pl === platforms[0] && portalMode && !king)) {
+      drawWordPlatform(pl);
+      if (pl.trophy && !silly && !p.trophyTaken) drawWordTrophy(pl.x + pl.w / 2 + 25, pl.y);
+      continue;
+    }
     ctx.fillStyle = pl === platforms[0] && portalMode && !king ? "#1e3a5f" : cloudWorld ? "#ffffff" : pl.color;
     roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill();
     ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(pl.x + 4, pl.y + pl.h - 6, pl.w - 8, 4);
@@ -1877,7 +1986,7 @@ function draw(dt) {
     }
   }
   ctx.globalAlpha = reveal;
-  if (!coin.taken) drawCoin(coin.x, coin.y);
+  if (!coin.taken) { if (wordWorld) wordText("COIN", coin.x, coin.y + Math.sin(t * 3) * 3, 16, "#eab308", "#78350f"); else drawCoin(coin.x, coin.y); }
   ctx.globalAlpha = 1;
 
   // sparks
@@ -1899,6 +2008,8 @@ function draw(dt) {
   if (window.MP) MP.draw();
   if (!p.gone) drawStickman();
   drawCarried();
+  drawMyCage();
+  drawUltimate();
   drawFinalFx();
   drawCage();
   drawIrritated();
@@ -2083,7 +2194,13 @@ addEventListener("pointerup", e => {
     drag.word = false; if (drag.ghost) drag.ghost.remove(); drag.ghost = null;
     const cw = document.getElementById("cageWord"); if (cw) cw.classList.remove("touched");
     const w = screenToWorld(e.clientX, e.clientY), c = cloudSpot();
-    if (p.carry === "cloud" && Math.hypot(w.x - c.x, w.y - c.y) < 45) {
+    if (p.carry === "wcloud" && Math.hypot(w.x - c.x, w.y - c.y) < 45) {   // the word "cage" + a word cloud = a REAL cage
+      p.carry = null;
+      if (!cage) { cage = { t: [] }; saveCage(); }
+      popups.push({ text: "The word CAGE became a REAL cage!", x: p.x, y: p.y - 110, life: 2.6 });
+      toast("🔒 You have a real cage! Touch trophies to collect them.");
+      burst(c.x, c.y, "250,204,21"); flash = .5;
+    } else if (p.carry === "cloud" && Math.hypot(w.x - c.x, w.y - c.y) < 45) {
       p.cageCloud = true;
       popups.push({ text: "The cloud says CAGE now...", x: p.x, y: p.y - 110, life: 2.4 });
       burst(c.x, c.y, "250,204,21");
@@ -2139,6 +2256,87 @@ function drawKingCage() {
   ctx.restore();
 }
 
+// ============ ULTIMATE WIN ============
+let ult = null;
+function startUltimate() {
+  state = "ultimate"; ult = { t: 0, kinds: cage.t.slice() };
+  p.gone = false; p.vx = 0; p.vy = 0;
+}
+function updateUltimate(dt) {
+  ult.t += dt; const e = ult.t;
+  shake = Math.max(shake, e > 1.6 && e < 2.6 ? .6 : .1);
+  if (e > 2.4 && !ult.boom) { ult.boom = true; flash = 1; burst(PORTAL_X, platforms[0].y - 60, "250,204,21"); burst(PORTAL_X, platforms[0].y - 60, "168,85,247"); burst(PORTAL_X, platforms[0].y - 60, "56,189,248"); }
+  if (e > 5) { state = "play"; cage = null; saveCage(); triggerEnding("ultimatewin"); }
+}
+function drawUltimate() {
+  if (!ult || (state !== "ultimate" && state !== "ended")) return;
+  const e = ult.t, cx = PORTAL_X, cy = platforms[0].y - 60;
+  ctx.save();
+  if (e < 2.4) {          // the trophies fly out of the cage, spiral into the portal
+    ult.kinds.forEach((k, i) => {
+      const r = Math.min(1, Math.max(0, (e - i * .25) / 1.4)), ang = r * Math.PI * 3 + i * 1.6, rad = (1 - r) * 140;
+      const x = cx + Math.cos(ang) * rad, y = cy + Math.sin(ang) * rad * .6;
+      ctx.font = `${26 - r * 10}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(CAGE_KINDS.find(q => q[0] === k)[1], x, y);
+    });
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, 40 + e * 40);
+    g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(168,85,247,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 40 + e * 40, 0, 7); ctx.fill();
+  } else {                // the portal became the ULTIMATE TROPHY
+    const s = Math.min(1, (e - 2.4) / .5) * 2.4, bob = Math.sin(t * 3) * 4;
+    const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 160);
+    g.addColorStop(0, "rgba(255,255,255,.8)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 160, 0, 7); ctx.fill();
+    ctx.translate(cx, platforms[0].y + bob); ctx.scale(s, s);
+    const lg = ctx.createLinearGradient(-14, -40, 14, 0);
+    ["#f472b6", "#facc15", "#4ade80", "#38bdf8", "#a855f7"].forEach((c, i) => lg.addColorStop(i / 4, c));
+    ctx.fillStyle = lg; ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-14, -38); [[-11, -44], [-7, -38], [-3, -45], [0, -39], [3, -45], [7, -38], [11, -44], [14, -38]].forEach(([a, b]) => ctx.lineTo(a, b));
+    ctx.lineTo(10, -18); ctx.lineTo(-10, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillRect(-3, -18, 6, 10); ctx.fillRect(-11, -8, 22, 5); ctx.fillStyle = "#1f2937"; ctx.fillRect(-13, -3, 26, 4);
+    ctx.strokeStyle = lg; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(-14, -31, 6, Math.PI * .5, Math.PI * 1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(14, -31, 6, -Math.PI * .5, Math.PI * .5); ctx.stroke();
+  }
+  ctx.restore();
+  if (state === "ultimate" && e > 2.8) bubble(PORTAL_X + 230, platforms[0].y - 40, "THE ULTIMATE TROPHY!!", "you");
+}
+function drawMyCage() {   // the real cage you carry, with the trophies you've collected inside
+  if (!cage || p.gone || state === "ultimate") return;
+  const x = p.x + 20, y = p.y - 34;
+  ctx.save();
+  ctx.strokeStyle = "#7e22ce"; ctx.lineWidth = 2;
+  for (let i = 0; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(x - 10 + i * 5, y - 12); ctx.lineTo(x - 10 + i * 5, y + 12); ctx.stroke(); }
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 12, y + 12); ctx.lineTo(x + 12, y + 12); ctx.moveTo(x - 12, y - 12); ctx.lineTo(x + 12, y - 12); ctx.stroke();
+  const cols = { trophy: "#facc15", void: "#a855f7", cloud: "#ffffff", word: "#b45309" };
+  cage.t.forEach((k, i) => { ctx.fillStyle = cols[k]; ctx.beginPath(); ctx.arc(x - 6 + (i % 2) * 12, y - 4 + Math.floor(i / 2) * 9, 3.5, 0, 7); ctx.fill(); });
+  ctx.restore();
+}
+
+// ============ WORD WORLD visuals ============
+function wordText(txt, x, y, size, fill, stroke) {
+  ctx.font = `900 ${size}px Georgia, serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.strokeText(txt, x, y); }
+  ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+  ctx.textBaseline = "alphabetic";
+}
+function drawWordPlatform(pl) {
+  const word = "PLATFORM", n = Math.max(1, Math.floor(pl.w / 98));
+  ctx.save(); ctx.beginPath(); ctx.rect(pl.x, pl.y - 4, pl.w, pl.h + 8); ctx.clip();
+  const step = pl.w / n;
+  for (let i = 0; i < n; i++) wordText(word, pl.x + step * (i + .5), pl.y + pl.h / 2 + 1, Math.min(18, step / 5.2), "#57534e");
+  ctx.restore();
+  ctx.strokeStyle = "#a8a29e"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pl.x, pl.y + pl.h); ctx.lineTo(pl.x + pl.w, pl.y + pl.h); ctx.stroke();
+}
+function drawWordTrophy(x, y) { wordText("TROPHY", x, y - 22 + Math.sin(t * 3) * 2, 18, "#d97706", "#fef3c7"); }
+function drawWordSky() {
+  ctx.save(); ctx.globalAlpha = .12;
+  for (let i = 0; i < 18; i++) {
+    const w = ["sky", "air", "blue", "up", "wind", "sky"][i % 6];
+    wordText(w, ((i * 173) % innerWidth), ((i * 97) % innerHeight), 16 + (i % 3) * 8, "#78350f");
+  }
+  ctx.restore();
+}
+
 function drawCarried() {
   if (!p.carry || p.gone) return;
   let x = p.x, y = p.y - 78;
@@ -2162,6 +2360,11 @@ function drawCarried() {
     }
     ctx.restore();
   } else if (p.carry === "ctrophy") drawCloudTrophy(x, y + 20, .8);
+  else if (p.carry === "stuffed") {          // a trophy cloud with the Cloud Trophy tucked inside
+    drawCloudTrophy(x, y + 22, .85);
+    ctx.save(); ctx.globalAlpha = .85; drawCloudTrophy(x, y + 12, .45); ctx.restore();
+    ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(x + 16, y - 14, 3, 0, 7); ctx.fill();
+  } else if (p.carry === "wcloud") wordText("cloud", x, y, 20, "#ffffff", "#78350f");
 }
 
 function drawNote(x, y) {
@@ -2354,7 +2557,9 @@ $("resumeBtn").onclick = () => {
   if (stateBeforeHome === "ended") { reset(); if (window.MP) MP.send({ type: "restart" }); } else state = "play";
 };
 $("againBtn").onclick = () => { closeAll(); reset(); if (window.MP) MP.send({ type: "restart" }); };
-$("resetBtn").onclick = () => { found.clear(); setTimeout(updateUnlock, 0); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); setBroken(false); dimSwitches = 0; saveSwitches(); save(); updateCount(); openHome(); };
+$("resetBtn").onclick = () => $("confirmOverlay").classList.add("show");
+$("confirmNo").onclick = () => $("confirmOverlay").classList.remove("show");
+$("confirmYes").onclick = () => { $("confirmOverlay").classList.remove("show"); setWordWorld(false); cage = null; saveCage(); found.clear(); setTimeout(updateUnlock, 0); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); setBroken(false); dimSwitches = 0; saveSwitches(); save(); updateCount(); openHome(); };
 
 // ============ LOOP ============
 let last = performance.now();
@@ -2363,6 +2568,10 @@ function loop(now) {
   last = now; t += dt;
   update(dt); draw(dt);
   if (window.MP) MP.tick(dt);
+  const cc = $("cageChip");
+  cc.classList.toggle("show", !!cage);
+  if (cage) { const html = "🔒 Cage: " + CAGE_KINDS.map(([k, e]) => `<span class="${cage.t.includes(k) ? "" : "no"}">${e}</span>`).join(" "); if (cc.innerHTML !== html) cc.innerHTML = html; }
+  if (p.cageMsg > 0) p.cageMsg -= dt;
   const readingNote = inVoid && blob.dead && state === "play" && Math.abs(p.x - NOTE_X) < 40 && p.y > 2300;
   const readingNote2 = declined && !brokenWorld && !king && state === "play" && !inVoid && Math.abs(p.x - NOTE2_X) < 40 && Math.abs(p.y - platforms[0].y) < 4;
   const which = readingNote ? "friend" : readingNote2 ? "realnote" : "";
