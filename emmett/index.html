@@ -494,6 +494,8 @@ function setMap(id) {
   PENS = M.pens; GLOB = M.glob; BREAD = M.bread; SPAWN = M.spawn; PHONE = M.phone;
 }
 setMap('small');
+// the anomalies you can feed (the Egg doesn't eat, so anyone "feeding" it is faking: that's Emmett!)
+const FEED = () => PENS.filter(p => p.id !== 'egg');
 const isWalk = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && walk[Math.floor(y) * MW + Math.floor(x)] === 1;
 const isSee = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && seeMap[Math.floor(y) * MW + Math.floor(x)] === 1;   // furniture is low: you can see over it
 const roomOf = (x, y) => (x >= 0 && y >= 0 && x < MW && y < MH && roomAt[Math.floor(y) * MW + Math.floor(x)]) || MAP.rooms[0];
@@ -703,7 +705,7 @@ function nearestStation(p) {
     if (p.done.includes(id)) continue;
     const T = TASKS[id], spot = id === 'feed' && p.bread ? null : T;
     if (spot) { const d = Math.hypot(p.x - spot.x, p.y - spot.y); if (d < bd) { bd = d; best = id; } }
-    if (id === 'feed' && p.bread) for (const pen of PENS) { const d = Math.hypot(p.x - pen.x, p.y - pen.y + 1); if (d < bd + 0.4) { bd = d; best = 'feed'; } }
+    if (id === 'feed' && p.bread) for (const pen of FEED()) { const d = Math.hypot(p.x - pen.x, p.y - pen.y + 1); if (d < bd + 0.4) { bd = d; best = 'feed'; } }
   }
   return best;
 }
@@ -934,10 +936,12 @@ function botStep(p, dt) {
   if (!p.path.length) {
     if (p.think > 0 && !p.curTask) return { x: 0, y: 0 };
     const todo = p.tasks.filter(id => !p.done.includes(id));
-    let id = p.emmett ? pick(Object.keys(TASKS)) : todo[0];
+    let id = p.emmett ? (Math.random() < 0.15 ? 'feed' : pick(Object.keys(TASKS))) : todo[0];
     if (p.wanderNext) { p.wanderNext = false; id = null; }   // computer players wander around between tasks (gives Emmett a chance)
     if (!id) { const r = pick(ROOMS.filter(r => !r.name.includes('Elevator') && r.id.indexOf('stair'))); p.path = route(p, r.cx, r.cy); p.curTask = null; }
-    else { let spot = TASKS[id]; if (id === 'feed' && p.bread) spot = pick(PENS); const ty = id === 'feed' && p.bread ? spot.y - 1 : spot.y + 0.4;
+    else { let spot = TASKS[id]; if (id === 'feed' && p.bread) spot = pick(FEED());
+      if (p.emmett && id === 'feed' && Math.random() < 0.6) { const egg = PENS.find(q => q.id === 'egg'); if (egg) { spot = egg; p.bread = true; } }   // computer Emmetts sometimes "feed" the Egg (a giveaway!)
+      const ty = id === 'feed' && p.bread ? spot.y - 1 : spot.y + 0.4;
       p.path = route(p, spot.x + rnd(-0.3, 0.3), ty); p.curTask = id; }
   }
   if (!p.path.length) return { x: 0, y: 0 };
@@ -1169,11 +1173,11 @@ function openMG(id) {
     P.querySelector('.doors').onclick = e => { const b = e.target.closest('[data-d]'); if (!b || b.classList.contains('locked')) return; b.classList.add('locked'); b.textContent = '🔒 LOCKED'; if (++n === 4) finishMG(); };
   } else if (kind === 'feed') {
     if (!meView().bread) {
-      html += `<p class="note">Grab a loaf of bread, then take it to an anomaly in the Anomaly Cells.</p><div class="mg-area" style="display:flex;align-items:center;justify-content:center"><button class="btn yellow" id="takeBread">🍞 TAKE BREAD</button></div>`;
+      html += `<p class="note">Grab a loaf of bread, then take it to Twig, the Yeast or Spikester in the Anomaly Cells. (The Egg doesn't eat! If you see someone "feeding" the Egg... sus!)</p><div class="mg-area" style="display:flex;align-items:center;justify-content:center"><button class="btn yellow" id="takeBread">🍞 TAKE BREAD</button></div>`;
       P.innerHTML = html + close;
       $('#takeBread').onclick = () => { MG.bread = true; if (!G.client) G.me.bread = true; toast('🍞 Got bread! Now feed an anomaly in the Anomaly Cells.'); closeMG(); };
     } else {
-      const pen = PENS.slice().sort((a, b) => Math.hypot(a.x - G.me.x, a.y - G.me.y) - Math.hypot(b.x - G.me.x, b.y - G.me.y))[0];
+      const pen = FEED().sort((a, b) => Math.hypot(a.x - G.me.x, a.y - G.me.y) - Math.hypot(b.x - G.me.x, b.y - G.me.y))[0];
       html += `<p class="note">Toss the bread through the slot.</p><div class="mg-area" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px"><img src="img/${pen.id}.png" alt="" style="height:110px"><button class="btn green" id="giveBread">🍞 FEED ${esc(pen.name.toUpperCase())}</button></div>`;
       P.innerHTML = html + close;
       $('#giveBread').onclick = () => { MG.bread = false; if (!G.client) G.me.bread = false; finishMG(); };
@@ -1451,7 +1455,7 @@ function drawMapView() {
   if (MAP.lifts.length) { x.fillText('📞', PHONE.x * ts, (PHONE.y + 0.6) * ts); }
   const r = myRole(), mv = meView();
   if (r.emmett) for (const sl of MAP.slides) { x.fillStyle = '#4fc3ff'; x.strokeStyle = '#0d3b5c'; x.lineWidth = 2; x.beginPath(); x.ellipse(sl.x * ts, sl.y * ts, Math.max(4, ts * 0.8), Math.max(3, ts * 0.5), 0, 0, 7); x.fill(); x.stroke(); }
-  for (const id of mv.tasks) { if (mv.done.includes(id)) continue; const spots = id === 'feed' && mv.bread ? PENS.map(p => ({ x: p.x, y: p.y - 1 })) : [TASKS[id]];
+  for (const id of mv.tasks) { if (mv.done.includes(id)) continue; const spots = id === 'feed' && mv.bread ? FEED().map(p => ({ x: p.x, y: p.y - 1 })) : [TASKS[id]];
     for (const sp of spots) { x.fillStyle = '#ffd23f'; x.strokeStyle = '#111'; x.lineWidth = 1.5; const rr2 = Math.max(4, ts * 0.75); x.beginPath(); x.moveTo(sp.x * ts, sp.y * ts - rr2); x.lineTo(sp.x * ts + rr2, sp.y * ts); x.lineTo(sp.x * ts, sp.y * ts + rr2); x.lineTo(sp.x * ts - rr2, sp.y * ts); x.closePath(); x.fill(); x.stroke(); } }
   const me = G.me, pr = Math.max(5, ts * 0.9) * (1 + Math.sin(t * 6) * 0.15);
   x.fillStyle = 'rgba(30,136,255,.3)'; x.beginPath(); x.arc(me.x * ts, me.y * ts, pr * 2, 0, 7); x.fill();
@@ -1773,7 +1777,7 @@ function draw(time, V) {
   const mv = meView();
   if (!V) for (const id of mv.tasks) {
     if (mv.done.includes(id) || myRole().emmett) continue;
-    const spots = id === 'feed' && mv.bread ? PENS.map(p => ({ x: p.x, y: p.y - 1 })) : [TASKS[id]];
+    const spots = id === 'feed' && mv.bread ? FEED().map(p => ({ x: p.x, y: p.y - 1 })) : [TASKS[id]];
     for (const s of spots) { if (!onFl(s.y)) continue; const [px, py] = P(s.x, s.y); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.globalAlpha = 0.6 + Math.sin(time * 5) * 0.3; g.beginPath(); g.arc(px, py, U * 0.45, 0, 7); g.stroke(); g.globalAlpha = 1; }
   }
   // bodies (and empty skins)
