@@ -477,7 +477,7 @@ function bindOnlineMenu(m){const $=id=>document.getElementById(id);let quid=null
 const GAME_VER='2.1';
 // Update log: new version numbers only for big stuff (new anomalies, big features); small fixes go under the current version.
 const ULOG=[
- {v:'2.1',name:'The Stairs Update',big:['The stairs, finally done like Eli drew them: every stair room has a narrow corridor going DOWN off the bottom and one going UP off the side. The further you walk, the darker it gets. At the dark end is a keycard door with a card reader (your card works from your pocket). Go through, everything fades to black, and you walk out of the next floor\'s corridor through an open doorway into its stair room. Staff use the stairs sometimes too','New: 🫪38-1 The Extra Step (Euclid, playable 2 pts). An invisible thing (only thermal goggles can see it) in a cell on the Main floor. The stairs on whatever floor it is on sometimes have one step too many. If it gets loose it takes the stairs to other floors, and if it gets into town, people who go into their houses never come back. Playing it: Q picks which stairs on your floor get the extra step, F controls one of the clones in 🫪38-2','New: 🫪38-2, the place the extra step takes you. A dark, flickery copy of a floor with skeletons everywhere and lots of visible clones of 🫪38-1 that try to beat you up. The stairs you came from are gone: find where they moved to before the lights go out (and they keep moving)','New item: thermal goggles. Free in the Guard Room (and the 096 Guard Room), 8 e-bucks in the shop'],small:[]},
+ {v:'2.1',name:'The Stairs Update',big:['The stairs, finally done like Eli drew them: every stair room has a narrow corridor going DOWN off the bottom and one going UP off the side. The further you walk, the darker it gets. At the dark end is a keycard door with a card reader (your card works from your pocket). Go through, everything fades to black, and you walk out of the next floor\'s corridor through an open doorway into its stair room. Staff use the stairs sometimes too','New: 🫪38-1 The Extra Step (Euclid, playable 2 pts). An invisible thing (only thermal goggles can see it) in a cell on the Main floor. The stairs on whatever floor it is on sometimes have one step too many. If it gets loose it takes the stairs to other floors, and if it gets into town, people who go into their houses never come back. Playing it: Q picks which stairs on your floor get the extra step, F controls one of the clones in 🫪38-2','New: 🫪38-2, the place the extra step takes you. A dark, flickery copy of a floor with skeletons everywhere and lots of visible clones of 🫪38-1 that try to beat you up. The stairs you came from are gone: find where they moved to before the lights go out (and they keep moving)','New item: thermal goggles. Free in the Guard Room (and the 096 Guard Room), 8 e-bucks in the shop'],small:['Stairs are one long walk now: the corridor slowly gets darker, you open the keycard door in the dark, keep walking into pitch black, and the next floor\'s corridor slowly gets lighter as you walk out. No jump','🫪38-1 The Extra Step moved to the Euclid floor','Only people can take the extra step (anomalies like the Ghost Octopus just use the stairs normally)']},
  
  {v:'2.0',name:'The 096 Foundation Update',big:['NEW PLACE: the 096 Foundation, a whole second foundation on the far side of town (follow the road). It has its own hallway, guard room, science lab, camera room, medical bay, break room (no special anomalies in it), D-class block, cafeteria, and its own staff who run their own tests','Pick where you work on the menu: SEP Foundation (the classic) or the 096 Foundation. The 096 Foundation uses the same keycard levels, but you have to buy its keycards separately','Its anomalies (AA + a letter): AAA The Crier (see its face and it comes for you), AAB is the Ultra Introvert (on loan to SEP as E96), AAC Ugly Feet and AAI Old Steven Body finally get real cells, AAD Secret Dancer (chill, only dances when nobody is looking), AAE Bad Outfit (look at its clothes and it murders you), AAF The Starer (if IT looks at YOUR face, you are done), AAG Uncontainable (playable 4 pts: chill and always breached, but try to contain it and it murders you), AAH is Doctor Steven (he now starts in his office at the 096 Foundation), AAJ Brain Rot Hater (say skibidi near it... do not), AAK The Friend (playable 3 pts: wants to be friends, but be mean to it and it kills you), AAL Look At Me (once you look, you can NOT look away), AAM Not British (it is British. Do not call it British)','New: Ě73 Jam (Safe, Safe floor). A purple statue that only moves while someone is looking at it. When it reaches you, it gives you a lovely neck massage','Facility settings: a 096 Foundation ON/OFF switch, for anyone who only wants the classic SEP Foundation'],small:['Every AA anomaly is Conditional now (they only get dangerous when something sets them off)','Every AA anomaly looks like 096 (tall, pale and skinny) wearing its own clothes: AAA a baggy grey hoodie, AAC a tank top and red shorts (so you can see the ugly feet), AAD a purple tracksuit and sunglasses, AAE a flashing rainbow outfit, AAF a black turtleneck, AAG a green hoodie, AAJ a sweater vest, AAK a pink heart shirt, AAL a black hooded cloak, AAM a suit and bowler hat. AAI Old Steven Body is a regular person in the same grey uniform Emmett wears','All the 096s are chill with each other, including Doctor Steven (AAH): the AA anomalies never set each other off or go after him']},
  
@@ -541,8 +541,8 @@ function shapeRoom(r,kind,k){k=k||3;const keep=(x,y)=>[r.door,r.door2].some(d=>d
  r.lx=kind==='notch'||kind==='round'?k:kind==='hex'||kind==='oval'?Math.floor(w/4):0;r.ly=kind==='oval'?Math.floor(h*.1):0;}
 function liftRoom(f,x1,y1,x2,y2){const r=addRoom('el'+f,'Elevator',x1,y1,x2,y2,{floor:'#3a3f46',lift:f,fl:f});LIFT[f]={x:(x1+x2+1)/2*T,y:(y1+y2+1)/2*T};return r;}
 function stairRoom(f,x1,y1,x2,y2){const r=addRoom('st'+f,'Stairs',x1,y1,x2,y2,{floor:'#34302a',stair:f,fl:f});STAIR[f]={x:(x1+x2+1)/2*T,y:(y1+2.5)*T};STA[f]=STA[f]||{};
- if(f>0){const c=addRoom('sd'+f,'Stairs down',x1+1,y2+1,x1+2,y2+7,{floor:'#2a2722',stc:{f,d:-1},noName:1});const l=addRoom('sdl'+f,'',x1+1,y2+9,x1+2,y2+10,{floor:'#050505',stland:{f,to:f-1},noName:1});c.door=addDoor(l,x1+1,y2+8,Math.max(1,FL[f-1].lvl));c.door.stDoor=1;r.dnC=c;STA[f].upArr={x:(x1+2)*T,y:(y2+6.4)*T};}
- if(f<4){const c=addRoom('su'+f,'Stairs up',x2+1,y1+2,x2+3,y1+3,{floor:'#2a2722',stc:{f,d:1},noName:1});carveRect(c,x2+2,y1-7,x2+3,y1+1);const l=addRoom('sul'+f,'',x2+2,y1-10,x2+3,y1-9,{floor:'#050505',stland:{f,to:f+1},noName:1});c.door=addDoor(l,x2+2,y1-8,Math.max(1,FL[f+1].lvl));c.door.stDoor=1;r.upC=c;STA[f].dnArr={x:(x2+3)*T,y:(y1-6.4)*T};}
+ if(f>0){const c=addRoom('sd'+f,'Stairs down',x1+1,y2+1,x1+2,y2+7,{floor:'#2a2722',stc:{f,d:-1},noName:1});const l=addRoom('sdl'+f,'',x1+1,y2+9,x1+2,y2+12,{floor:'#050505',stland:{f,to:f-1,end:y2+12,dir:1},noName:1});c.door=addDoor(l,x1+1,y2+8,Math.max(1,FL[f-1].lvl));c.door.stDoor=1;r.dnC=c;STA[f].upArr={x:(x1+2)*T,y:(y2+7.5)*T};}
+ if(f<4){const c=addRoom('su'+f,'Stairs up',x2+1,y1+2,x2+3,y1+3,{floor:'#2a2722',stc:{f,d:1},noName:1});carveRect(c,x2+2,y1-7,x2+3,y1+1);const l=addRoom('sul'+f,'',x2+2,y1-12,x2+3,y1-9,{floor:'#050505',stland:{f,to:f+1,end:y1-12,dir:-1},noName:1});c.door=addDoor(l,x2+2,y1-8,Math.max(1,FL[f+1].lvl));c.door.stDoor=1;r.upC=c;STA[f].dnArr={x:(x2+3)*T,y:(y1-6.5)*T};}
  return r;}
 
 // ===== 4 · SAFE FLOOR (the original layout's frame) + the town =====
@@ -571,7 +571,7 @@ let MAYO_C,MAYO_R=11*T;
  hallR('hall3','Euclid Hallway (safer wing)',3,[[3,o+26,36,o+30],[32,o+20,36,o+25],[32,o+20,70,o+24],[67,o+25,68,o+26]],'#2a2824');
  const ck=addRoom('chk3','Dangerous wing checkpoint',67,o+28,68,o+29,{floor:'#3a2020',hall:true,fl:3});addDoor(ck,67,o+27,3,false);
  hallR('hall3b','Euclid Hallway (DANGEROUS wing)',3,[[64,o+30,128,o+34]],'#2e2222');
- liftRoom(3,3,o+31,7,o+35);stairRoom(3,124,o+35,128,o+39);
+ liftRoom(3,3,o+31,7,o+35);stairRoom(3,124,o+35,128,o+39);mkCell('ee338','🫪38-1 · The Extra Step',64,70,3,'#1e1e24',true,o+20);
  mkCell('eres','Euclid Research',4,15,2,'#2a3136',true,o+26);
  mkCell('ee149','Ě49 · Tiny Kraken (fish tank)',18,30,3,'#123a5a',true,o+26);
  mkCell('ee24','E24 · The Yeast',40,52,3,'#3a3428',true,o+20);
@@ -606,7 +606,7 @@ let MAYO_C,MAYO_R=11*T;
 // ===== 1 · MAIN FLOOR: the chill floor =====
 {const o=FL[1].y0,hy=o+24,hb=o+28;
  hallR('hall','Main Hallway',1,[[3,hy,108,hb]],'#262b32');
- liftRoom(1,3,hb+1,7,hb+5);stairRoom(1,104,hb+1,108,hb+5);mkCell('ee338','🫪38-1 · The Extra Step',88,96,3,'#1e1e24',false,hb,{depth:12});
+ liftRoom(1,3,hb+1,7,hb+5);stairRoom(1,104,hb+1,108,hb+5);
  const db=addRoom('dblock','D-Class Block',6,hy-17,27,hy-2,{floor:'#3b342a',top:true});
  // one little cell for every D-class (open bars)
  for(const yy of [[hy-17,hy-14],[hy-5,hy-2]])for(let x=9;x<=25;x+=4)for(let y=yy[0];y<=yy[1];y++)wallT(x,y);
@@ -3189,15 +3189,17 @@ function f96Row(f,ok){const on=f.f96!==false;return `<div style="margin:12px 0 4
 // Each corridor gets darker the further you go; a keycard door + reader at the dark end; through it the
 // screen goes black and you walk out of the next floor's corridor, through an open doorway, into its stair room.
 function stairArrive(e,to,d){const A=STA[to]&&(d>0?STA[to].upArr:STA[to].dnArr);if(!A){liftTo(e,to);return;}const keep=STAIR[to];STAIR[to]=A;liftTo(e,to,true);STAIR[to]=keep;e.face=d>0?-Math.PI/2:Math.PI;
- if(e===P){P.stairArrive={t:gameT,f:to};cam.x=P.x;cam.y=P.y;mapDirty=true;msg((d>0?'⬆ ':'⬇ ')+FL[to].name,FL[to].col);}}
-function stairGo(e,from,to){const d=to>from?1:-1;const ch=extraStepChance(from,d);if(ch&&Math.random()<ch){enter338(e,from,to);return;}stairArrive(e,to,d);}
-function stairsWalkTick(){if(!P||P.dead||mode!=='play'||P.in193)return;
- for(const d of doors)if(d.stDoor&&!d.broken&&Math.hypot(d.cx-P.x,d.cy-P.y)<1.6*T&&((P.card||0)>=d.level||(P.kind==='a'&&liftOK(P,0))))d.cardT=Math.max(d.cardT||0,1.5);
- const r=roomOf(P);
- if(r&&r.stc){const dn=r.stc.d<0;const p=dn?clamp((P.y-r.y1*T)/((r.y2-r.y1+1)*T),0,1):clamp(((r.y2-1)*T-P.y)/((r.y2-r.y1-1)*T),0,1);const ay=(axes()||[0,0])[1];const toward=dn?ay>.1:ay<-.1;P.stFP=(P.stFP||0)+((toward?p*.7:0)-(P.stFP||0))*.08;P.stairFade=P.stFP>.02?{p:P.stFP,to:r.stc.f+r.stc.d,from:r.stc.f}:null;P.stairLock=false;return;}
- P.stairFade=null;P.stFP=0;
- if(r&&r.stland){if(!P.stairLock){P.stairLock=true;stairGo(P,r.stland.f,r.stland.to);}return;}
- P.stairLock=false;}
+ if(e===P){P.stairArrive=null;cam.x=P.x;cam.y=P.y;mapDirty=true;P.stairNote={t:gameT,f:to,d};}}
+function stairGo(e,from,to){const d=to>from?1:-1;const ch=(e.kind==='h'&&!e.carried&&!e.draggedBy&&!e.cuffedBy)?extraStepChance(from,d):0;if(ch&&Math.random()<ch){enter338(e,from,to);return;}stairArrive(e,to,d);}
+function stairDarkAt(e){const r=roomOf(e);if(!r)return 0;
+ if(r.stc){const dn=r.stc.d<0;const p=dn?(e.y-(r.y1+.5)*T)/((r.y2-r.y1)*T):((r.y2-.5)*T-e.y)/((r.y2-r.y1-1)*T);return .98*Math.pow(clamp(p,0,1),1.5);}
+ if(r.stland){const L=r.stland;const p=L.dir>0?(e.y-r.y1*T)/((r.y2-r.y1+1)*T):((r.y2+1)*T-e.y)/((r.y2-r.y1+1)*T);return .98+.02*clamp(p,0,1);}
+ return 0;}
+function stairsWalkTick(){if(!P||P.dead||mode!=='play'||P.in193){if(P)P.stairDark=0;return;}
+ P.stairDark=stairDarkAt(P);P.stairFade=null;P.stairArrive=null;
+ const r=roomOf(P);if(r&&r.stland){const L=r.stland;const ty=Math.floor(P.y/T);if(!P.stairLock&&(L.dir>0?ty>=L.end:ty<=L.end)){P.stairLock=true;stairGo(P,L.f,L.to);P.stairDark=stairDarkAt(P);}return;}
+ P.stairLock=false;if(P.stairNote&&P.stairDark<.45){const n=P.stairNote;P.stairNote=null;msg((n.d>0?'⬆ ':'⬇ ')+FL[n.f].name,FL[n.f].col);}}
+function drawStairFade(){if(!P||mode!=='play')return;const a=P.stairDark||0;if(a<.01)return;const c=ctx;const px=VW/2,py=VH/2;const g=c.createRadialGradient(px,py,8,px,py,Math.max(VW,VH)*.6);const inner=a>=.995?1:a*.8;g.addColorStop(0,`rgba(0,0,0,${inner})`);g.addColorStop(.12,`rgba(0,0,0,${Math.min(1,a*.93)})`);g.addColorStop(1,`rgba(0,0,0,${a})`);c.fillStyle=g;c.fillRect(0,0,VW,VH);}
 function goFloor(e,f,dt,spd){const cf=floorOf(e);
  if(!e.isPlayer&&e.kind==='h'&&Math.abs(f-cf)===1&&STA[cf]&&!e.cuffedBy&&!e.carried){if(e.stTripF!==f){e.stTripF=f;e.stTrip=Math.random()<.35;}
   if(e.stTrip){const c=R[(f>cf?'su':'sd')+cf],L=R[(f>cf?'sul':'sdl')+cf];if(c&&L&&c.door&&!c.door.broken&&canOpen(e,c.door)){const tx=(L.x1+1)*T,ty=(L.y1+.9)*T;if(Math.hypot(e.x-tx,e.y-ty)<1.1*T||roomOf(e)===L){e.stTripF=null;stairGo(e,cf,f);return true;}return goTo(e,tx,ty,dt,spd);}e.stTrip=false;}}
