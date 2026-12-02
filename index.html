@@ -3730,7 +3730,7 @@ function lavaDraw(time) {
    The host simulates everything (and the computer players) and sends a snapshot ~14 times a second.
    QUICK MATCH: joins (or opens) a public game. It starts once 3 people are waiting (up to 10).
    After 30 seconds, the people waiting can vote to fill the game with computer players (up to 4 players). */
-const lavaNet = { room: null, host: false, quick: false, players: {}, subs: [], pushN: 0, lastSend: 0, lastIn: '', snapAt: 0, meta: {} };
+const lavaNet = { room: null, host: false, quick: false, players: {}, subs: [], pushN: 0, lastSend: 0, lastIn: '', snapAt: 0, meta: {}, goneSince: {}, hostGoneAt: 0 };
 const rref = path => rtdb.ref('lava/' + path);
 const myLavaPlayer = () => { const c = lavaCast().find(x => x.id === LAVA.pick.who) || lavaCast()[0]; return { name: ME ? ME.username : 'Someone', who: c.id, t: Date.now() }; };
 function lavaNetOff() { lavaNet.subs.forEach(f => f()); lavaNet.subs = []; }
@@ -3783,16 +3783,19 @@ function lavaCheckPick() {
 function lavaJoinRoom(code, host, quick) {
   lavaNet.room = code; lavaNet.host = host; lavaNet.quick = !!quick; lavaNet.players = {}; lavaNet.pushN = 0; lavaNet.inputs = {};
   const me = rref(`rooms/${code}/players/${ME.uid}`);
-  me.set(myLavaPlayer()); me.onDisconnect().remove(); rref(`rooms/${code}/inputs/${ME.uid}`).onDisconnect().remove();
+  me.set(myLavaPlayer()); lavaNet.goneSince = {}; lavaNet.hostGoneAt = 0;
+  lavaKeepAlive();
   lavaOn(rref(`rooms/${code}/players`), 'value', snap => {
     lavaNet.players = snap.val() || {};
     if (lavaNet.host) rref(`lobby/${code}/count`).set(Object.keys(lavaNet.players).length);
-    if (lava && lava.host) for (const p of lava.players) if (p.uid && p.moveBy !== 'local' && p.moveBy !== 'bot' && !lavaNet.players[p.uid] && p.alive) { p.alive = false; }   // left the game
+    lavaDropLeavers();
     renderLavaLobby(); lavaQuickCheck();
   });
   lavaOn(rref(`rooms/${code}/meta`), 'value', snap => {
     const m = snap.val();
     if (!m) { if (!lavaNet.host) { toast('The host left the game.'); lavaNetLeave(); if (lava) lavaClose(); renderLavaLobby(); } return; }
+    // the host's Wi-Fi blinked: wait for them to come back instead of kicking everyone out
+    lavaNet.hostGoneAt = m.gone && !lavaNet.host ? (lavaNet.hostGoneAt || Date.now()) : 0;
     lavaNet.meta = m; lavaNet.quick = !!m.quick; if (!lava) lavaRenderSetup();
     if (!lavaNet.host && m.started && m.round !== lavaNet.round) { lavaNet.round = m.round; lavaClientStart(); }
     renderLavaLobby();
@@ -3806,12 +3809,49 @@ function lavaHost(quick) {
   const code = Math.random().toString(36).slice(2, 7).toUpperCase(), now = Date.now();
   const meta = rref(`rooms/${code}/meta`);
   meta.set({ host: ME.uid, started: false, round: 0, t: now, wait: now, quick: !!quick, mode: LAVA.pick.mode }).then(() => {
-    rref(`rooms/${code}`).onDisconnect().remove();
     rref(`lobby/${code}`).set({ name: ME.username, host: ME.uid, open: true, count: 1, t: now, quick: !!quick, mode: LAVA.pick.mode });
-    rref(`lobby/${code}`).onDisconnect().remove();
     lavaJoinRoom(code, true, quick);
   }).catch(e => { console.warn(e); toast("Couldn't start a game. Try again!"); });
 }
+// short Wi-Fi blips (or the tablet napping for a moment) shouldn't kick anyone out:
+// if you lose connection you're only marked "gone", and when you're back you're put back in.
+// People (or the host) who stay gone for 20 seconds are taken out.
+const LAVA_GONE_MS = 20000, LAVA_NO_PREDICT = false;
+function lavaKeepAlive() {
+  if (lavaNet.connWatch || !rtdb) return; lavaNet.connWatch = true;
+  try { rtdb.ref('.info/connected').on('value', s => { if (s.val() === true && lavaNet.room) lavaReattach(); }); } catch {}
+}
+function lavaReattach() {
+  if (!lavaNet.room || !ME) return;
+  const code = lavaNet.room;
+  try {
+    const me = rref(`rooms/${code}/players/${ME.uid}`);
+    me.once('value').then(sn => { if (lavaNet.room !== code) return; const cur = sn.val(); if (cur) me.child('gone').remove(); else me.set(myLavaPlayer()); }).catch(() => {});
+    me.child('gone').onDisconnect().set(true);
+    rref(`rooms/${code}/inputs/${ME.uid}`).onDisconnect().remove();
+    if (lavaNet.host) {
+      rref(`rooms/${code}/meta/gone`).remove(); rref(`rooms/${code}/meta/gone`).onDisconnect().set(true);
+      rref(`lobby/${code}`).onDisconnect().remove();
+      if (!(lava && lava.host)) rref(`lobby/${code}`).set({ name: ME.username, host: ME.uid, open: !lavaNet.meta.started, count: Object.keys(lavaNet.players).length || 1, t: lavaNet.meta.t || Date.now(), quick: !!lavaNet.quick, mode: lavaNet.meta.mode || LAVA.pick.mode });
+    }
+  } catch (e) { console.warn(e); }
+}
+// the host takes out people who left (or have been gone too long)
+function lavaDropLeavers() {
+  if (!(lava && lava.host)) return;
+  const now = Date.now();
+  for (const p of lava.players) {
+    if (!p.uid || p.moveBy === 'local' || p.moveBy === 'bot' || !p.alive) continue;
+    const q = lavaNet.players[p.uid];
+    if (q && q.gone) lavaNet.goneSince[p.uid] = lavaNet.goneSince[p.uid] || now; else delete lavaNet.goneSince[p.uid];
+    if (!q || (q.gone && now - lavaNet.goneSince[p.uid] > LAVA_GONE_MS)) p.alive = false;   // left the game
+  }
+}
+setInterval(() => {
+  if (!lavaNet.room) return;
+  lavaDropLeavers();
+  if (lavaNet.hostGoneAt && Date.now() - lavaNet.hostGoneAt > LAVA_GONE_MS) { toast('The host lost connection.'); lavaNetLeave(); if (lava) lavaClose(); renderLavaLobby(); }
+}, 1000);
 function lavaJoin(code, quick) { if (!rtdb || !ME || lavaNet.room || !lavaCheckPick()) return; lavaJoinRoom(code, false, quick); }
 // QUICK MATCH: join the fullest open public game, or open a new one
 function lavaQuick() {
@@ -3838,6 +3878,12 @@ function lavaNetLeave() {
   if (!lavaNet.room || !rtdb) return;
   const code = lavaNet.room;
   lavaNetOff();
+  try {   // don't leave a "gone" mark behind after leaving on purpose
+    const cancel = r => { const od = r.onDisconnect(); if (od.cancel) od.cancel(); };
+    cancel(rref(`rooms/${code}/players/${ME.uid}/gone`)); cancel(rref(`rooms/${code}/inputs/${ME.uid}`));
+    if (lavaNet.host) { cancel(rref(`rooms/${code}/meta/gone`)); cancel(rref(`lobby/${code}`)); }
+  } catch {}
+  lavaNet.hostGoneAt = 0; lavaNet.goneSince = {};
   if (lavaNet.host) { rref(`rooms/${code}`).remove(); rref(`lobby/${code}`).remove(); }
   else { rref(`rooms/${code}/players/${ME.uid}`).remove(); rref(`rooms/${code}/inputs/${ME.uid}`).remove(); }
   lavaNet.room = null; lavaNet.host = false; lavaNet.quick = false; lavaNet.players = {}; lavaNet.snap = null; lavaNet.meta = {};
@@ -3869,7 +3915,7 @@ function lavaNetStart(fillBots) {
   rref(`rooms/${lavaNet.room}/meta`).update({ started: true, round, t: Date.now(), cd: null, fill: null });
 }
 function lavaBroadcast(now, force) {
-  if (!force && now - lavaNet.lastSend < 70) return; lavaNet.lastSend = now;
+  if (!force && now - lavaNet.lastSend < 80) return; lavaNet.lastSend = now;
   const L = lava, r2 = v => Math.round(v * 100) / 100;
   rref(`rooms/${lavaNet.room}/state`).set({
     t: r2(L.t), wall: r2(L.wall), ns: Math.ceil(L.nextShrink), st: L.state, msg: L.msg || '', mid: L.msgId || 0, fl: L.flash > 0 ? 1 : 0,
@@ -3896,8 +3942,21 @@ function lavaFollow(dt) {
     if (!p) { const c = cast.find(x => x.id === q.w) || cast[0];
       p = L.byId[q.i] = lavaMakePlayer({ ...c, who: c.id, id: q.i, uid: q.i, label: q.l, partner: q.pt || null }, 0, 1, 0, 0, L.mode); p.x = q.x; p.y = q.y; L.players.push(p);
       if (q.i === ME.uid || (q.pt && q.pt === ME.uid)) { L.me = p; L.watch = p; lavaFtControls(); } }
-    const ox = p.x, oy = p.y;
-    p.x += (q.x - p.x) * Math.min(1, dt * 14); p.y += (q.y - p.y) * Math.min(1, dt * 14); p.fx = q.fx; p.fy = q.fy;
+    const ox = p.x, oy = p.y, z0 = q.z || 0;
+    if (p === L.me && q.i === ME.uid && p.alive && q.a && !(z0 & 6) && !LAVA_NO_PREDICT) {
+      // my own character moves right away on my screen (no waiting for the host), then gently follows where the host says I am
+      const ix = (LK.right ? 1 : 0) - (LK.left ? 1 : 0) + LK.pad.x, iy = (LK.down ? 1 : 0) - (LK.up ? 1 : 0) + LK.pad.y, im = Math.hypot(ix, iy);
+      const dir = im > 0.15 ? { x: ix / Math.max(1, im), y: iy / Math.max(1, im) } : { x: 0, y: 0 };
+      const sp = p.st.walk * (LK.sprint ? LAVA.sprint : 1) * (p.st.power === 'field' ? (p.speedMul || 1) : 1);
+      p.pvx = (p.pvx || 0) + (dir.x * sp - (p.pvx || 0)) * Math.min(1, dt * 10); p.pvy = (p.pvy || 0) + (dir.y * sp - (p.pvy || 0)) * Math.min(1, dt * 10);
+      p.x += p.pvx * dt; p.y += p.pvy * dt;
+      const ex = q.x - p.x, ey = q.y - p.y, e = Math.hypot(ex, ey);
+      const pull = e > 2.2 ? 1 : Math.min(1, dt * (e > 0.9 ? 9 : im > 0.15 ? 4 : 7));   // big difference (pushed, bumped): catch up fast
+      p.x += ex * pull; p.y += ey * pull;
+      if (im > 0.15) { p.fx = dir.x; p.fy = dir.y; } else { p.fx = q.fx; p.fy = q.fy; }
+    } else {
+      p.x += (q.x - p.x) * Math.min(1, dt * 14); p.y += (q.y - p.y) * Math.min(1, dt * 14); p.fx = q.fx; p.fy = q.fy; p.pvx = p.pvy = 0;
+    }
     if (Math.abs(p.fx) > 0.2) p.face = p.fx > 0 ? 1 : -1;
     const moved = Math.hypot(p.x - ox, p.y - oy); p.walkT += moved; p.vx = dt ? (p.x - ox) / dt : 0; p.vy = dt ? (p.y - oy) / dt : 0;
     p.kills = q.k; p.coins = q.n;
@@ -3917,6 +3976,7 @@ function lavaFollow(dt) {
   L.minis = (st.m || []).map(([x, y, l, t]) => ({ x, y, vx: l ? -1 : 1, t }));
   L.beams = (st.b || []).map(([x, y, x2, y2, life]) => ({ x, y, x2, y2, life }));
   if (st.mid && st.mid !== L.msgSeen) { L.msgSeen = st.mid; L.msg = st.msg; L.msgT = 1.6; }
+  if (lavaNet.hostGoneAt) { L.msg = "📶 Waiting for the host's connection..."; L.msgT = 0.3; }
   lavaStepPops(dt); L.msgT -= dt;
   if (st.st === 'over' && L.state === 'play') { L.winner = st.wn ? L.byId[st.wn] || null : null; if (L.winner) L.winner.winT = 0; L.state = 'over'; if (L.me) lavaBank(); setTimeout(() => lava === L && lavaShowEnd('over'), 1300); }
   // send my moves
@@ -3924,13 +3984,13 @@ function lavaFollow(dt) {
 }
 function lavaSendInput(force) {
   if (!lavaNet.room || !ME) return;
-  const x = Math.round(((LK.right ? 1 : 0) - (LK.left ? 1 : 0) + LK.pad.x) * 100) / 100, y = Math.round(((LK.down ? 1 : 0) - (LK.up ? 1 : 0) + LK.pad.y) * 100) / 100;
+  const x = Math.round(((LK.right ? 1 : 0) - (LK.left ? 1 : 0) + LK.pad.x) * 10) / 10, y = Math.round(((LK.down ? 1 : 0) - (LK.up ? 1 : 0) + LK.pad.y) * 10) / 10;
   const inp = { x, y, s: LK.sprint ? 1 : 0, n: lavaNet.pushN };
   if (lavaNet.tap) inp.tp = lavaNet.tap;
   if (lava && lava.me && lava.me.ch === 'floating-text') { inp.sp = lava.me.speedMul || 1; inp.ff = lava.me.field ? 1 : 0; }
   const key = JSON.stringify(inp), now = performance.now();
-  if (!force && (key === lavaNet.lastIn ? now - lavaNet.lastSend < 1000 : now - lavaNet.lastSend < 50)) return;
-  lavaNet.lastIn = key; lavaNet.lastSend = now;
+  if (!force && (key === lavaNet.lastIn ? now - (lavaNet.inAt || 0) < 1000 : now - (lavaNet.inAt || 0) < 60)) return;
+  lavaNet.lastIn = key; lavaNet.inAt = now;
   rref(`rooms/${lavaNet.room}/inputs/${ME.uid}`).set(inp).catch(() => {});
 }
 function lavaBackToLobby() {
