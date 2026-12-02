@@ -155,6 +155,14 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
     <p class="note" id="modeNote"></p>
   </div>
   <div class="box">
+    <h3>🎮 MY CONTROLS</h3>
+    <div class="seg" id="ctlMode"><button type="button" data-ctl="float">👆 POP UP WHERE YOU TOUCH</button><button type="button" data-ctl="invisible">👻 INVISIBLE</button><button type="button" data-ctl="corner">↙️ CORNER</button></div>
+    <p class="note" id="ctlNote"></p>
+    <h3 style="margin-top:12px">🏃 MY SPEED</h3>
+    <div class="seg"><input type="range" id="mySpeed" min="0.5" max="1.6" step="0.1" style="flex:1;min-width:180px;accent-color:#ffd23f"><b id="mySpeedNum" style="min-width:90px"></b></div>
+    <p class="note">Just for you. Against computer players you can go faster or slower than them. Online you can only go slower than the game's speed (no cheating!).</p>
+  </div>
+  <div class="box">
     <h3>⚙️ GAME SETTINGS</h3>
     <div id="settings"></div>
     <p class="note" id="setNote"></p>
@@ -250,7 +258,7 @@ const EM = {
   smallGameCd: 6, cdCap: 45, firstK: 0.7,   // the chomp wait: 6 s longer for each player under 8 (and shorter for each one over)
   vision: 5.6, emmettVision: 7,
   botTask: [9, 14], wander: 0.3, loneR: 3.5, witnessR: 4, huntR: 16,   // computer players: seconds per task; Emmett hunts someone with nobody else within loneR
-  pick: { who: store.get('who', 'sweater'), mode: store.get('mode', 'regular'), bots: store.get('bots', 7), colors: store.get('colors', {}), role: 'random' },
+  pick: { who: store.get('who', 'sweater'), mode: store.get('mode', 'regular'), bots: store.get('bots', 7), colors: store.get('colors', {}), role: 'random', ctl: store.get('ctl', 'float'), mysp: +store.get('mysp', 1) || 1 },
   maxPlayers: 15,
 };
 // game settings (the host picks them online)
@@ -585,6 +593,9 @@ function renderMenu() {
   const inRoom = !!NET.room; $('#offlineBox').hidden = inRoom && !(NET.host && !NET.quick);
   $('#offlineBox h3').textContent = inRoom ? 'COMPUTER PLAYERS IN YOUR GAME' : 'OR PLAY AGAINST COMPUTER PLAYERS';
   $('#startBtn').hidden = inRoom; $('#roleRow').hidden = inRoom;
+  $$('#ctlMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ctl === EM.pick.ctl));
+  $('#ctlNote').textContent = { float: 'Touch anywhere (not on a button) and drag. A joystick pops up under your finger.', invisible: 'Touch anywhere and drag. No joystick on the screen.', corner: 'The joystick stays in the bottom corner.' }[EM.pick.ctl];
+  $('#mySpeed').value = EM.pick.mysp; $('#mySpeedNum').textContent = `×${EM.pick.mysp.toFixed(1)}`;
   $$('#roles button').forEach(b => b.setAttribute('aria-pressed', b.dataset.role === EM.pick.role));
   $('#modes').style.opacity = inRoom && !NET.host ? .5 : 1;
 }
@@ -606,6 +617,10 @@ $('#settings').addEventListener('click', e => { const b = e.target.closest('[dat
   const k = b.dataset.set, v = b.dataset.val; EM.pick.set[k] = isNaN(+v) ? v : +v; store.set('set', EM.pick.set); renderMenu();
   if (NET.host && NET.room) { rref(`rooms/${NET.room}/meta`).update({ set: EM.pick.set }); rref(`lobby/${NET.room}/map`).set(EM.pick.set.map); } });
 $('#bots').addEventListener('input', e => { if (e.target.id === 'botSlider') { EM.pick.bots = Math.max(1, Math.min(14, +e.target.value)); store.set('bots', EM.pick.bots); renderMenu(); } });
+$('#ctlMode').addEventListener('click', e => { const b = e.target.closest('[data-ctl]'); if (b) { EM.pick.ctl = b.dataset.ctl; store.set('ctl', EM.pick.ctl); renderMenu(); } });
+$('#mySpeed').addEventListener('input', e => { EM.pick.mysp = Math.round(+e.target.value * 10) / 10; store.set('mysp', EM.pick.mysp); renderMenu(); });
+// my own speed: online it can only make me slower
+const mySpeed = online => Math.max(0.5, Math.min(online ? 1 : 1.6, +EM.pick.mysp || 1));
 $('#roles').addEventListener('click', e => { const b = e.target.closest('[data-role]'); if (b) { EM.pick.role = b.dataset.role; renderMenu(); } });
 $('#startBtn').addEventListener('click', () => startGame());
 
@@ -660,7 +675,7 @@ function loadLook(look) { const c = charById(look); img(c.sep ? `img/${c.id}-${c
 function openStage() {
   $('#menu').hidden = true; $('#stage').hidden = false; document.body.classList.add('playing'); $('#endBox').hidden = true; $('#meet').hidden = true; $('#mg').hidden = true;
   const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window; $('#pad').hidden = !touch;
-  sizeCanvas(); const id = ++LOOP; requestAnimationFrame(t => frame(t, id));
+  sizeCanvas(); padLook(); const id = ++LOOP; requestAnimationFrame(t => frame(t, id));
 }
 let LOOP = 0;   // only one game loop runs at a time (the Town lobby turns into the game)
 function closeStage() {
@@ -1038,7 +1053,8 @@ function step(dt) {
     const m = Math.hypot(dir.x, dir.y);
     p.moving = m > 0.15;
     // the joystick: a small push walks slowly, anything past halfway is full speed (ghosts float 1.5x faster)
-    if (p.moving) { const full = Math.min(1, (m - 0.15) / 0.4 + 0.25), sp = speed * full * (p.emerged > 0 ? 1.2 : 1) * (p.alive ? 1 : EM.ghostSpeed) * dt / m; moveBy(p, dir.x * sp, dir.y * sp); }
+    const own = p.ctl === 'local' ? mySpeed(!!NET.room) : p.ctl !== 'bot' ? Math.max(0.5, Math.min(1, +((NET.inputs[p.ctl] || {}).sp) || 1)) : 1;
+    if (p.moving) { const full = Math.min(1, (m - 0.15) / 0.4 + 0.25), sp = speed * own * full * (p.emerged > 0 ? 1.2 : 1) * (p.alive ? 1 : EM.ghostSpeed) * dt / m; moveBy(p, dir.x * sp, dir.y * sp); }
     if (p.emmett) { p.cd = Math.max(0, p.cd - (p.inSlide != null ? dt * 0.5 : dt)); if (p.emerged > 0) { p.emerged -= dt; if (p.emerged <= 0) p.cd = Math.max(p.cd, 6); } }
   }
   // computer players remember where they last saw everyone, and who was standing over a body
@@ -1076,22 +1092,25 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (KEYS[e.key]) K[KEYS[e.key]] = 0; });
 addEventListener('blur', () => Object.assign(K, { up: 0, down: 0, left: 0, right: 0 }));
-// the joystick: touch anywhere on the left side of the screen and it pops up under your thumb
+// the joystick (MY CONTROLS): POP UP WHERE YOU TOUCH (anywhere on the screen that isn't a button), INVISIBLE (the same, no circle), or CORNER (fixed)
 (() => {
   const pad = $('#pad'), knob = $('#knob'), cv = $('#cv'); let id = null, cx = 0, cy = 0;
+  const mode = () => EM.pick.ctl || 'float';
   const mv = e => { const max = pad.offsetWidth / 2 - 8; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > max) { dx *= max / d; dy *= max / d; }
     knob.style.transform = `translate(${dx}px,${dy}px)`; K.pad = { x: dx / max, y: dy / max }; };
-  const end = e => { if (e && e.pointerId !== id) return; id = null; knob.style.transform = ''; K.pad = { x: 0, y: 0 }; pad.classList.remove('float'); pad.style.left = pad.style.top = ''; };
+  const end = e => { if (e && e.pointerId !== id) return; id = null; knob.style.transform = ''; K.pad = { x: 0, y: 0 }; pad.classList.remove('float'); pad.style.left = pad.style.top = ''; padLook(); };
   const start = (e, floating) => {
     if (id != null) return; id = e.pointerId;
     if (floating) { const st = $('#stage').getBoundingClientRect(), half = pad.offsetWidth / 2; pad.classList.add('float'); pad.style.left = (e.clientX - st.left - half) + 'px'; pad.style.top = (e.clientY - st.top - half) + 'px'; cx = e.clientX; cy = e.clientY; }
     else { const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
-    try { (floating ? cv : pad).setPointerCapture(id); } catch {}
+    padLook(true); try { (floating ? cv : pad).setPointerCapture(id); } catch {}
     mv(e); e.preventDefault();
   };
-  pad.addEventListener('pointerdown', e => start(e, false));
-  cv.addEventListener('pointerdown', e => { if (pad.hidden || !G || e.pointerType === 'mouse' || e.clientX > cv.clientWidth * 0.5) return; start(e, true); });
+  pad.addEventListener('pointerdown', e => start(e, mode() !== 'corner'));
+  cv.addEventListener('pointerdown', e => { if (pad.hidden || !G || mode() === 'corner') return; start(e, true); });
   for (const el of [pad, cv]) { el.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); }
+  // how the joystick looks: corner = always there; pop up = only while touching; invisible = never
+  window.padLook = (touching = id != null) => { const m = mode(); pad.style.opacity = m === 'invisible' ? '0' : m === 'float' && !touching ? '0' : ''; };
 })();
 for (const [b, a] of [['#bSab', 'sab'], ['#bGrab', 'grab'], ['#bTape', 'tape'], ['#bFix', 'fix'], ['#bGhost', 'ghost'], ['#bCams', 'cams'], ['#bUse', 'use'], ['#bReport', 'report'], ['#bCall', 'call'], ['#bChomp', 'chomp'], ['#bCopy', 'copy'], ['#bEmerge', 'emerge'], ['#bSlide', 'slide'], ['#bPrev', 'sprev'], ['#bNext', 'snext'], ['#bLift', 'lift']])
   $(b).addEventListener('click', () => act(a));
@@ -1472,14 +1491,22 @@ function drawMapView() {
   for (const [hx, hy, hw, hh] of MAP.houses || []) { x.fillStyle = '#2a2f36'; x.fillRect(hx * ts, hy * ts, hw * ts, hh * ts); }
   x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.88)';
   for (const r of MAP.rooms) { if (r.hall || /^(lift|stair)/.test(r.id)) continue;   // names shrink to fit their room
-    const name = r.name.replace(/^[A-ZĚ]+\d+ · /, '').replace('D-Class ', '').replace(' 1–12', '').toUpperCase(); let fs = Math.max(8, Math.min(12, ts * 1.5));
-    x.font = `800 ${fs}px system-ui`; const room = (r.x2 - r.x1 + 0.6) * ts; if (x.measureText(name).width > room) { fs = Math.max(6, fs * room / x.measureText(name).width); x.font = `800 ${fs}px system-ui`; }
-    x.fillText(name, r.cx * ts, (r.outside ? r.y1 + 3 : r.cy + 0.3) * ts); }
+    const name = r.name.replace(/^[A-ZĚ]+\d+ · /, '').replace('D-Class ', '').replace(' 1–12', '').replace('Decontamination', 'Decon').replace('Safe Research Lab', 'Safe Lab').toUpperCase();
+    const room = (r.x2 - r.x1 + 0.4) * ts, roomH = (r.y2 - r.y1 + 1) * ts, words = name.split(' ');
+    // try one line, then two lines, as big as fits (8 to 12 px)
+    let lines = [name], fs = Math.min(12, ts * 1.5); x.font = `800 ${fs}px system-ui`;
+    if (x.measureText(name).width > room && words.length > 1) { let best = null; for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(' '), b = words.slice(k).join(' '), w = Math.max(x.measureText(a).width, x.measureText(b).width); if (!best || w < best.w) best = { w, l: [a, b] }; } lines = best.l; }
+    const widest = Math.max(...lines.map(l => x.measureText(l).width)); if (widest > room) fs = Math.max(7, fs * room / widest);
+    fs = Math.min(fs, roomH / (lines.length * 1.15)); x.font = `800 ${fs}px system-ui`;
+    const cy = (r.outside ? r.y1 + 3 : r.cy + 0.3) * ts - (lines.length - 1) * fs * 0.55;
+    x.fillStyle = 'rgba(0,0,0,.45)'; lines.forEach((l, k) => { const w = x.measureText(l).width; x.fillRect(r.cx * ts - w / 2 - 2, cy + k * fs * 1.1 - fs * 0.85, w + 4, fs * 1.05); });
+    x.fillStyle = 'rgba(255,255,255,.92)'; lines.forEach((l, k) => x.fillText(l, r.cx * ts, cy + k * fs * 1.1)); }
   x.textAlign = 'left'; x.font = `900 ${Math.max(9, ts * 1.6)}px system-ui`; x.fillStyle = '#ffd23f';
-  for (const f of MAP.floors) if (f.name) x.fillText(f.name, ts * 0.4, (f.y0 + 0.4) * ts + Math.max(9, ts * 1.6) * 0.8 - ts * 0.4);
+  for (const f of MAP.floors) if (f.name) { const fy = f.y0 * ts + 2, fw = x.measureText(f.name).width + 10, fh = Math.max(9, ts * 1.6) + 6;   // floor name on a dark tag in the corner
+    x.fillStyle = 'rgba(0,0,0,.8)'; x.fillRect(ts * 0.2, fy, fw, fh); x.fillStyle = '#ffd23f'; x.fillText(f.name, ts * 0.2 + 5, fy + fh - 5); }
   x.textAlign = 'center';
   x.font = `${Math.max(10, ts * 2)}px system-ui`;
-  for (const L of MAP.lifts) x.fillText(L.side ? '🪜' : '🛗', L.x * ts, (L.y + 0.6) * ts);
+  x.font = `${Math.max(9, ts * 1.6)}px system-ui`; for (const L of MAP.lifts) x.fillText(L.side ? '🪜' : '🛗', L.x * ts, (L.y + 0.6) * ts);
   if (MAP.lifts.length) { x.fillText('📞', PHONE.x * ts, (PHONE.y + 0.6) * ts); }
   const r = myRole(), mv = meView();
   if (r.emmett) for (const sl of MAP.slides) { x.fillStyle = '#4fc3ff'; x.strokeStyle = '#0d3b5c'; x.lineWidth = 2; x.beginPath(); x.ellipse(sl.x * ts, sl.y * ts, Math.max(4, ts * 0.8), Math.max(3, ts * 0.5), 0, 0, 7); x.fill(); x.stroke(); }
@@ -2014,7 +2041,7 @@ function drawLine(p, x, y, h, time, emerge, t) {
 function hud() {
   const W = cv.clientWidth, me = G.me, r = myRole(), tb = G.client ? (NET.snap ? { d: NET.snap.tb[0], t: NET.snap.tb[1] } : { d: 0, t: 1 }) : taskBar();
   hearFx();
-  if (G.lobby) { $$('.hud-btns button').forEach(b => b.hidden = true); $('#bShop').hidden = !nearShop(G.me) || !$('#shopBox').hidden; $('#mapBtn').hidden = true; $('#scBtn').hidden = true; return; }
+  if (G.lobby) { $('#pad').style.visibility = ''; $$('.hud-btns button').forEach(b => b.hidden = true); $('#bShop').hidden = !nearShop(G.me) || !$('#shopBox').hidden; $('#mapBtn').hidden = true; $('#scBtn').hidden = true; return; }
   renderSChat(); $('#mapBtn').hidden = G.phase !== 'play'; $('#pad').style.visibility = G.phase === 'play' ? '' : 'hidden';
   if (G.phase !== 'play') { if (MAPV.open) closeMap(); if (CAMV.open) closeCams(); }
   if (G.phase === 'intro' || G.phase === 'eject' || G.phase === 'tally') { $$('.hud-btns button').forEach(b => b.hidden = true); if (G.phase !== 'intro') { renderMeetingThrottled(); } return; }
@@ -2144,7 +2171,7 @@ function leaveTown() { $('#townBox').hidden = true; $('#shopBox').hidden = true;
 function townStep(dt) {
   G.t += dt; const me = G.me;
   if ($('#shopBox').hidden) { let dx = (K.right - K.left) + K.pad.x, dy = (K.down - K.up) + K.pad.y; const m = Math.hypot(dx, dy); me.moving = m > 0.15;
-    if (me.moving) { if (m > 1) { dx /= m; dy /= m; } const sp = EM.speed * Math.min(1, (m - 0.15) / 0.4 + 0.25) * dt / Math.min(1, m); moveBy(me, dx * sp, dy * sp); me.y = Math.max(63.4, me.y); } } else me.moving = false;
+    if (me.moving) { if (m > 1) { dx /= m; dy /= m; } const sp = EM.speed * mySpeed(true) * Math.min(1, (m - 0.15) / 0.4 + 0.25) * dt / Math.min(1, m); moveBy(me, dx * sp, dy * sp); me.y = Math.max(63.4, me.y); } } else me.moving = false;
   // everyone else waiting here (from their inputs)
   const want = new Set();
   for (const [uid, pl] of Object.entries(NET.players || {})) { if (uid === ME.uid) continue; want.add(uid); const i = (NET.inputs || {})[uid] || {};
@@ -2320,6 +2347,7 @@ function sendInput(force) {
   if (NET.chat) inp.chat = NET.chat;
   if (NET.sc) inp.sc = NET.sc;
   if (CAMV.open || (MG.open && MG.id === 'cams')) inp.cam = 1;
+  if (mySpeed(true) < 1) inp.sp = mySpeed(true);
   const key = JSON.stringify(inp), now = performance.now();
   if (!force && (key === NET.lastIn ? now - NET.lastSend < 1000 : now - NET.lastSend < 60)) return;
   NET.lastIn = key; NET.lastSend = now;
