@@ -268,6 +268,7 @@ html{touch-action:manipulation}
 .like-btn{display:inline-flex;align-items:center;gap:6px}
 .like-btn img{width:24px;height:24px;object-fit:contain;transition:transform .15s}
 .like-btn:not(.liked) img{filter:grayscale(1) opacity(.6)}
+.like-btn.own:not(.liked){cursor:default;opacity:.7}
 .like-btn.liked img{transform:scale(1.15) rotate(-8deg)}
 .badge.creator{background:var(--yellow);margin-left:2px}
 .emo{height:1.6em;width:auto;vertical-align:middle;margin:0 1px}
@@ -2121,7 +2122,7 @@ function renderComments() {
       <p class="comment-text">${emojify(esc(c.text))}</p>
       ${commentImage(c)}
       <div class="comment-actions">
-        <button class="like-btn ${liked ? 'liked' : ''}" data-like="${c.id}" aria-pressed="${liked}" aria-label="Like"><img src="images/find/heart-balloon.png" alt=""> ${c.likes}</button>
+        <button class="like-btn ${liked ? 'liked' : ''} ${meId && c.uid === meId ? 'own' : ''}" data-like="${c.id}" aria-pressed="${liked}" aria-label="Like" ${meId && c.uid === meId ? 'title="You can\'t heart your own post"' : ''}><img src="images/find/heart-balloon.png" alt=""> ${c.likes}</button>
         <button class="reply-btn" data-reply-open="${c.id}">↩ REPLY${c.replies.length ? ` (${c.replies.length})` : ''}</button>
         <button class="btn small admin-only" data-star="${c.id}">${c.starred ? '★ UNSTAR' : '☆ STAR'}</button>
         ${c.image && c.imageStatus === 'approved' ? `<button class="btn small blue admin-only" data-fanart="${c.id}">${c.fanart ? 'REMOVE FROM FAN ART' : '🎨 ADD TO FAN ART'}</button>` : ''}
@@ -2269,6 +2270,7 @@ $('#commentList').addEventListener('click', async e => {
   if (like) {
     if (!needLogin(() => like.click())) return;
     const c = find(like.dataset.like); if (!c) return;
+    if (c.uid === ME.uid && !c.likesMap[ME.uid]) { toast("You can't heart your own post! ❤️"); return; }   // (old hearts people gave themselves stay)
     commentDoc(c.id).update({ ['likes.' + ME.uid]: c.likesMap[ME.uid] ? FV().delete() : true }).catch(oops('Couldn\'t save that like.'));
     return;
   }
