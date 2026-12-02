@@ -1441,7 +1441,7 @@ const CONFIG = {
       desc: "A silly paper character. When Heart Balloon held them up to CYFATG Paper, they yelled \"Brother, help!\" and CYFATG Paper just said \"That's not a gem.\" Find the Fire calls CYFATG Paper their brother, but nobody knows if they actually are. They also announced the vote in NWAOS 5's end credits.",
       fun: "Find the Fire is based on another one of the papers Eli hid in the bathroom." },
 
-    { group: 'other', name: 'Person Guy Dude Man Face Mister', img: 'images/characters/face-mister.jpg',
+    { group: 'other', name: 'Person Guy Dude Man Face Mister', img: 'images/characters/face-mister-v2.jpg',
       status: ['other', 'Guardian of the pyramid'],
       facts: { 'Seen in': 'NWAOS 4 and 5', 'Voice': 'Never talks', 'Power level': 'Extraordinary' },
       desc: "A faceless stick man who guards the pyramid. They can shoot laser beams and are super powerful. Nobody knows if they'd win a fight against Floating Text. When you see them from a first-person view, they have a cool eye.",
@@ -1453,7 +1453,7 @@ const CONFIG = {
       desc: "A circle with eyes and a smile. Don't let that fool you: they're extremely powerful and can shoot laser beams. In the show, they only appear when Sweater holds them up to CYFATG Paper to see if they're a gem.",
       fun: "In an older animation of Eli's, Mr. Face Man Dude Guy Person beat Person Guy Dude Man Face Mister." },
 
-    { group: 'other', name: 'Robot Cube Thing', img: 'images/characters/robot.jpg',
+    { group: 'other', name: 'Robot Cube Thing', img: 'images/characters/robot-v2.jpg',
       status: ['other', 'Unknown'],
       facts: { 'Seen in': 'NWAOS 5', 'Voice': 'A mysterious hum' },
       desc: "A gray square with a power button on their back. When Heart Balloon turned them on in NWAOS 5, they floated up, turned around and showed a red square face that shoots lasers that turn things to stone. Humming \"must defeat Floating Text,\" they popped Heart Balloon and turned Floating Text to stone. Everything else about them is unknown." },
@@ -1482,7 +1482,7 @@ const CONFIG = {
     { id: 'spikester',     name: 'Spikester',      anchor: '.marathon-banner',          style: 'left:46%;bottom:-30px', r: 4, size: 30 },
     { id: 'bba',           name: 'BBA',            anchor: '#episodes .section-head',   style: 'left:42%;top:-4px', r: -6, size: 40 },
     { id: 'heart-balloon', name: 'Heart Balloon',  anchor: '#playerWrap',               style: 'left:6px;bottom:30px', r: -14 },
-    { id: 'robot',         name: 'Robot Cube Thing', anchor: '#characters .section-head', style: 'right:34%;bottom:-14px', r: 6, size: 40 },
+    { id: 'robot',         name: 'Robot Cube Thing', img: 'images/find/robot-v2.png', anchor: '#characters .section-head', style: 'right:34%;bottom:-14px', r: 6, size: 40 },
     { id: 'mr-face-man',   name: 'Mr. Face Man Dude Guy Person', img: 'images/find/mr-face-man-v2.png', anchor: '#characters .char-intro', style: 'right:2px;top:-16px', r: 0, size: 38 },
     { id: 'cyfatg-paper',  name: 'CYFATG Paper',   anchor: '#news .section-head',       style: 'right:30%;top:-10px', r: -8 },
     { id: 'find-the-fire', name: 'Find the Fire',  anchor: '#news',                     style: 'right:4px;bottom:-34px', r: 12 },
@@ -1491,7 +1491,7 @@ const CONFIG = {
     { id: 'piece2',        name: 'Piece 2',        img: 'images/ttt/piece2.png', anchor: '#commentFilters',           style: 'right:0;top:-8px', r: -10 },
     { id: 'sweater',       name: 'Sweater',        anchor: '#theories',                 style: 'left:44%;bottom:-38px', r: 6, size: 40 },
     { id: 'floating-text', name: 'Floating Text',  anchor: '#commentList .comment.mine', style: 'right:16px;bottom:14px', r: -3, size: 92, afterFirstPost: true }, // only appears next to your own theory after you post one
-    { id: 'face-mister',   name: 'Person Guy Dude Man Face Mister', anchor: '#music',   style: 'right:6px;bottom:-40px', r: 0, size: 40 },
+    { id: 'face-mister',   name: 'Person Guy Dude Man Face Mister', img: 'images/find/face-mister-v2.png', anchor: '#music',   style: 'right:6px;bottom:-40px', r: 0, size: 40 },
     { id: 'baby-giant-snail', name: 'Baby Giant Snail', anchor: '#charList .char-card', style: 'right:18px;top:-20px', r: 6, size: 42 }, // riding on Giant Snail's card
     { id: 'ball',          name: 'Ball',           anchor: '#leaders .section-head',    style: 'left:46%;bottom:-24px', r: 0, size: 30, added: true },   // added Nov 27, 2026
     { id: 'giant-snail',   name: 'Giant Snail',    anchor: 'footer',                    style: 'right:7%;top:14px', r: 0, size: 58 },
@@ -1507,7 +1507,7 @@ const CONFIG = {
     spikester: 'images/find/spikester.png', heart: 'images/find/heart-balloon.png', paper: 'images/find/cyfatg-paper.png',
     text: 'images/find/floating-text.png', gd: 'images/find/gd.png', skibidi: 'images/find/skibidi.png',
     cloudini: 'images/find/cloudini.png', '2763': 'images/find/piece2763.png', fire: 'images/find/find-the-fire.png',
-    facemister: 'images/find/face-mister.png', faceman: 'images/find/mr-face-man-v2.png', robot: 'images/find/robot.png',
+    facemister: 'images/find/face-mister-v2.png', faceman: 'images/find/mr-face-man-v2.png', robot: 'images/find/robot-v2.png',
   },
 
   // ★ CHRISTMAS SPECIAL ★  Everything Christmas switches on by itself on `start`
@@ -2346,7 +2346,7 @@ function renderCharacters() {
         const facts = { 'Gender': 'None', ...(c.facts || {}) };
         return `<article class="box char-card">
           <div class="char-pic">${!c.img ? '<span class="mystery">?</span>'
-            : XMAS ? hatted(`<img class="cut" src="${esc((CONFIG.findGame.find(f => f.name === c.name) || {}).id ? 'images/find/' + CONFIG.findGame.find(f => f.name === c.name).id + '.png' : c.img)}" alt="${esc(c.name)}">`)
+            : XMAS ? hatted(`<img class="cut" src="${esc((CONFIG.findGame.find(f => f.name === c.name) || {}).id ? (CONFIG.findGame.find(f => f.name === c.name).img || 'images/find/' + CONFIG.findGame.find(f => f.name === c.name).id + '.png') : c.img)}" alt="${esc(c.name)}">`)
             : `<img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">`}</div>
           <div class="char-body">
             <h4>${esc(c.name).toUpperCase()}</h4>
@@ -2489,6 +2489,8 @@ const TTT = {
     gd: 'images/ttt/gd.png',
     skibidi: 'images/ttt/skibidi.png',
     'mr-face-man': 'images/find/mr-face-man-v2.png',
+    robot: 'images/find/robot-v2.png',                 // the new designs, from the Lava Ball animations
+    'face-mister': 'images/find/face-mister-v2.png',
     'sep-guard': 'images/lava/sep-guard.png',
     team: 'images/lava/team.png',
   },
