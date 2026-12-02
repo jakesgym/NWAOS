@@ -53,8 +53,8 @@
   .hint { margin-top: 8px; font-size: 14px; color: #374151; display: none; }
   .hint.show { display: block; }
 
-  .legend { display: flex; gap: 14px; justify-content: center; margin: 4px 0 14px; flex-wrap: wrap; }
-  .legend div { display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 600; color: #6b7280; }
+  .legend { display: flex; gap: 6px 9px; justify-content: center; margin: 4px 0 14px; flex-wrap: wrap; }
+  .legend div { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 600; color: #6b7280; }
 
   .btn {
     font: inherit; font-weight: 700; font-size: 18px; width: 100%; margin-top: 8px;
@@ -70,16 +70,16 @@
   .end-name { font-size: 34px; font-weight: 700; margin: 2px 0 8px; }
   .new-tag { display: inline-block; background: #22c55e; color: #fff; font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; }
 
-  .touch { position: fixed; bottom: 18px; z-index: 5; display: none; gap: 12px; }
+  .touch { position: fixed; bottom: 16px; z-index: 5; display: none; gap: 16px; }
   .touch.left { left: 18px; }
   .touch.right { right: 18px; }
   body.is-touch .touch { display: flex; }
   .tbtn {
-    width: 72px; height: 72px; border-radius: 50%; border: 3px solid #1f2937; background: rgba(255,255,255,.9);
-    font-size: 30px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    width: 94px; height: 94px; border-radius: 50%; border: 3px solid #1f2937; background: rgba(255,255,255,.9);
+    font-size: 40px; font-weight: 700; display: flex; align-items: center; justify-content: center;
     box-shadow: 0 4px 0 #1f2937; touch-action: none; color: #1f2937;
   }
-  .tbtn.jump { width: 88px; height: 88px; font-size: 18px; background: #facc15; }
+  .tbtn.jump { width: 124px; height: 124px; font-size: 24px; background: #facc15; }
   .tbtn.down { transform: translateY(3px); box-shadow: 0 1px 0 #1f2937; }
 
   .help {
@@ -237,7 +237,7 @@
 <script>
 // ============ ENDINGS (add new ones here) ============
 const DIFFICULTY_COLORS = {
-  Easy: "#22c55e", Medium: "#f59e0b", Hard: "#ef4444", "Super Hard": "#059669", Ultimate: "#0284c7"
+  Easy: "#22c55e", Medium: "#f59e0b", Hard: "#ef4444", "Super Hard": "#059669", Extreme: "#be123c", Ultimate: "#0284c7", Secret: "#111827"
 };
 
 const ENDINGS = [
@@ -282,7 +282,7 @@ const ENDINGS = [
     hint: "When the Void King grabs for you, don't just stand there. Jump! But watch your step..."
   },
   {
-    id: "betrayal", name: "Betrayal", difficulty: "Ultimate",
+    id: "betrayal", name: "Betrayal", difficulty: "Extreme",
     text: "Ha ha ha... It was never your friend. The Void King wore your friend's face, led you underground, and destroyed you.",
     hint: "Beat the Void King. Then... would you trust a friend who walks out of a broken cage?"
   },
@@ -302,12 +302,37 @@ const ENDINGS = [
     hint: "The word CAGE can become a real cage, but only on a word cloud. Collect every kind of trophy in it... then visit the portal."
   },
   {
+    id: "light", name: "Light", difficulty: "Extreme",
+    text: "Inside the locked box was a tiny light. It walked right up to the Void King and made him disappear. Then you found your REAL friend, with the little light sitting between you.",
+    hint: "In the bunker, before it's too late... is there anything in the corner you could tap?"
+  },
+  {
+    id: "superbroken", name: "Super Broken Trophy", difficulty: "Extreme",
+    text: "Your broken trophy and THE broken trophy smashed together into one SUPER broken trophy. Reality did not like that one bit.",
+    hint: "Bring your real cage to the Broken Dimension. Hold on to what you get... and keep falling into the void."
+  },
+  {
+    id: "distortion", name: "Distortion", difficulty: "Extreme",
+    text: "The corrupted monster got you. Everything went fuzzy... then distorted.",
+    hint: "Back in the Broken Dimension with a broken trophy in your hand? Try jumping off."
+  },
+  {
+    id: "distortedbad", name: "Distorted Bad Ending", difficulty: "Ultimate",
+    text: "You beat both phases and survived the chase... but it caught you anyway. \"Ha... ha... ha... you are MINE.\" You became part of the monster.",
+    hint: "Beat the corrupted monster, then survive the chase all the way to the end."
+  },
+  {
+    id: "distortedgood", name: "Distorted Good Ending", difficulty: "Secret",
+    text: "The little light came back and melted the monster away. Everything turned normal again... and your friend was lying right there. You saved them.",
+    hint: "Get EVERY other ending (except the multiplayer one), then survive the chase one more time."
+  },
+  {
     id: "tables", name: "How the Tables Have Turned", difficulty: "Super Hard", trophy: "tables",
     text: "You trapped the Void King in his own cage! \"What?! I'm supposed to be trapping YOU!\"",
     hint: "Words can be grabbed (with your mouse or finger). One word in the void note would make a great trap... put it on something you're carrying."
   },
   {
-    id: "broken", name: "Broken Dimension", difficulty: "Ultimate", trophy: "broken",
+    id: "broken", name: "Broken Dimension", difficulty: "Extreme", trophy: "broken",
     text: "You switched dimensions so many times that everything shattered... and you grabbed the broken, glitched trophy. Then the dimensions snapped back together.",
     hint: "Switch dimensions again... and again... and again. Seven times in a row, without getting any ending in between. What could possibly go wrong?"
   },
@@ -401,7 +426,7 @@ const ENDING_STORY = { voidsmashed: ["monsters"], trapped: ["king"], soclose: ["
 // Easy = battered & dented, Medium = cracked, Hard = clean & shiny
 let svgId = 0;
 function trophySVG(diff, size = 40, dim = false) {
-  const gid = "gold" + (++svgId), eid = "emerald" + svgId, did = "diamond" + svgId;
+  const gid = "gold" + (++svgId), eid = "emerald" + svgId, did = "diamond" + svgId, rid = "ruby" + svgId;
   if (diff === "word") {
     const st = dim ? "filter:grayscale(1);opacity:.3" : "";
     return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${st}">
@@ -534,6 +559,17 @@ function trophySVG(diff, size = 40, dim = false) {
               <path d="M8 4 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2-3 -3-1.2 3-1.2z" fill="#fff" stroke="none"/>
               <path d="M54 34 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1-2.4 -2.4-1 2.4-1z" fill="#fff" stroke="none"/>
               <path d="M30 30 l.8 2 2 .8 -2 .8 -.8 2 -.8-2 -2-.8 2-.8z" fill="#fff" stroke="none"/>`;
+  } else if (diff === "Extreme") {   // ruby red
+    fill = `url(#${rid})`; stroke = "#7f1d1d";
+    cup = smoothCup; handles = handleL + handleR;
+    extras = `<path d="M16 10 L32 40 L48 10 M24 10 L32 26 L40 10" stroke="#fecdd3" stroke-width="1.2" fill="none" opacity=".8"/>
+              <ellipse cx="23" cy="19" rx="2.5" ry="6" fill="#fff" opacity=".6" stroke="none"/>
+              <path d="M52 5 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2-3 -3-1.2 3-1.2z" fill="#fff" stroke="none"/>`;
+  } else if (diff === "Secret") {   // a black trophy... with a secret
+    fill = "#111827"; stroke = "#facc15";
+    cup = smoothCup; handles = handleL + handleR;
+    extras = `<text x="32" y="31" text-anchor="middle" font-family="Georgia" font-weight="900" font-size="17" fill="#facc15" stroke="none">?</text>
+              <path d="M8 6 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2-3 -3-1.2 3-1.2z M55 28 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1-2.4 -2.4-1 2.4-1z" fill="#facc15" stroke="none"/>`;
   } else if (diff === "Super Hard") {   // emerald trophy with a diamond on it
     fill = `url(#${eid})`; stroke = "#065f46";
     cup = smoothCup;
@@ -552,6 +588,7 @@ function trophySVG(diff, size = 40, dim = false) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="${style}">
     <defs><linearGradient id="${gid}" x1="0" x2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#facc15"/><stop offset="1" stop-color="#eab308"/></linearGradient>
       <linearGradient id="${did}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#e0f2fe"/><stop offset=".6" stop-color="#7dd3fc"/><stop offset=".8" stop-color="#f0f9ff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+      <linearGradient id="${rid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fecdd3"/><stop offset=".35" stop-color="#e11d48"/><stop offset=".7" stop-color="#9f1239"/><stop offset="1" stop-color="#f43f5e"/></linearGradient>
       <linearGradient id="${eid}" x1="0" x2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset=".5" stop-color="#10b981"/><stop offset="1" stop-color="#047857"/></linearGradient></defs>
     <g ${tilt} stroke="${stroke}" stroke-linejoin="round" stroke-linecap="round">
       <g stroke-width="3">${handles}</g>
@@ -684,7 +721,8 @@ function reset() {
   if (window.MP && MP.room && !MP.room.host) p.x += 50;   // multiplayer: the guest starts next to the host
   coin = { x: -175, y: 368, taken: brokenWorld };   // (no coin in the broken dimension)
   blob = { dead: false, squish: 0 };
-  king = null; irr = null; portalMode = false; merge = null; ult = null;
+  king = null; irr = null; portalMode = false; merge = null; ult = null; D = null;
+  applyWeird();
   $("choice").classList.remove("show");
   platforms[0].y = 220; platforms[0].x = 60; platforms[0].w = 260;
   for (let i = platforms.length - 1; i >= 0; i--) if (platforms[i].pole) platforms.splice(i, 1);
@@ -741,6 +779,7 @@ document.querySelectorAll(".tbtn").forEach(b => {
 
 // ============ UPDATE ============
 function update(dt) {
+  if (D) return updateDistort(dt);   // the corrupted monster has its own little world
   // camera zooms out when you go backwards (left), back in when you return
   if (p.x < 45) zoomed = true;
   else if (p.x > 170) zoomed = false;
@@ -915,7 +954,18 @@ function update(dt) {
 
   // touch the trophy (not just the platform)
   if (!inVoid && !p.trophyTaken && !(caged(platformTrophyKind()) && !brokenWorld) && Math.abs(p.x - TROPHY_X) < TROPHY_REACH && p.y > TROPHY_Y - 70 && p.y - 50 < TROPHY_Y) {
-    if (brokenWorld) { setBroken(false); return triggerEnding("broken"); }   // grab the glitched trophy; the dimensions snap back
+    if (brokenWorld) {
+      if (brokenStage === 3) { brokenStage = 0; bLoops = 0; saveBrokenStage(); setBroken(false); return triggerEnding("superbroken"); }   // broken + broken = SUPER broken
+      if (cage) {                                   // your cage can't hold THIS one...
+        cage = null; saveCage(); brokenStage = 1; saveBrokenStage(); p.trophyTaken = true; shake = 1.2; flash = .5;
+        for (const c of ["255,0,80", "0,255,230", "250,204,21"]) burst(p.x, p.y - 30, c);
+        popups.push({ text: "The broken trophy EXPLODED out of your cage!", x: p.x, y: p.y - 100, life: 2.8 });
+        toast("💥 You're holding the broken trophy...");
+        return;
+      }
+      if (brokenStage) return;
+      setBroken(false); return triggerEnding("broken");    // grab the glitched trophy; the dimensions snap back
+    }
     if (tryCage(cloudWorld ? "cloud" : wordWorld ? "word" : "trophy")) return;
     if (wordWorld) return triggerEnding("wordwin");
     if (cloudWorld) return triggerEnding(p.glow ? "supercloud" : "cloudwin");
@@ -932,6 +982,10 @@ function update(dt) {
       burst(BLOB_X, top, "168,85,247");
       popups.push({ text: "SQUISH!", x: BLOB_X, y: top - 30, life: 1.2 });
       popups.push({ text: "The wall is gone...", x: BLOB_X - 120, y: top - 110, life: 2.5 });
+    } else if (dx < BLOB_W / 2 + 8 && p.y > top + 4 && brokenStage) {   // holding the broken trophy: the blob doesn't stand a chance
+      blob.dead = true; shake = .8;
+      burst(BLOB_X, top, "168,85,247"); burst(BLOB_X, top, "255,0,80");
+      popups.push({ text: "The broken trophy destroyed the blob!", x: BLOB_X, y: top - 60, life: 2.2 });
     } else if (dx < BLOB_W / 2 + 8 && p.y > top + 4) {
       state = "cutscene"; cut = 0; p.vx = 0;
       p.x = p.x < BLOB_X ? BLOB_X - BLOB_W / 2 - 14 : BLOB_X + BLOB_W / 2 + 14;
@@ -949,6 +1003,28 @@ function update(dt) {
 
   if (p.onGround && dir) p.walk += dt * 12; else if (p.onGround) p.walk = 0;
 
+  // ---- holding the broken trophy: you can't get hurt ----
+  if (brokenStage && !inVoid) {
+    if (brokenWorld && p.y > 900) {
+      if (brokenStage === 3) { startDistort(); return; }   // ...and fall into THE DISTORTION
+      brokenStage = 2; bLoops = 0; saveBrokenStage(); setBroken(false); reset(); flash = .8;
+      toast("You fell... but the broken trophy kept you safe.");
+      return;
+    }
+    if (!brokenWorld && p.y > 760) { inVoid = true; p.voidFall = true; popups.push({ text: "You just... fall into the void.", x: p.x, y: p.y - 80, life: 2 }); }
+  }
+  if (brokenStage === 2 && inVoid && p.y > 2480) {   // the void, again: back on the main platform, and the world gets weirder
+    bLoops++;
+    if (bLoops >= 3) {
+      bLoops = 0; brokenStage = 3; saveBrokenStage();
+      setCloudWorld(false); setWordWorld(false); setBroken(true); reset(); flash = 1; shake = 1.4;
+      toast("⚠️ The dimensions cracked again...");
+      return;
+    }
+    saveBrokenStage(); reset(); flash = .6;
+    toast(bLoops === 1 ? "Hm? The world feels a bit... weird." : "It's getting WEIRDER...");
+    return;
+  }
   if (!inVoid && p.y > 980) triggerEnding("fell");
   // fell off the void floor: into the void... again
   if (inVoid && p.y > 2480 && !p.doubleFall) { p.doubleFall = true; popups.push({ text: "Falling... AGAIN?!", x: p.x, y: p.y - 60, life: 2 }); }
@@ -1107,6 +1183,7 @@ function updateKing(dt) {          // the parts where you can't move
   const pl = platforms[0];
   if (king.phase === "confront") return updateConfront(dt);
   if (king.phase === "tables") return updateTables(dt);
+  if (king.phase === "light") return updateLight(dt);
   if (king.phase === "finale") return updateFinale(dt);
   if (king.phase === "intro") {
     const kt = king.t;
@@ -1471,6 +1548,11 @@ function updateFinale(dt) {
 
 function drawFinalFx() {
   if (!king) return;
+  if (king.light) {
+    if (king.lightBeam && !king.lightScene) { const tx = king.reveal ? kingPos().x : king.friend.x, ty = king.reveal ? kingPos().y : king.friend.y - 30;
+      ctx.strokeStyle = "rgba(254,249,195,.9)"; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(king.light.x, king.light.y - 16); ctx.lineTo(tx, ty); ctx.stroke(); }
+    drawLightSprite(king.light.x, king.light.y);
+  }
   const pl = platforms[0];
   // the rising void
   if (king.F && king.F.voidY !== undefined) {
@@ -1562,7 +1644,7 @@ function drawFriend() {
 }
 
 function drawBrokenCage() {
-  if (!king || !king.friend || king.confront) return;
+  if (!king || !king.friend || king.confront || king.lightScene) return;
   const pl = platforms[0], x = BROKEN_CAGE_X, y = pl.y;
   ctx.save();
   ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 4; ctx.lineCap = "round";
@@ -1592,6 +1674,7 @@ function drawBunker() {
   // crates
   ctx.fillStyle = "#5b4636"; ctx.strokeStyle = "#3b2d22"; ctx.lineWidth = 3;
   for (const [cx, sz] of [[X + 650, 70], [X + 710, 50]]) { ctx.fillRect(cx, Y - sz, sz, sz); ctx.strokeRect(cx, Y - sz, sz, sz); }
+  drawLockedBox();
   // swinging lamp
   const sw = Math.sin(t * 1.6) * .25, lx = X + 330, ly = Y - 440;
   const bx = lx + Math.sin(sw) * 110, byy = ly + Math.cos(sw) * 110;
@@ -1893,6 +1976,7 @@ function resize() {
 addEventListener("resize", resize);
 
 function draw(dt) {
+  if (D) return drawDistort(dt);
   // the deeper you fall into the void, the darker it gets
   const dark = inVoid ? Math.max(0, Math.min(1, (cam.cy - 500) / 1300)) : (king ? king.dark : 0);
   curDark = brokenWorld && !inVoid ? Math.max(dark, .6) : dark;   // light stick man + text on the dark glitchy sky
@@ -1965,7 +2049,7 @@ function draw(dt) {
       if (pl.hidden || pl.tiny) continue;
       ctx.globalAlpha = 1;
       drawShatteredPlatform(pl);
-      if (pl.trophy) drawGlitchTrophy(pl.x + pl.w / 2 + 25, pl.y);
+      if (pl.trophy && !p.trophyTaken) drawGlitchTrophy(pl.x + pl.w / 2 + 25, pl.y);
       continue;
     }
     ctx.globalAlpha = pl.hidden ? Math.max(reveal, blob.dead ? 1 : 0) : 1;
@@ -2007,6 +2091,7 @@ function draw(dt) {
   if (!p.gone) drawStickman();
   drawCarried();
   drawMyCage();
+  drawHeldBroken();
   drawUltimate();
   drawFinalFx();
   drawCage();
@@ -2347,6 +2432,453 @@ function drawWordSky() {
   ctx.restore();
 }
 
+// =====================================================================
+// THE BROKEN TROPHY CHAIN (hold it = you can't get hurt)
+// =====================================================================
+let brokenStage = 0, bLoops = 0;   // 1 = it just exploded out of your cage, 2 = holding it (immune), 3 = holding it back in the broken world
+try { brokenStage = +(localStorage.getItem("stickman_bstage") || 0); bLoops = +(localStorage.getItem("stickman_bloops") || 0); } catch (e) {}
+function saveBrokenStage() { try { localStorage.setItem("stickman_bstage", String(brokenStage)); localStorage.setItem("stickman_bloops", String(bLoops)); } catch (e) {} }
+function applyWeird() {   // each trip around the void makes the world feel a little more... wrong
+  canvas.style.filter = brokenStage === 2 && bLoops === 1 ? "hue-rotate(35deg) saturate(1.4)"
+                      : brokenStage === 2 && bLoops >= 2 ? "hue-rotate(110deg) contrast(1.25) saturate(1.6)" : "";
+}
+function drawHeldBroken() {   // the broken trophy in your hand
+  if (!brokenStage || p.gone || D) return;
+  const j = (glitchRand(Math.floor(t * 10)) - .5) * 3;
+  ctx.save(); ctx.translate(p.x + 20 + j, p.y - 20); ctx.scale(.5, .5);
+  ctx.globalAlpha = .6; drawTrophyShape(-4, 0, "#ff0050"); drawTrophyShape(4, 0, "#00ffe6");
+  ctx.globalAlpha = 1; drawTrophyShape(0, 0, "#eab308");
+  ctx.restore();
+}
+
+// =====================================================================
+// LIGHT ENDING: the locked box in the bunker
+// =====================================================================
+const LBOX = () => ({ x: BUNKER_X + 588, y: BUNKER_Y - 34, w: 40, h: 34 });
+function drawLockedBox() {
+  const b = LBOX(), open = king && king.phase === "light" ? Math.min(1, king.lt / .5) : 0;
+  ctx.save();
+  if (open) {   // light pours out
+    const g = ctx.createLinearGradient(0, b.y - 260, 0, b.y);
+    g.addColorStop(0, "rgba(254,249,195,0)"); g.addColorStop(1, `rgba(254,249,195,${.7 * open})`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(b.x + 6, b.y); ctx.lineTo(b.x + b.w - 6, b.y); ctx.lineTo(b.x + b.w + 40, b.y - 260); ctx.lineTo(b.x - 40, b.y - 260); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = "#374151"; ctx.strokeStyle = "#111827"; ctx.lineWidth = 2;
+  ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeRect(b.x, b.y, b.w, b.h);
+  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(-open * 1.9);   // the lid
+  ctx.fillStyle = "#4b5563"; ctx.fillRect(0, -6, b.w, 6); ctx.strokeRect(0, -6, b.w, 6); ctx.restore();
+  ctx.strokeStyle = "#030712"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x + 12, b.y + 9); ctx.lineTo(b.x + b.w - 12, b.y + 9); ctx.stroke();   // the little slit
+  if (!open) {   // the lock
+    ctx.strokeStyle = "#a16207"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x + b.w / 2, b.y + 18, 4, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = "#eab308"; ctx.fillRect(b.x + b.w / 2 - 5, b.y + 18, 10, 9);
+    if ((t % 4) < .15) { ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.arc(b.x + b.w - 6, b.y + 5, 2, 0, 7); ctx.fill(); }   // a tiny glint...
+  }
+  ctx.restore();
+}
+function drawLightSprite(x, y) {
+  const bob = Math.sin(t * 6) * 3, cy = y - 16 + bob;
+  const g = ctx.createRadialGradient(x, cy, 2, x, cy, 42);
+  g.addColorStop(0, "rgba(254,249,195,.95)"); g.addColorStop(1, "rgba(254,249,195,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, cy, 42, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fffbeb"; ctx.beginPath(); ctx.arc(x, cy, 10, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 3, cy + 9); ctx.lineTo(x - 5 + Math.sin(t * 12) * 2, y); ctx.moveTo(x + 3, cy + 9); ctx.lineTo(x + 5 - Math.sin(t * 12) * 2, y); ctx.stroke();
+  ctx.fillStyle = "#92400e"; ctx.beginPath(); ctx.arc(x - 3, cy - 1, 1.4, 0, 7); ctx.arc(x + 3, cy - 1, 1.4, 0, 7); ctx.fill();
+}
+canvas.addEventListener("pointerdown", e => {
+  if (!(king && king.phase === "bunker" && !p.gone)) return;
+  const w = screenToWorld(e.clientX, e.clientY), b = LBOX();
+  if (w.x > b.x - 16 && w.x < b.x + b.w + 16 && w.y > b.y - 20 && w.y < b.y + b.h + 12) startLight();
+});
+function startLight() {
+  const b = LBOX();
+  king.phase = "light"; king.lt = 0; king.say = ""; king.say2 = ""; king.warn = false; king.beam = 0;
+  king.light = { x: b.x + b.w / 2, y: b.y };
+  shake = .3;
+}
+function updateLight(dt) {
+  king.lt += dt;
+  const e = king.lt, L = king.light, b = LBOX();
+  if (!king.lightScene) {
+    const target = king.reveal && !king.gone ? kingPos().x - 40 : king.friend.x + 20;
+    if (e > .5 && e < 1.1) { const r = (e - .5) / .6; L.x = b.x + b.w / 2 - r * 30; L.y = b.y + r * 34 - Math.sin(r * Math.PI) * 90; }
+    else if (e >= 1.1 && !king.zapT) { L.y = BUNKER_Y; L.x -= 170 * dt; if (L.x < target + 60) king.zapT = e; }
+    if (king.zapT) {
+      king.lightBeam = e - king.zapT < .5 ? 1 : 0;
+      if (e - king.zapT > .4 && !king.zapped) {   // the light disintegrates them
+        king.zapped = true; shake = 1;
+        const tx = king.reveal ? kingPos().x : king.friend.x, ty = king.reveal ? kingPos().y : king.friend.y - 30;
+        for (let i = 0; i < 3; i++) burst(tx + (Math.random() - .5) * 60, ty + (Math.random() - .5) * 100, i ? "254,249,195" : "168,85,247");
+        if (king.reveal) king.gone = true; king.friend.alpha = 0;
+        popups.push({ text: "...gone.", x: tx, y: ty - 80, life: 1.6 });
+      }
+      if (e - king.zapT > 1.4) { king.fade = Math.min(1, (e - king.zapT - 1.4) / .8); if (king.fade >= 1) king.fadeText = "You climb back up... and find your friend."; }
+      if (e - king.zapT > 3.6) {   // up top: your REAL friend, with the little light between you
+        king.lightScene = true; king.lightStart = e; king.inBunker = false; king.gone = true; king.dark = 0;
+        platforms[0].y = 220; p.x = 150; p.y = 220; p.face = 1; p.onGround = true; p.vy = 0;
+        king.friend = { x: 290, y: 220, face: -1, walk: 0, alpha: 1, real: true };
+        L.x = 220; L.y = 220; king.lightBeam = 0; king.fadeText = "";
+        king.cam = { cx: 260, cy: 150, vw: 760 }; cam = { ...king.cam };
+      }
+    }
+    return;
+  }
+  const s = e - king.lightStart;
+  king.fade = Math.max(0, 1 - s / .8);
+  king.say = s > 1 && s < 2.8 ? "You came back for me!" : s >= 2.8 && s < 4.6 ? "...and who's this little guy?" : "";
+  if (s > 5.2) { state = "play"; triggerEnding("light"); }
+}
+
+// =====================================================================
+// THE DISTORTION: the corrupted monster (2 phases) + the chase
+// =====================================================================
+let D = null;
+const D_GROUND = 400, MON_HALF = 140;
+function hasAllOtherEndings() { return ENDINGS.every(e => e.id === "free" || e.id === "distortedgood" || found.has(e.id)); }
+function startDistort() {
+  D = { t: 0, phase: "intro", plats: [{ x: 0, y: D_GROUND, w: 800, h: 22, solid: true }], minX: 10, maxX: 790,
+        cam: { cx: 400, cy: 230, vw: 900 }, mon: { x: 400, y: 1000 }, q: [], cur: null, hits: 0, td: null };
+  state = "play"; inVoid = false; king = null; p.gone = false; p.carry = null; p.climbing = false; p.tugVx = 0;
+  p.x = 400; p.y = -320; p.vy = 0; p.vx = 0; p.onGround = false;
+  cam = { ...D.cam }; canvas.style.filter = "";
+  shake = .8; flash = .6;
+}
+function dKill() {   // the monster got you: DISTORTION
+  if (D.dying) return;
+  D.dying = { t: 0 }; p.gone = true; shake = 1;
+  burst(p.x, p.y - 25, "255,0,80"); burst(p.x, p.y - 25, "0,255,230"); burst(p.x, p.y - 25, "255,255,255");
+}
+function dPhysics(dt, noInput) {
+  const dir = noInput ? 0 : (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  p.vx = dir * SPEED; if (dir) p.face = dir;
+  if (!noInput && keys.jump && p.onGround) { p.vy = -JUMP; p.onGround = false; }
+  const prevY = p.y, prevX = p.x;
+  p.vy += GRAVITY * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+  p.x = Math.max(D.minX, Math.min(D.maxX, p.x));
+  p.onGround = false;
+  if (p.vy >= 0) for (const pl of D.plats) {
+    if (!pl.solid) continue;
+    const lo = pl.only ? pl.only[0] : pl.x, hi = pl.only ? pl.only[1] : pl.x + pl.w;   // (green rounds: only the green part holds you)
+    const over = x => x > lo - 10 && x < hi + 10;
+    if ((over(p.x) || (over(prevX) && prevY < pl.y - .5)) && prevY <= pl.y + 1 && p.y >= pl.y) { p.y = pl.y; p.vy = 0; p.onGround = true; break; }
+  }
+  if (p.onGround && dir) p.walk += dt * 12; else if (p.onGround) p.walk = 0;
+}
+function dTouch(x, y, r) { const dx = Math.abs(p.x - x), dy = y < p.y - 55 ? p.y - 55 - y : y > p.y ? y - p.y : 0; return Math.hypot(dx, dy) < r; }
+
+function updateDistort(dt) {
+  shake = Math.max(0, shake - dt * 2);
+  const ct = D.camT || D.cam, k = Math.min(1, dt * 4);
+  cam.cx += (ct.cx - cam.cx) * k; cam.cy += (ct.cy - cam.cy) * k; cam.vw += (ct.vw - cam.vw) * k;
+  if (state !== "play") return;
+  D.t += dt;
+  if (D.dying) { D.dying.t += dt; if (D.dying.t > 1.1) triggerEnding("distortion"); return; }
+  ({ intro: dIntro, p1: dPhase1, p2: dPhase2, chase: dChase, end: dEnd })[D.phase](dt);
+}
+function dIntro(dt) {
+  const e = D.t;
+  dPhysics(dt);
+  if (e > 1.2) D.mon.y += (170 - D.mon.y) * Math.min(1, dt * 1.6);   // it climbs up...
+  if (p.onGround && !D.td) {   // you land, and the broken trophy falls into the ground
+    D.td = { x: p.x + 20, y: p.y - 24, vy: -260, sink: 0 }; brokenStage = 0; bLoops = 0; saveBrokenStage(); shake = .5;
+    popups.push({ text: "Your trophy fell into the ground...", x: p.x, y: p.y - 100, life: 2.4 });
+  }
+  if (D.td) { const td = D.td; td.vy += GRAVITY * dt; td.y += td.vy * dt; if (td.y > D_GROUND) { td.y = D_GROUND; td.sink = Math.min(30, td.sink + dt * 25); } }
+  if (e > 4.4) { D.phase = "p1"; D.q = dP1Queue(); D.cur = null; toast("⚠️ ? ? ?"); }
+}
+const dP1Queue = () => [{ k: "orbs" }, { k: "orbs" }, { k: "sweep", from: [0] }, { k: "sweep", from: [800] }, { k: "sweep", from: [0, 800] }, { k: "heart" }];
+function dPhase1(dt) {
+  dPhysics(dt);
+  if (p.y > 900) return dKill();
+  if (!D.cur) { if (!D.q.length) D.q = dP1Queue(); D.cur = { ...D.q.shift(), st: 0 }; }
+  const a = D.cur; a.st += dt;
+  if (a.k === "orbs") {   // two distorted orbs, one from each side: jump them
+    if (a.st < .9) { a.warn = true; return; } a.warn = false;
+    if (!a.o) a.o = [{ x: -20, d: 1 }, { x: 820, d: -1 }];
+    for (const o of a.o) { o.x += o.d * 300 * dt; if (dTouch(o.x, D_GROUND - 16, 15 + 12)) return dKill(); }
+    if (a.o[0].x > 860 && a.o[1].x < -60) D.cur = null;
+  } else if (a.k === "sweep") {   // a thin laser sweeps from the edge to the middle: stand on the other side
+    if (a.st < .9) { a.warn = true; return; } a.warn = false;
+    const r = Math.min(1, (a.st - .9) / 1.4);
+    a.lx = a.from.map(f => { const stop = a.from.length > 1 ? (f === 0 ? 362 : 438) : 400; return f + (stop - f) * r; });
+    for (const x of a.lx) if (Math.abs(p.x - x) < 14) return dKill();
+    if (r >= 1) { a.hold = (a.hold || 0) + dt; if (a.hold > .3) D.cur = null; }
+  } else if (a.k === "heart") dHeart(dt, a, false);
+}
+const P1_POLES = [[110, 325], [210, 250], [110, 175], [210, 100], [310, 35]];
+function dHeart(dt, a, p2) {
+  if (!a.init) {
+    a.init = true; a.hx = 400; a.hy = p2 ? D.hp.ty - 140 : -70; a.time = 30;
+    popups.push({ text: "Its heart popped out! HIT IT!", x: 400, y: (p2 ? D.hp.ty : D_GROUND) - 230, life: 2.4 }); shake = .5;
+    if (!p2) { a.poles = P1_POLES.map(([x, y]) => ({ x: x - 26, y: y + 520, ty: y, w: 52, h: 12, solid: true, pole: true })); D.plats.push(...a.poles); }
+  }
+  if (a.poles) for (const q of a.poles) q.y += (q.ty - q.y) * Math.min(1, dt * 5);
+  a.hb = Math.sin(D.t * 5) * 6;
+  if (!p2) {
+    a.time -= dt;
+    if (a.time <= 0) {   // too slow: it pulls its heart back in, and does it all again
+      D.plats = D.plats.filter(q => !q.pole); D.cur = null; D.q = dP1Queue();
+      popups.push({ text: "It pulled its heart back in...", x: 400, y: 140, life: 2.2 }); return;
+    }
+  }
+  if (dTouch(a.hx, a.hy + a.hb, 36)) {
+    D.hits++; shake = 1.2; flash = .45;
+    burst(a.hx, a.hy, "255,0,80"); burst(a.hx, a.hy, "0,255,230"); burst(a.hx, a.hy, "255,255,255");
+    popups.push({ text: "HIT!", x: a.hx, y: a.hy - 50, life: 1.4 });
+    D.plats = D.plats.filter(q => !q.pole); D.cur = null;
+    if (!p2) dStartP2(); else dStartChase();
+  }
+}
+const P2_POLES = [540, 440, 340, 240, 140, 240, 340, 440, 345];
+function dStartP2() {
+  D.phase = "p2"; D.p2 = { t: 0, stage: "climb" };
+  P2_POLES.forEach((x, i) => D.plats.push({ x: x - 21, y: D_GROUND - 88 * (i + 1) + 700, ty: D_GROUND - 88 * (i + 1), w: 42, h: 12, solid: true, pole2: true, delay: i * .07 }));
+  D.hp = { x: 230, y: D_GROUND - 880 + 700, ty: D_GROUND - 880, w: 340, h: 18, solid: true, hp: true, delay: .8 };
+  D.plats.push(D.hp);
+  D.voidY = D_GROUND + 170;
+  toast("⚠️ PHASE 2 · CLIMB!");
+}
+function dPhase2(dt) {
+  const s = D.p2; s.t += dt;
+  dPhysics(dt);
+  for (const q of D.plats) if (q.ty !== undefined) { if (s.t > (q.delay || 0)) q.y += (q.ty - q.y) * Math.min(1, dt * 4); if (Math.abs(q.y - q.ty) < .5) q.y = q.ty; }
+  D.mon.y += ((D.hp.ty - 300) - D.mon.y) * Math.min(1, dt * 1.2);
+  if (s.t > 2.2 && D.voidY > D.hp.ty + 130) D.voidY -= 40 * dt;   // the distorted void rises
+  if (p.y - 15 > D.voidY || p.y > D.hp.ty + 900) return dKill();
+  if (s.stage === "climb") {
+    D.camT = { cx: 400, cy: Math.min(230, p.y - 130), vw: 900 };
+    if (p.onGround && Math.abs(p.y - D.hp.ty) < 2) {
+      s.stage = "zaps"; s.n = 0; s.cur = null;
+      D.plats = D.plats.filter(q => !q.pole2);
+      D.minX = D.hp.x - 60; D.maxX = D.hp.x + D.hp.w + 60;
+      popups.push({ text: "The poles crumbled away...", x: 400, y: D.hp.ty - 120, life: 2 });
+    }
+    return;
+  }
+  D.camT = { cx: 400, cy: D.hp.ty - 150, vw: 900 };
+  if (s.stage === "zaps") {   // zaps, two at a time, drifting sideways
+    if (!s.cur) {
+      if (s.n >= 7) { s.stage = "green"; s.g = 0; s.cur = null; return; }
+      s.cur = { st: 0, z: [0, 1].map(() => ({ x: D.hp.x + 30 + Math.random() * (D.hp.w - 60), vx: (Math.random() < .5 ? -1 : 1) * (35 + Math.random() * 30) })) }; s.n++;
+    }
+    const c = s.cur; c.st += dt;
+    for (const z of c.z) { z.x = Math.max(D.hp.x + 10, Math.min(D.hp.x + D.hp.w - 10, z.x + z.vx * dt)); }
+    c.fire = c.st > .9;
+    if (c.fire) for (const z of c.z) if (Math.abs(p.x - z.x) < 22 + 6) return dKill();
+    if (c.st > 1.25) s.cur = null;
+  } else if (s.stage === "green") {   // part of the platform turns green... the rest fades away
+    if (!s.cur) {
+      if (s.g >= 3) { s.stage = "heart"; s.cur = { k: "heart", st: 0 }; return; }
+      s.cur = { st: 0, gx: D.hp.x + 30 + Math.random() * (D.hp.w - 130), gw: 70 }; s.g++;
+    }
+    const c = s.cur; c.st += dt;
+    D.hp.only = c.st > 2.6 && c.st < 4.1 ? [c.gx, c.gx + c.gw] : null;
+    if (c.st > 4.7) { s.cur = null; D.hp.only = null; }
+  } else if (s.stage === "heart") dHeart(dt, s.cur, true);
+}
+const CHASE_OBS = [["block", 700], ["hang", 1000], ["block", 1250], ["block", 1460], ["hang", 1700], ["shard", 1880], ["hang", 2150], ["block", 2360], ["hang", 2600], ["block", 2820], ["shard", 2960], ["block", 3170]];
+const CHASE_END = 3380;
+function dStartChase() {
+  D.phase = "chase"; D.c = { t: 0 };
+  D.plats = [{ x: -400, y: D_GROUND, w: CHASE_END + 460, h: 22, solid: true }];
+  D.minX = 40; D.maxX = CHASE_END; D.voidY = undefined; D.hp = null;
+  p.x = 330; p.y = D_GROUND - 160; p.vy = 0; p.onGround = false;
+  D.mon = { x: -150, y: D_GROUND - 190, chase: true };
+  D.obs = CHASE_OBS.map(([k, x]) => ({ k, x, fall: -1 }));
+  D.camT = { cx: 480, cy: 230, vw: 900 }; cam = { ...D.camT };
+  flash = .6; shake = 1;
+  toast("🏃 RUN!!");
+}
+const monFront = () => D.mon.x + MON_HALF;
+function dChase(dt) {
+  const c = D.c; c.t += dt;
+  dPhysics(dt);
+  D.camT = { cx: Math.max(480, p.x + 80), cy: 230, vw: 900 };
+  if (c.t > 1.2) D.mon.x += (p.x - monFront() > 300 ? 330 : 200) * dt;   // it stays RIGHT behind you
+  if (monFront() > p.x - 8) return dKill();
+  for (const o of D.obs) {
+    if (o.k === "block" && Math.abs(p.x - o.x) < 17 + 8 && p.y > D_GROUND - 34) return dKill();
+    if (o.k === "hang" && Math.abs(p.x - o.x) < 20 + 8 && p.y - 55 < D_GROUND - 62 && p.y > D_GROUND - 125) return dKill();
+    if (o.k === "shard") {
+      if (o.fall < 0 && p.x > o.x) { o.fall = 0; o.tx = p.x + 210; }   // a shard aims for where you're GOING
+      if (o.fall >= 0) { o.fall += dt; if (o.fall > .95 && o.fall < 1.2 && Math.abs(p.x - o.tx) < 30) return dKill(); }
+    }
+  }
+  if (p.x >= CHASE_END - 4) { D.phase = "end"; D.e = { t: 0, good: hasAllOtherEndings() }; }
+}
+function dEnd(dt) {
+  const e = D.e; e.t += dt; const k = e.t;
+  dPhysics(dt, true);
+  if (!D.mon.gone && monFront() < p.x - 70) D.mon.x += 150 * dt;
+  D.say = k > .6 && k < 2.6 ? "Ha... ha... ha... you are MINE." : "";
+  if (!e.good) {   // it gets you
+    if (k > 2.6) e.grab = Math.min(1, (k - 2.6) / .6);
+    if (k > 3.1) p.distorted = true;
+    if (k > 3.5 && !e.boom) { const mx = D.mon.x + 20, my = D.mon.y + 70; p.x += (mx - p.x) * Math.min(1, dt * 3); p.y += (my - p.y) * Math.min(1, dt * 3); p.vy = 0; }
+    if (k > 4.6 && !e.boom) { e.boom = true; p.gone = true; shake = 1; burst(D.mon.x + 20, D.mon.y + 70, "255,0,80"); burst(D.mon.x + 20, D.mon.y + 70, "0,255,230"); }
+    if (k > 5.6) triggerEnding("distortedbad");
+  } else {         // ...but the light comes back
+    if (k > 2.4 && !e.light) e.light = { x: p.x + 220, y: D_GROUND - 420 };
+    if (e.light) { const L = e.light; L.x += ((p.x - 60) - L.x) * Math.min(1, dt * 2); L.y += ((D_GROUND - 40) - L.y) * Math.min(1, dt * 2); }
+    if (k > 3.2 && !D.mon.gone) { e.melt = Math.min(1, (k - 3.2) / 1.6); if (Math.random() < .4) burst(D.mon.x + (Math.random() - .5) * 220, D.mon.y + Math.random() * 220, "254,249,195"); }
+    if (k > 4.9 && !D.mon.gone) { D.mon.gone = true; D.normal = true; flash = .5; e.friend = { x: p.x - 170 }; D.say = ""; }
+    e.friendSay = k > 6 && k < 8.2 ? "...you found me." : "";
+    if (k > 8.6) triggerEnding("distortedgood");
+  }
+}
+
+// ---------- drawing the distortion ----------
+function drawMonster() {
+  const m = D.mon, x = m.x, y = m.y, j = (glitchRand(Math.floor(t * 14)) - .5) * 10, melt = (D.e && D.e.melt) || 0;
+  ctx.save();
+  ctx.translate(x + j, y + melt * 200); ctx.scale(1, 1 - melt * .75); ctx.globalAlpha = 1 - melt * .85;
+  for (const [ox, col] of [[-8, "rgba(255,0,80,.45)"], [8, "rgba(0,255,230,.45)"], [0, null]]) {
+    ctx.save(); ctx.translate(ox, 0);
+    ctx.strokeStyle = col || "#3b0764"; ctx.lineCap = "round";
+    for (let i = 0; i < 6; i++) {   // tentacles of the void
+      const s = i < 3 ? -1 : 1, a = t * 2.4 + i;
+      ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(s * 70, 120);
+      ctx.quadraticCurveTo(s * (150 + Math.sin(a) * 30), 80 + i * 18, s * (190 + Math.cos(a) * 40), 10 + Math.sin(a * 1.3) * 60 + (i % 3) * 50); ctx.stroke();
+    }
+    ctx.fillStyle = col || "#14051f";   // the blob body
+    ctx.beginPath(); ctx.moveTo(-MON_HALF, 190);
+    ctx.bezierCurveTo(-MON_HALF - 40, -40, MON_HALF + 40, -40, MON_HALF, 190); ctx.closePath(); ctx.fill();
+    if (!col) {
+      ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 3; ctx.stroke();
+      // the Void King's head (corrupted)
+      ctx.fillStyle = "#2e1065"; ctx.beginPath(); ctx.arc(-35, -20, 42, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(-68, -50);
+      [[-68, -84], [-52, -62], [-35, -92], [-18, -62], [-2, -84], [-2, -50]].forEach(([a, b]) => ctx.lineTo(a, b)); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ff0050"; ctx.beginPath(); ctx.ellipse(-50, -22, 9, 4, .3, 0, 7); ctx.fill();
+      ctx.fillStyle = "#00ffe6"; ctx.beginPath(); ctx.ellipse(-20, -24, 9, 4, -.3, 0, 7); ctx.fill();
+      // the blob's eyes
+      for (const [ex, ey] of [[45, 40], [72, 52]]) { ctx.fillStyle = "#fca5a5"; ctx.beginPath(); ctx.arc(ex, ey, 9, 0, 7); ctx.fill(); ctx.fillStyle = "#1a0b2e"; ctx.beginPath(); ctx.arc(ex + 2, ey, 4, 0, 7); ctx.fill(); }
+      // your friend's beanie + scarf, stuck in it
+      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(95, -5, 16, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.arc(95, -24, 5, 0, 7); ctx.fill();
+      ctx.fillRect(60, 95, 40, 7);
+      // random junk: a coin, a cloud puff, the word VOID
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(-80, 70, 9, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.arc(-95, 130, 10, 0, 7); ctx.arc(-80, 125, 12, 0, 7); ctx.fill();
+      ctx.fillStyle = "#c084fc"; ctx.font = "900 16px Georgia"; ctx.textAlign = "center"; ctx.fillText("VOID", 20, 160);
+      // its heart: the glitch trophy
+      const heartOut = D.cur && D.cur.k === "heart" || (D.p2 && D.p2.stage === "heart");
+      if (!heartOut) { ctx.save(); ctx.translate(0, 0); drawGlitchTrophy(5, 115); ctx.restore(); }
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function dWorld(x, y) { return [x, y]; }
+function drawDistort(dt) {
+  const normal = D.normal;
+  if (normal) { const g = ctx.createLinearGradient(0, 0, 0, innerHeight); g.addColorStop(0, "#bfdbfe"); g.addColorStop(1, "#eef4fb"); ctx.fillStyle = g; ctx.fillRect(0, 0, innerWidth, innerHeight); }
+  else drawGlitchSky();
+  curDark = normal ? 0 : .6;
+  const scale = Math.min(innerWidth / cam.vw, innerHeight / (cam.vw * .75));
+  ctx.save();
+  ctx.translate(innerWidth / 2, innerHeight / 2); ctx.scale(scale, scale);
+  ctx.translate(-cam.cx + (Math.random() - .5) * 24 * shake, -cam.cy + (Math.random() - .5) * 24 * shake);
+
+  if (!D.mon.gone) drawMonster();
+  // the rising distorted void
+  if (D.voidY !== undefined) {
+    const vy = D.voidY;
+    ctx.fillStyle = "rgba(40,0,30,.93)"; ctx.beginPath(); ctx.moveTo(-500, vy);
+    for (let x = -500; x <= 1300; x += 30) ctx.lineTo(x, vy + Math.sin(x * .04 + t * 4) * 9 + (glitchRand(x + Math.floor(t * 8)) - .5) * 6);
+    ctx.lineTo(1300, vy + 3000); ctx.lineTo(-500, vy + 3000); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#ff0050"; ctx.lineWidth = 3; ctx.stroke();
+  }
+  // platforms
+  for (const pl of D.plats) {
+    if (normal) { ctx.fillStyle = "#9ca3af"; roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill(); continue; }
+    if (pl.hp && D.p2 && D.p2.stage === "green" && D.p2.cur) {   // green part stays, the rest fades
+      const c = D.p2.cur, fade = c.st < .6 ? 1 : c.st < 2.6 ? 1 - (c.st - .6) / 2 * .85 : c.st < 4.1 ? 0 : 1;
+      ctx.globalAlpha = Math.max(0, fade); drawShatteredPlatform(pl); ctx.globalAlpha = 1;
+      ctx.fillStyle = "#22c55e"; ctx.shadowColor = "#4ade80"; ctx.shadowBlur = 14;
+      ctx.fillRect(c.gx, pl.y, c.gw, pl.h); ctx.shadowBlur = 0;
+      continue;
+    }
+    if (pl.pole || pl.pole2) { ctx.fillStyle = "rgba(255,0,80,.35)"; ctx.fillRect(pl.x - 3, pl.y, pl.w, pl.h); ctx.fillStyle = "rgba(0,255,230,.35)"; ctx.fillRect(pl.x + 3, pl.y, pl.w, pl.h); ctx.fillStyle = "#d1d5db"; ctx.fillRect(pl.x, pl.y, pl.w, pl.h); continue; }
+    drawShatteredPlatform(pl);
+  }
+  // your broken trophy sinking into the ground
+  if (D.td) { ctx.save(); ctx.beginPath(); ctx.rect(D.td.x - 30, D.td.y - 60, 60, 60); ctx.clip(); ctx.translate(0, D.td.sink); drawGlitchTrophy(D.td.x, D.td.y); ctx.restore(); }
+  // attacks (phase 1)
+  const a = D.cur;
+  if (D.phase === "p1" && a) {
+    if (a.k === "orbs") {
+      if (a.warn && Math.floor(t * 8) % 2) { ctx.fillStyle = "#ef4444"; ctx.font = "bold 36px Fredoka"; ctx.textAlign = "center"; ctx.fillText("➜", 30, D_GROUND - 40); ctx.fillText("⬅", 770, D_GROUND - 40); }
+      if (a.o) for (const o of a.o) {
+        for (const [dx, col] of [[-4, "rgba(255,0,80,.7)"], [4, "rgba(0,255,230,.7)"], [0, "rgba(255,255,255,.95)"]]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(o.x + dx, D_GROUND - 16, 14, 0, 7); ctx.fill(); }
+      }
+    } else if (a.k === "sweep") {
+      if (a.warn && Math.floor(t * 10) % 2) { ctx.fillStyle = "rgba(239,68,68,.55)"; for (const f of a.from) ctx.fillRect(f - 6, -600, 12, D_GROUND + 600); }
+      if (a.lx) for (const x of a.lx) { ctx.fillStyle = "rgba(255,0,80,.6)"; ctx.fillRect(x - 10, -900, 6, 1300); ctx.fillStyle = "rgba(0,255,230,.6)"; ctx.fillRect(x + 4, -900, 6, 1300); ctx.fillStyle = "#fff"; ctx.fillRect(x - 4, -900, 8, 1300); }
+    }
+  }
+  // zaps (phase 2)
+  const s2 = D.p2;
+  if (D.phase === "p2" && s2 && s2.stage === "zaps" && s2.cur) {
+    for (const z of s2.cur.z) {
+      if (!s2.cur.fire) { if (Math.floor(t * 10) % 2) { ctx.fillStyle = "rgba(239,68,68,.4)"; ctx.fillRect(z.x - 22, D.hp.ty - 700, 44, 700); } }
+      else { ctx.fillStyle = "rgba(244,114,182,.6)"; ctx.fillRect(z.x - 22, D.hp.ty - 700, 44, 700); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(z.x - 8, D.hp.ty - 700, 16, 700); }
+    }
+  }
+  // the heart
+  const h = D.phase === "p1" && a && a.k === "heart" ? a : D.phase === "p2" && s2 && s2.stage === "heart" ? s2.cur : null;
+  if (h && h.init) {
+    const hy = h.hy + (h.hb || 0);
+    const g = ctx.createRadialGradient(h.hx, hy, 4, h.hx, hy, 60); g.addColorStop(0, "rgba(255,0,80,.6)"); g.addColorStop(1, "rgba(255,0,80,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.hx, hy, 60, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(h.hx, hy + 20); ctx.scale(1.3, 1.3); drawGlitchTrophy(0, 0); ctx.restore();
+  }
+  // the chase
+  if (D.obs && !normal) {
+    for (const o of D.obs) {
+      if (o.k === "block") { for (const [dx, col] of [[-3, "rgba(255,0,80,.6)"], [3, "rgba(0,255,230,.6)"], [0, "#4b5563"]]) { ctx.fillStyle = col; ctx.fillRect(o.x - 17 + dx, D_GROUND - 34, 34, 34); } ctx.strokeStyle = "#e5e7eb"; ctx.strokeRect(o.x - 17, D_GROUND - 34, 34, 34); }
+      if (o.k === "hang") { ctx.strokeStyle = "#9ca3af"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(o.x, -400); ctx.lineTo(o.x, D_GROUND - 125); ctx.stroke(); ctx.save(); ctx.translate(o.x, D_GROUND - 62); ctx.scale(1.5, 1.6); drawGlitchTrophy(0, 0); ctx.restore(); }
+      if (o.k === "shard" && o.fall >= 0 && o.fall < 1.5) {
+        if (o.fall < .95 && Math.floor(t * 10) % 2) { ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(o.tx, D_GROUND - 2, 30, 8, 0, 0, 7); ctx.stroke(); }
+        if (o.fall > .55) { const yy = -300 + (D_GROUND + 300) * Math.min(1, (o.fall - .55) / .4); ctx.fillStyle = "#e0f2fe"; ctx.beginPath(); ctx.moveTo(o.tx, yy); ctx.lineTo(o.tx - 14, yy - 50); ctx.lineTo(o.tx + 14, yy - 50); ctx.closePath(); ctx.fill(); }
+      }
+    }
+    ctx.fillStyle = "#111827"; ctx.fillRect(CHASE_END + 20, -500, 400, D_GROUND + 520);   // the dead end
+    for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? "rgba(255,0,80,.4)" : "rgba(0,255,230,.4)"; ctx.fillRect(CHASE_END + 20 + glitchRand(i + Math.floor(t * 6)) * 20, -500 + i * 80, 30, 6); }
+  }
+  // the end: grabbing tentacle / the light / your friend
+  if (D.e) {
+    const e = D.e;
+    if (e.grab && !D.mon.gone) { ctx.strokeStyle = "#3b0764"; ctx.lineWidth = 16; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(D.mon.x + 90, D.mon.y + 80); ctx.quadraticCurveTo((D.mon.x + p.x) / 2 + 60, D.mon.y - 40, D.mon.x + 90 + (p.x - D.mon.x - 90) * e.grab, p.y - 30); ctx.stroke(); }
+    if (e.light) { if (e.melt && !D.mon.gone) { ctx.strokeStyle = "rgba(254,249,195,.85)"; ctx.lineWidth = 20; ctx.beginPath(); ctx.moveTo(e.light.x, e.light.y - 16); ctx.lineTo(D.mon.x + 20, D.mon.y + 60); ctx.stroke(); } drawLightSprite(e.light.x, e.light.y); }
+    if (e.friend) {   // your friend, lying there
+      const fx = e.friend.x, fy = D_GROUND - 6;
+      ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(fx - 20, fy); ctx.lineTo(fx + 20, fy); ctx.moveTo(fx + 20, fy); ctx.lineTo(fx + 36, fy - 4); ctx.moveTo(fx + 20, fy); ctx.lineTo(fx + 36, fy + 4); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(fx - 30, fy - 2, 10, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(fx - 33, fy - 4, 10.5, Math.PI * .6, Math.PI * 1.6); ctx.fill();
+      if (e.friendSay) bubble(fx, fy - 40, e.friendSay, "friend");
+    }
+  }
+  // you
+  if (!p.gone) {
+    if (p.distorted) { ctx.save(); ctx.globalAlpha = .5; ctx.translate(-5 + (Math.random() - .5) * 6, 0); drawStickman(); ctx.translate(10, 0); drawStickman(); ctx.restore(); }
+    drawStickman();
+  }
+  // sparks + popups
+  sparks = sparks.filter(s => (s.life -= dt) > 0);
+  for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; ctx.fillStyle = `rgba(${s.rgb},${s.life / .7})`; ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, 7); ctx.fill(); }
+  popups = popups.filter(q => (q.life -= dt) > 0);
+  for (const q of popups) { q.y -= 30 * dt; ctx.fillStyle = normal ? `rgba(91,33,182,${Math.min(1, q.life)})` : `rgba(233,213,255,${Math.min(1, q.life)})`; ctx.font = "bold 24px Fredoka"; ctx.textAlign = "center"; ctx.fillText(q.text, q.x, q.y); }
+  if (D.say && !D.mon.gone) bubble(D.mon.x + 40, D.mon.y - 110, D.say, "king");
+  ctx.restore();
+  // heart timer
+  if (D.phase === "p1" && a && a.k === "heart" && a.init) {
+    ctx.fillStyle = "#fff"; ctx.font = "bold 34px Fredoka, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`❤️ ${Math.ceil(a.time)}s`, innerWidth / 2, 110);
+  }
+  if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, innerWidth, innerHeight); flash = Math.max(0, flash - dt * 1.2); }
+}
+
 function drawCarried() {
   if (!p.carry || p.gone) return;
   let x = p.x, y = p.y - 78;
@@ -2568,7 +3100,7 @@ $("resumeBtn").onclick = () => {
 $("againBtn").onclick = () => { closeAll(); reset(); if (window.MP) MP.send({ type: "restart" }); };
 $("resetBtn").onclick = () => $("confirmOverlay").classList.add("show");
 $("confirmNo").onclick = () => $("confirmOverlay").classList.remove("show");
-$("confirmYes").onclick = () => { $("confirmOverlay").classList.remove("show"); setWordWorld(false); cage = null; saveCage(); found.clear(); setTimeout(updateUnlock, 0); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); setBroken(false); dimSwitches = 0; saveSwitches(); save(); updateCount(); openHome(); };
+$("confirmYes").onclick = () => { $("confirmOverlay").classList.remove("show"); setWordWorld(false); cage = null; saveCage(); found.clear(); setTimeout(updateUnlock, 0); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); setBroken(false); dimSwitches = 0; saveSwitches(); brokenStage = 0; bLoops = 0; saveBrokenStage(); applyWeird(); save(); updateCount(); openHome(); };
 
 // ============ LOOP ============
 let last = performance.now();
