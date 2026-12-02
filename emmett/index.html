@@ -169,7 +169,7 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
   </div>
   <div class="box">
     <h3>🌐 PLAY ONLINE</h3>
-    <p class="note">QUICK MATCH puts you in a game with other people. It starts when 3 are waiting (up to 15). After 30 seconds you can vote to fill it with computer players. Or HOST a game for your friends.</p>
+    <p class="note">QUICK MATCH puts you in a game with other people. It starts when 4 are waiting (up to 15). After 30 seconds you can vote to fill it with computer players. Or HOST a game for your friends.</p>
     <div id="lobby"></div>
   </div>
   <div class="box" id="offlineBox">
@@ -253,6 +253,7 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 const store = { get(k, d) { try { const v = localStorage.getItem('emmett_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('emmett_' + k, JSON.stringify(v)); } catch {} } };
 
 const EM = {
+  quickMin: 4,   // Quick Match starts when this many people are waiting
   speed: 3.2, r: 0.3, useRange: 1.4, reportRange: 2.2, ghostSpeed: 1.5, camRange: 1.9,
   chompCd: 16, firstCd: 12, emergeTime: 7, callsEach: 1, meetTime: 45, voteShow: 7, tallyTime: 9, tasksEach: 5, introTime: 5.5, splashR: 7,
   smallGameCd: 6, cdCap: 45, firstK: 0.7,   // the chomp wait: 6 s longer for each player under 8 (and shorter for each one over)
@@ -2253,7 +2254,7 @@ function renderLobby() {
     let status = '';
     if (NET.quick) {
       const waited = (Date.now() - (m.wait || m.t || Date.now())) / 1000, myV = !!(NET.players[ME.uid] || {}).vote;
-      status = m.cd ? `<p><b>STARTING IN ${Math.max(0, Math.ceil((m.cd - Date.now()) / 1000))}...</b></p>` : `<p class="note">Waiting for players: ${n} / ${EM.maxPlayers}. It starts when 3 are here.</p>` +
+      status = m.cd ? `<p><b>STARTING IN ${Math.max(0, Math.ceil((m.cd - Date.now()) / 1000))}...</b></p>` : `<p class="note">Waiting for players: ${n} / ${EM.maxPlayers}. It starts when 4 are here.</p>` +
         (waited >= 30 ? `<button class="btn small ${myV ? '' : 'yellow'}" id="voteBots">🤖 ${myV ? 'VOTED! (TAP TO UNDO)' : 'VOTE: FILL WITH COMPUTER PLAYERS'}</button> <span class="note">${ps.filter(([, p]) => p.vote).length} / ${n} voted</span>` : `<p class="note">In ${Math.ceil(30 - waited)} seconds you can vote to add computer players.</p>`);
     }
     box.innerHTML = `<p><b>${NET.quick ? '⚡ QUICK MATCH' : NET.host ? 'YOUR GAME' : 'IN ' + esc((lobbyList[NET.room] || {}).name || '') + "'S GAME"}</b> · code ${esc(NET.room)} · ${m.mode === 'emerge' ? '👹 EMERGE' : '🦷 REGULAR'} · ${(m.set || {}).map === 'big' ? '🏙️ BIG MAP' : '🏢 SMALL MAP'}</p>
@@ -2329,7 +2330,7 @@ function renderTown() {
   if (!G || !G.lobby) return;
   const ps = Object.entries(NET.players || {}), n = ps.length, m = NET.meta || {}; let st = '';
   if (NET.quick) { const waited = (Date.now() - (m.wait || m.t || Date.now())) / 1000, myV = !!(NET.players[ME.uid] || {}).vote;
-    st = m.cd ? `<b>STARTING IN ${Math.max(0, Math.ceil((m.cd - Date.now()) / 1000))}...</b>` : `<b>⚡ QUICK MATCH</b> · ${n} / ${EM.maxPlayers} here. It starts when 3 are here.` +
+    st = m.cd ? `<b>STARTING IN ${Math.max(0, Math.ceil((m.cd - Date.now()) / 1000))}...</b>` : `<b>⚡ QUICK MATCH</b> · ${n} / ${EM.maxPlayers} here. It starts when 4 are here.` +
       (waited >= 30 ? `<br><button class="btn small ${myV ? '' : 'yellow'}" id="townBots">🤖 ${myV ? 'VOTED! (UNDO)' : 'VOTE: ADD COMPUTER PLAYERS'}</button> ${ps.filter(([, p]) => p.vote).length}/${n}` : `<br><span class="note">In ${Math.ceil(30 - waited)}s you can vote to add computer players.</span>`); }
   else st = `<b>${NET.host ? 'YOUR GAME' : 'WAITING FOR THE HOST'}</b> · code ${esc(NET.room)} · ${n} here` + (NET.host ? `<br><button class="btn small red" id="townStart">▶ START FOR EVERYONE</button>` : '');
   if ($('#townStatus').dataset.h !== st) { $('#townStatus').dataset.h = st; $('#townStatus').innerHTML = st + '<br><span class="note">Walk to the 👕 clothes shop to change your look!</span>'; }
@@ -2382,9 +2383,9 @@ function quickMatch() {
 function quickCheck() {
   if (!NET.host || !NET.quick || !NET.room || (G && !G.lobby)) return;
   const ps = Object.values(NET.players), n = ps.length, m = NET.meta || {}, meta = rref(`rooms/${NET.room}/meta`);
-  if (n >= 3 && !m.cd) { NET.meta.cd = Date.now() + 5000; meta.update({ cd: NET.meta.cd }); }
-  else if (n < 3 && m.cd && !m.fill) { NET.meta.cd = null; meta.update({ cd: null }); }
-  if (n && n < 3 && ps.every(p => p.vote) && !m.cd && Date.now() - (m.wait || m.t || 0) >= 30000) { NET.meta.cd = Date.now() + 3000; NET.meta.fill = true; meta.update({ cd: NET.meta.cd, fill: true }); }
+  if (n >= EM.quickMin && !m.cd) { NET.meta.cd = Date.now() + 5000; meta.update({ cd: NET.meta.cd }); }
+  else if (n < EM.quickMin && m.cd && !m.fill) { NET.meta.cd = null; meta.update({ cd: null }); }
+  if (n && n < EM.quickMin && ps.every(p => p.vote) && !m.cd && Date.now() - (m.wait || m.t || 0) >= 30000) { NET.meta.cd = Date.now() + 3000; NET.meta.fill = true; meta.update({ cd: NET.meta.cd, fill: true }); }
 }
 setInterval(() => {
   if (!NET.host || !NET.quick || !NET.room || (G && !G.lobby)) return;
