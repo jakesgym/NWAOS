@@ -729,7 +729,8 @@ function doChomp(p, copy) {
   if (copy && (p.kills < 2 || p.copiedOnce)) return;
   const v = nearVictim(p); if (!v) return;
   v.alive = false; v.killedBy = p.label; makeGhost(v); p.kills++;
-  G.deadLog.push({ i: v.id, l: v.label, c: v.look, cp: copy ? 1 : 0 }); p.cd = chompWait() * botK(p); p.emerged = 0;
+  // a copied person vanishes (no body), so they don't show up after the vote. Only Emmett's empty skin does: his OLD disguise, not his new one.
+  G.deadLog.push(copy ? { l: p.label, c: p.look, skin: 1 } : { i: v.id, l: v.label, c: v.look }); p.cd = chompWait() * botK(p); p.emerged = 0;
   addFx({ k: 'chomp', x: v.x, y: v.y, by: p.id });
   // everyone who could see it saw Emmett pop out
   for (const o of G.players) if (o.alive && !o.emmett && (canSee(o, p) || canSee(o, v))) o.sus[p.id] = (o.sus[p.id] || 0) + 12;
@@ -857,8 +858,6 @@ function startMeeting(by, why, body) {
   G.meetNo++; G.phase = 'meeting'; G.phaseT = +G.set.vote || EM.meetTime;
   G.meet = { no: G.meetNo, by: by.id, byLabel: by.label, why, body: body ? body.label : '', skin: !!(body && body.skin), snail: !!body && !body.skin && /snail/.test(baseOf(body.look)), votes: {}, chat: [], acc: [], rq: [], dead: G.deadLog.splice(0) };
   for (const p of G.players) { p.path = []; p.taskT = 0; if (p.inSlide != null) { p.inSlide = null; } }
-  // a copied person was found: everyone knows whoever is walking around with that name is Emmett
-  for (const d of G.meet.dead) if (d.cp) { const fake = G.players.find(q => q.alive && !q.copied && q.label === d.l); if (fake) for (const o of G.players) if (o.bot && o.alive && !o.emmett) o.sus[fake.id] = (o.sus[fake.id] || 0) + 12; }
   // computer players think about who they saw near the body
   if (body) for (const o of G.players) if (o.bot && o.alive && !o.emmett) for (const q of G.players) {
     if (q === o || !q.alive) continue; const s = o.seen[q.id];
@@ -1361,9 +1360,10 @@ function botLine(p) {
 // who died since the last meeting (shown big for the first few seconds, then small at the top). Copied people are marked, so everyone knows someone is walking around as them.
 function deadHTML(m) {
   const d = m.dead || []; if (!d.length) return '';
-  const copies = d.filter(x => x.cp);
-  return `<div class="dead-intro"><h3>💀 ${d.length === 1 ? 'Someone' : d.length + ' people'} got chomped since the last vote</h3><div class="dead-list">${d.map(x => `<div class="${x.cp ? 'copy' : ''}"><img src="${charPic(x.c)}" alt="">${esc(x.l)}${x.cp ? '<small>🎭 COPIED by Emmett!</small>' : ''}</div>`).join('')}</div>
-    ${copies.length ? `<p style="color:#f3c8ff;font-weight:800;margin:6px 0 0">🎭 ${copies.map(x => esc(x.l)).join(' and ')} got copied! The real ${copies.length > 1 ? 'ones are' : 'one is'} gone, so the ${copies.map(x => esc(x.l)).join(' / ')} walking around is EMMETT!</p>` : ''}</div>`;
+  const dead = d.filter(x => !x.skin), skins = d.filter(x => x.skin);
+  return `<div class="dead-intro">${dead.length ? `<h3>💀 ${dead.length === 1 ? 'Someone' : dead.length + ' people'} got chomped since the last vote</h3>` : ''}<div class="dead-list">${dead.map(x => `<div><img src="${charPic(x.c)}" alt="">${esc(x.l)}</div>`).join('')}
+    ${skins.map(x => `<div class="copy"><img src="${charPic(x.c)}" alt="" style="filter:grayscale(1) opacity(.6)">🎭 Empty skin<small>Emmett was disguised as ${esc(x.l)}</small></div>`).join('')}</div>
+    ${skins.length ? `<p style="color:#f3c8ff;font-weight:800;margin:6px 0 0">🎭 Emmett copied someone and left his old ${skins.map(x => esc(x.l)).join(' / ')} disguise behind. Who is he now?</p>` : ''}</div>`;
 }
 function renderMeeting() {
   const m = G.meet, box = $('#meet');
