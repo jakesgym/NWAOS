@@ -2441,7 +2441,7 @@ const TTT = {
     { id: 'spikester', name: 'Spikester', unlock: { beat: 'easy' }, how: 'Beat Easy' },
     { id: 'bba', name: 'BBA', unlock: { beat: 'medium' }, how: 'Beat Medium' },
     { id: 'giant-snail', name: 'Giant Snail', unlock: { beat: 'hard' }, how: 'Beat Hard' },
-    { id: 'heart-balloon', name: 'Heart Balloon', unlock: { endless: 5000 }, how: '5,000 in Endless' },
+    { id: 'heart-balloon', name: 'Heart Balloon', unlock: { endless: 2000 }, how: '2,000 in Endless' },
     { id: 'cyfatg-paper', name: 'CYFATG Paper', unlock: { findAll: true }, how: 'Find all the characters', secret: true }, // stays hidden until unlocked
     { id: 'gd', name: 'GD', price: 20 },
     { id: 'skibidi', name: 'Skibidi', price: 50 },
@@ -4285,7 +4285,7 @@ $('#acctList').addEventListener('click', async e => {
    ========================================================= */
 const BADGES = [
   { id: 'creators-friend',    name: "Creator's Friend",  how: 'Given by the creator to friends and family' },
-  { id: 'pole-master',        name: 'Pole Master',       how: 'Climb 5,000 in To The Top (Endless)' },
+  { id: 'pole-master',        name: 'Pole Master',       how: 'Climb 3,000 in To The Top (Endless)' },
   { id: 'rich',               name: 'Rich',              how: 'Buy the Diamond in the shop on the Games page (250 coins)' },
   { id: 'pole-champion',      name: 'Pole Champion',     how: 'Have the highest To The Top score of everyone', one: true },
   { id: 'beloved-post',       name: 'Beloved Post',      how: 'Get 10 hearts on one post' },
@@ -4410,7 +4410,7 @@ function badgesOf(uid, holders = badgeHolders()) {
   if (mine ? ME.status !== 'approved' : !DB.profiles[uid]) return [];
   const s = statsOf(uid), p = DB.profiles[uid] || {}, H = holders.H, got = [];
   if (p.friend) got.push('creators-friend');
-  if (s.best >= 5000) got.push('pole-master');
+  if (s.best >= 3000) got.push('pole-master');
   if (s.rich) got.push('rich');
   if (holders['pole-champion'] === uid) got.push('pole-champion');
   if ((H.best[uid] || 0) >= 10) got.push('beloved-post');
