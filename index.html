@@ -1569,12 +1569,12 @@ let ME = null;   // { uid, username, status, admin } when logged in
 const emailFor = name => name.trim().toLowerCase() + '@' + CONFIG.accountDomain;
 
 // Game progress saves to your account when you're logged in
-const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent', 'pins'];
+const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent', 'pins', 'emmett'];
 const rawSet = store.set.bind(store);
 store.set = (k, v) => { const ok = rawSet(k, v); if (ME && SAVE_KEYS.includes(k)) scheduleSave(); return ok; };
 let saveTimer;
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(pushSave, 1200); }
-function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false), pins: store.get('pins', []) }; }
+function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false), pins: store.get('pins', []), emmett: store.get('emmett', null) }; }
 function pushSave() { if (typeof syncProfile === 'function') syncProfile(); return ME && db ? db.collection('users').doc(ME.uid).update({ save: localSave() }).catch(e => console.warn('save failed', e)) : Promise.resolve(); }
 function mergeLava(a = {}, b = {}) {
   return { wins: Math.max(a.wins || 0, b.wins || 0), kills: Math.max(a.kills || 0, b.kills || 0), rounds: Math.max(a.rounds || 0, b.rounds || 0),
@@ -1593,6 +1593,7 @@ function mergeSave(a = {}, b = {}) {
     foundAll: !!(a.foundAll || b.foundAll),   // Master Finder stays even after starting over
     xmasPresent: !!(a.xmasPresent || b.xmasPresent),   // the Christmas present stays opened
     pins: Array.isArray(b.pins) && b.pins.length ? b.pins : Array.isArray(a.pins) ? a.pins : [],   // games pinned to the home page
+    emmett: ((b.emmett && b.emmett.t) || 0) >= ((a.emmett && a.emmett.t) || 0) ? (b.emmett || a.emmett || null) : a.emmett,   // Emmett Disguised settings (the newest wins)
   };
 }
 function refreshGames() {

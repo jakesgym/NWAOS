@@ -191,7 +191,7 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
 <div id="stage" hidden>
   <canvas id="cv"></canvas>
   <button class="btn small quit" id="quitBtn">✕ QUIT</button>
-  <div class="top-btns"><button class="btn small" id="mapBtn" hidden>🗺️ MAP</button><button class="btn small" id="scBtn" hidden>💬 CHAT</button></div>
+  <div class="top-btns"><button class="btn small" id="sndBtn" title="Sound on/off">🔊</button><button class="btn small" id="mapBtn" hidden>🗺️ MAP</button><button class="btn small" id="scBtn" hidden>💬 CHAT</button></div>
   <div class="schat" id="scBox" hidden><div class="schat-head"><b id="scTitle"></b><button class="btn small" id="scClose">✕</button></div>
     <div class="chat" id="scList"></div><form class="chat-row" id="scForm"><input id="scIn" maxlength="70" autocomplete="off" placeholder="Psst..."><button class="btn small blue">SEND</button></form>
     <div class="quick-chat" id="scQuick"></div></div>
@@ -267,7 +267,7 @@ const DEF_SET = { map: 'small', emm: 'auto', speed: 1, vision: 1, evision: 1, cd
 const SETTINGS = [
   ['map', 'MAP', [['small', '🏢 SMALL MAP'], ['big', '🏙️ BIG MAP']]],
   ['emm', 'EMMETTS', [['auto', 'AUTO'], [1, '1'], [2, '2'], [3, '3']]],
-  ['speed', 'SPEED', [[0.8, '🐌 SLOW'], [1, 'NORMAL'], [1.25, '⚡ FAST'], [1.5, '🚀 SUPER FAST'], [1.85, '💨 LUDICROUS']]],
+  ['speed', 'SPEED', { range: [0.5, 3, 0.25] }],   // a slider: ×0.5 to ×3, in steps of 0.25
   ['vision', 'WORKER VISION', [[0.75, '🔦 SHORT'], [1, 'NORMAL'], [1.35, '💡 FAR']]],
   ['evision', 'EMMETT VISION', [[0.75, '🔦 SHORT'], [1, 'NORMAL'], [1.35, '💡 FAR'], [1.7, '🌟 SUPER FAR']]],
   ['cd', 'CHOMP WAIT', [['auto', 'AUTO'], [0.7, 'SHORT'], [1.4, 'LONG']]],
@@ -297,7 +297,10 @@ const GROLES = { hacker: { name: 'HACKER', icon: '📺', tip: 'Every room has a 
   attn: { name: 'ATTENTION GHOST', icon: '📢', tip: 'Make "📹 Check cams!" pop up on everyone\'s screen for a bit.' },
   clog: { name: 'CLOGGER', icon: '🚧', tip: 'Float to a water slide and clog it, so Emmett can\'t use it for a while.' } };
 // keep only choices that exist (old saves had different chomp distances)
-const cleanSet = s => { const o = Object.assign({}, DEF_SET); for (const [k, , opts] of SETTINGS) if (s && opts && opts.some(([v]) => String(v) === String(s[k]))) o[k] = s[k]; return o; };
+const cleanSet = s => { const o = Object.assign({}, DEF_SET); for (const [k, , opts] of SETTINGS) { if (!s || !opts) continue;
+  if (opts.range) { const v = +s[k], [lo, hi, st] = opts.range; if (isFinite(v)) o[k] = Math.max(lo, Math.min(hi, Math.round(v / st) * st)); }
+  else if (opts.some(([v]) => String(v) === String(s[k]))) o[k] = s[k]; } return o; };
+const speedName = v => `×${(+v).toFixed(2).replace(/0$/, '')}${v < 1 ? ' 🐌' : v >= 2.5 ? ' 💨💨' : v >= 1.75 ? ' 💨' : v > 1 ? ' ⚡' : ' (normal)'}`;
 EM.pick.set = cleanSet(store.get('set', {}));
 // one Emmett for every 5 players, 3 at most (the cloning machine made copies!)
 const autoEmmetts = n => Math.max(1, Math.min(3, Math.floor(n / 5)));
@@ -571,10 +574,31 @@ try {
   app.auth().onAuthStateChanged(async u => {
     if (!u) { ME = null; renderLobby(); return; }
     let name = (u.email || '').split('@')[0];
-    try { const d = await app.firestore().collection('users').doc(u.uid).get(); if (d.exists && d.data().username) name = d.data().username; } catch {}
-    ME = { uid: u.uid, username: name }; renderLobby();
+    let acct = null; try { const d = await app.firestore().collection('users').doc(u.uid).get(); if (d.exists && d.data().username) name = d.data().username; acct = d.exists && d.data().save && d.data().save.emmett; } catch {}
+    ME = { uid: u.uid, username: name }; renderLobby(); if (acct) useAcct(acct); else if (acctLocal()) saveAcct();
   });
 } catch (e) { console.warn('offline', e); }
+
+/* ---------- my settings follow my account (saved as save.emmett, the newest copy wins) ---------- */
+const ACCT_KEYS = ['set', 'ctl', 'mysp', 'who', 'colors', 'mode', 'bots'];
+const acctLocal = () => { try { return JSON.parse(localStorage.getItem('nwaos_emmett')) || null; } catch { return null; } };
+let acctTimer = 0;
+function saveAcct() {
+  const o = { t: Date.now(), set: EM.pick.set, ctl: EM.pick.ctl, mysp: EM.pick.mysp, who: EM.pick.who, colors: EM.pick.colors, mode: EM.pick.mode, bots: EM.pick.bots };
+  try { localStorage.setItem('nwaos_emmett', JSON.stringify(o)); } catch {}
+  clearTimeout(acctTimer); acctTimer = setTimeout(() => { try { if (ME && ME.uid && firebase.apps.length) firebase.firestore().collection('users').doc(ME.uid).update({ 'save.emmett': o }).catch(e => console.warn('settings save', e)); } catch {} }, 1500);
+}
+function useAcct(o) {
+  if (!o || !o.t) return; const mine = acctLocal(); if (mine && mine.t > o.t) { saveAcct(); return; }   // this device has newer settings: send them up
+  if (o.set) EM.pick.set = cleanSet(o.set); for (const k of ['ctl', 'mysp', 'who', 'colors', 'mode', 'bots']) if (o[k] != null) EM.pick[k] = o[k];
+  for (const k of ACCT_KEYS) rawStoreSet(k, k === 'set' ? EM.pick.set : EM.pick[k]);
+  try { localStorage.setItem('nwaos_emmett', JSON.stringify(o)); } catch {}
+  renderMenu();
+}
+const rawStoreSet = store.set.bind(store);
+store.set = (k, v) => { rawStoreSet(k, v); if (ACCT_KEYS.includes(k)) saveAcct(); };
+// first time on this device: use the copy the main site already has
+(() => { const o = acctLocal(); if (o && o.t && !store.get('acctT', 0)) { rawStoreSet('acctT', o.t); if (o.set) EM.pick.set = cleanSet(o.set); for (const k of ['ctl', 'mysp', 'who', 'colors', 'mode', 'bots']) if (o[k] != null) EM.pick[k] = o[k]; } })();
 
 /* ---------- the menu ---------- */
 function renderMenu() {
@@ -608,7 +632,10 @@ $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-m
 function curSet() { return NET.room && !NET.host ? cleanSet((NET.meta || {}).set || {}) : EM.pick.set; }
 function renderSettings() {
   const set = curSet(), mine = !(NET.room && !NET.host);
-  $('#settings').innerHTML = SETTINGS.map(([k, name, opts]) => k === '-' ? `<h3 style="margin:16px 0 4px">${name}</h3>` : `<div class="setting"><b>${name}</b><div class="seg">${opts.map(([v, lab]) =>
+  if (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.range) return;   // don't rebuild while you drag a slider
+  $('#settings').innerHTML = SETTINGS.map(([k, name, opts]) => k === '-' ? `<h3 style="margin:16px 0 4px">${name}</h3>` : opts.range
+    ? `<div class="setting"><b>${name}</b><div class="seg"><input type="range" data-range="${k}" min="${opts.range[0]}" max="${opts.range[1]}" step="${opts.range[2]}" value="${set[k]}" ${mine ? '' : 'disabled'} style="flex:1;min-width:180px;accent-color:#ffd23f"><b data-rlab="${k}" style="min-width:110px">${speedName(set[k])}</b></div></div>`
+    : `<div class="setting"><b>${name}</b><div class="seg">${opts.map(([v, lab]) =>
     `<button type="button" data-set="${k}" data-val="${v}" aria-pressed="${String(set[k]) === String(v)}" ${mine ? '' : 'disabled'}>${lab}</button>`).join('')}</div></div>`).join('');
   $('#setNote').textContent = (set.map === 'big' ? 'BIG MAP: the Main Floor, the Safe Floor and the Town, with an elevator and stairs between the floors. Great for big games! ' : 'SMALL MAP: the first SEP base. Great for small games. ') +
     (set.emm === 'auto' ? 'AUTO Emmetts: 1, then 2 with 10+ players and 3 with 15.' : '') + (mine ? '' : ' (The host picks the settings.)');
@@ -616,6 +643,10 @@ function renderSettings() {
 $('#settings').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (!b || b.disabled || (NET.room && !NET.host)) return;
   const k = b.dataset.set, v = b.dataset.val; EM.pick.set[k] = isNaN(+v) ? v : +v; store.set('set', EM.pick.set); renderMenu();
   if (NET.host && NET.room) { rref(`rooms/${NET.room}/meta`).update({ set: EM.pick.set }); rref(`lobby/${NET.room}/map`).set(EM.pick.set.map); } });
+$('#settings').addEventListener('input', e => { const k = e.target.dataset.range; if (!k || (NET.room && !NET.host)) return;
+  EM.pick.set[k] = +e.target.value; const lab = $(`[data-rlab="${k}"]`); if (lab) lab.textContent = speedName(EM.pick.set[k]); store.set('set', EM.pick.set);
+  if (NET.host && NET.room) rref(`rooms/${NET.room}/meta`).update({ set: EM.pick.set }); });
+$('#settings').addEventListener('change', e => { if (e.target.dataset.range) { e.target.blur(); renderMenu(); } });
 $('#bots').addEventListener('input', e => { if (e.target.id === 'botSlider') { EM.pick.bots = Math.max(1, Math.min(14, +e.target.value)); store.set('bots', EM.pick.bots); renderMenu(); } });
 $('#ctlMode').addEventListener('click', e => { const b = e.target.closest('[data-ctl]'); if (b) { EM.pick.ctl = b.dataset.ctl; store.set('ctl', EM.pick.ctl); renderMenu(); } });
 $('#mySpeed').addEventListener('input', e => { EM.pick.mysp = Math.round(+e.target.value * 10) / 10; store.set('mysp', EM.pick.mysp); renderMenu(); });
@@ -662,7 +693,7 @@ function startGame(list, opts = {}) {
   for (const p of players) { p.realLook = p.look; p.realLabel = p.label; p.tasks = shuffle(ids).slice(0, each); p.calls = +set.calls; }
   G = { players, mode: opts.mode || EM.pick.mode, set, emmN: emms.length, phase: 'intro', t: 0, phaseT: EM.introTime, bodies: [], fx: [], fxN: 0, meetNo: 0, meet: null, eject: null, win: null,
     host: !!opts.host, client: false, me: players.find(p => p.ctl === 'local') || players[0], last: performance.now(), doorsLocked: 0, hearts: [], gchat: [], echat: [], deadLog: [], camOn: 0, sab: null, sabCd: 0, tv: null, attnT: 0, clogs: {} };
-  SC.seen = 0; SC.open = false; CAMV.open = false; MAPV.open = false;
+  SC.seen = 0; SC.open = false; CAMV.open = false; MAPV.open = false; KILL.prevAlive = true; KILL.on = false;
   G.watch = G.me;
   for (const p of emms) p.cd = firstWait() * botK(p);
   for (const p of players) loadLook(p.look);
@@ -679,7 +710,7 @@ function openStage() {
 }
 let LOOP = 0;   // only one game loop runs at a time (the Town lobby turns into the game)
 function closeStage() {
-  leaveTown();
+  leaveTown(); sndStop(); KILL.on = false;
   $('#sabBox').hidden = true;
   closeMap(); closeCams(); SC.open = false; $('#scBox').hidden = true; $('#scBtn').hidden = true;
   G = null; $('#stage').hidden = true; $('#menu').hidden = false; document.body.classList.remove('playing'); closeMG(); closeLift(); renderMenu(); renderLobby();
@@ -743,7 +774,7 @@ function doChomp(p, copy) {
   if (G.mode === 'emerge' && p.emerged <= 0) return;
   if (copy && (p.kills < 2 || p.copiedOnce)) return;
   const v = nearVictim(p); if (!v) return;
-  v.alive = false; v.killedBy = p.label; makeGhost(v); p.kills++;
+  v.alive = false; v.killedBy = p.label; v.killedByLook = p.look; makeGhost(v); p.kills++;
   // a copied person vanishes (no body), so they don't show up after the vote. Only Emmett's empty skin does: his OLD disguise, not his new one.
   G.deadLog.push(copy ? { l: p.label, c: p.look, skin: 1 } : { i: v.id, l: v.label, c: v.look }); p.cd = chompWait() * botK(p); p.emerged = 0;
   addFx({ k: 'chomp', x: v.x, y: v.y, by: p.id });
@@ -1553,7 +1584,9 @@ function addSChat(p, kind, text) {
   if (kind === 'g' ? p.alive : !(p.emmett && p.alive)) return;
   const t = cleanChat(text); if (!t) return;
   // a real Emmett says "blame X" in the Emmett chat: the computer Emmetts go along with it
-  if (kind === 'e' && !p.bot) { const low = norm(t); if (/\b(blame|vote|say its|say it is|frame|sus)\b/.test(low)) { const q = crewAlive().find(o => !o.copied && nameKeys(o).some(k => low.includes(' ' + k + ' '))); if (q) for (const e of emmAlive()) if (e.bot) e.blameId = q.id; } }
+  // (just a name counts too: "Spikester" = "let's blame Spikester")
+  if (kind === 'e' && !p.bot) { const low = norm(t), named = crewAlive().filter(o => !o.copied && nameKeys(o).some(k => low.includes(' ' + k + ' ')));
+    if (named.length === 1 && (/\b(blame|vote|say its|say it is|frame|sus)\b/.test(low) || low.trim().split(' ').length <= 3)) for (const e of emmAlive()) if (e.bot) e.blameId = named[0].id; }
   const list = kind === 'g' ? G.gchat : G.echat; list.push({ w: p.label, t, n: (list.at(-1) || { n: 0 }).n + 1 }); if (list.length > 30) list.shift();
 }
 // computer players chat too: a ghost says something after it dies, Emmetts make plans now and then
@@ -1598,6 +1631,112 @@ $('#scClose').addEventListener('click', () => { SC.open = false; renderSChat(); 
 $('#scForm').addEventListener('submit', e => { e.preventDefault(); const i = $('#scIn'); sendSChat(i.value); i.value = ''; });
 $('#scQuick').addEventListener('click', e => { const b = e.target.closest('[data-sq]'); if (b) sendSChat(b.dataset.sq); });
 
+/* ---------- SOUND: all made right here in the browser (nothing copied): a base hum, room sounds, tense music during sabotages,
+   footsteps that fit each character, and the chomp sting. 🔊 button to turn it off. ---------- */
+const SND = { on: store.get('sound', true), nodes: null, tick: 0, nextBird: 0, nextCar: 0, nextBubble: 0, tenseAt: 0, ghostLast: 0 };
+const MOVE = id => ({ cloudini: 'whoosh', 'floating-text': 'whoosh', 'mr-face-man': 'whoosh', 'face-mister': 'whoosh', robot: 'hover', 'giant-snail': 'slime', 'baby-giant-snail': 'slime', ball: 'bounce' })[id] || 'step';
+function sndOut() { if (!AC) return null; if (!SND.nodes) { const m = AC.createGain(); m.gain.value = SND.on ? 1 : 0; m.connect(AC.destination); SND.nodes = { master: m }; } return SND.nodes.master; }
+function noiseBuf(sec) { const n = Math.floor(AC.sampleRate * sec), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
+function tone(type, f0, f1, dur, vol, when = 0, filt) {   // one little synth note
+  const out = sndOut(); if (!out) return; const t = AC.currentTime + when, o = AC.createOscillator(), gn = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 4)); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let last = o; if (filt) { const f = AC.createBiquadFilter(); f.type = filt[0]; f.frequency.value = filt[1]; o.connect(f); last = f; }
+  last.connect(gn); gn.connect(out); o.start(t); o.stop(t + dur + 0.05);
+}
+function hiss(dur, vol, type, f0, f1, when = 0, q = 1) {   // a puff of filtered noise
+  const out = sndOut(); if (!out) return; const t = AC.currentTime + when, src = AC.createBufferSource(), f = AC.createBiquadFilter(), gn = AC.createGain();
+  src.buffer = noiseBuf(dur + 0.05); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(gn); gn.connect(out); src.start(t); src.stop(t + dur + 0.05);
+}
+function footstep(kind, vol) {
+  if (kind === 'step') { hiss(0.07, vol * 0.5, 'bandpass', 900 + Math.random() * 400, 0, 0, 2); tone('sine', 120, 70, 0.06, vol * 0.25); }
+  else if (kind === 'whoosh') hiss(0.45, vol * 0.3, 'bandpass', 500, 1400, 0, 0.8);
+  else if (kind === 'hover') { tone('sawtooth', 140, 150, 0.35, vol * 0.08, 0, ['lowpass', 600]); if (Math.random() < 0.15) tone('square', 1800, 0, 0.06, vol * 0.06); }
+  else if (kind === 'slime') hiss(0.3, vol * 0.3, 'lowpass', 500, 250, 0, 4);
+  else if (kind === 'bounce') tone('sine', 330, 120, 0.14, vol * 0.4);
+}
+function sndStart() { splashUnlock(); const out = sndOut(); if (!out || SND.bed) return;
+  // the base hum: low machines and an air vent
+  const bed = AC.createGain(); bed.gain.value = 0.05; bed.connect(out);
+  for (const f of [49, 73.5]) { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g2 = AC.createGain(); g2.gain.value = 0.35; o.connect(g2); g2.connect(bed); o.start(); }
+  const vent = AC.createBufferSource(); vent.buffer = noiseBuf(3); vent.loop = true; const vf = AC.createBiquadFilter(); vf.type = 'lowpass'; vf.frequency.value = 380; const vg = AC.createGain(); vg.gain.value = 0.5; vent.connect(vf); vf.connect(vg); vg.connect(bed); vent.start();
+  // Electrical buzz (turned up only in Electrical)
+  const bz = AC.createOscillator(); bz.type = 'sawtooth'; bz.frequency.value = 120; const bf = AC.createBiquadFilter(); bf.type = 'lowpass'; bf.frequency.value = 900; const bg = AC.createGain(); bg.gain.value = 0; bz.connect(bf); bf.connect(bg); bg.connect(out); bz.start();
+  // tense music (only during a sabotage): a low pulse
+  const tg = AC.createGain(); tg.gain.value = 0; tg.connect(out);
+  SND.bed = bed; SND.buzz = bg; SND.tense = tg;
+}
+function sndStop() { if (SND.bed) { try { SND.bed.disconnect(); SND.buzz.disconnect(); SND.tense.disconnect(); } catch {} } SND.bed = null; }
+function sndTick(dt) {
+  if (!G || !AC || !SND.on || G.phase === 'over') { if (SND.bed) SND.bed.gain.value = 0; return; }
+  if (!SND.bed) sndStart(); if (!SND.bed) return;
+  const now = AC.currentTime, me = G.me, room = roomOf(me.x, me.y) || {}, playing = G.phase === 'play' || G.phase === 'lobby';
+  SND.bed.gain.setTargetAtTime(playing && !room.outside ? 0.05 : 0.015, now, 0.5);
+  SND.buzz.gain.setTargetAtTime(playing && room.id === 'elec' ? 0.018 : 0, now, 0.3);
+  if (playing && room.id === 'lab' && now > SND.nextBubble) { SND.nextBubble = now + 0.25 + Math.random() * 0.9; tone('sine', 300 + Math.random() * 300, 900 + Math.random() * 500, 0.09, 0.05); }   // bubbling
+  if (playing && room.outside) {   // birds and cars in the Town
+    if (now > SND.nextBird) { SND.nextBird = now + 2 + Math.random() * 5; const b = 2400 + Math.random() * 1200; for (let k = 0; k < 2 + Math.floor(Math.random() * 3); k++) tone('sine', b, b * 1.4, 0.08, 0.04, k * 0.12); }
+    if (now > SND.nextCar) { SND.nextCar = now + 8 + Math.random() * 12; hiss(2.2, 0.06, 'lowpass', 300, 900, 0, 1); }
+  }
+  // tense music while Twig is out or the power is cut
+  const tense = G.phase === 'play' && G.sab; SND.tense.gain.setTargetAtTime(tense ? 1 : 0, now, 0.4);
+  if (tense && now > SND.tenseAt) { SND.tenseAt = now + 0.55; tone('triangle', 65.4, 0, 0.4, 0.09); if (Math.random() < 0.35) tone('sine', 466, 440, 0.5, 0.025); }
+  // footsteps: everyone I can see who is moving. Living people never hear ghosts; ghosts hear other ghosts as a faint whoosh.
+  if (!playing) return;
+  const ghost = !me.alive, vr = visionOf({ emmett: myRole().emmett }) + 1;
+  for (const p of G.players) {
+    if (p.copied || p.inSlide != null) continue; if (!p.alive && !ghost) continue;
+    const d = Math.hypot(p.x - me.x, p.y - me.y); if (floorOf(p.y) !== floorOf(me.y) || d > (ghost ? 12 : vr) || (!ghost && d > 0.5 && !los(me.x, me.y, p.x, p.y))) { p._sx = p.x; p._sy = p.y; continue; }
+    if (p._sx == null) { p._sx = p.x; p._sy = p.y; p._sd = 0; }
+    p._sd = (p._sd || 0) + Math.hypot(p.x - p._sx, p.y - p._sy); p._sx = p.x; p._sy = p.y;
+    const kind = p.alive ? MOVE(baseOf(p.look)) : 'whoosh', stride = kind === 'whoosh' ? 1.8 : kind === 'hover' ? 1.2 : kind === 'slime' ? 1.4 : 0.75;
+    if (p._sd >= stride) { p._sd = 0; footstep(kind, (p === me ? 0.9 : 0.7) * Math.max(0.15, 1 - d / 9) * (p.alive ? 1 : 0.35)); }
+  }
+}
+// the chomp: our own scary sting (a shaky rising buzz) and then a crunchy CHOMP
+function chompSting() { if (!AC || !SND.on) return; sndOut();
+  for (const [f, w] of [[98, 0], [104, 0], [196, 0.02]]) tone('sawtooth', f, f * 2.2, 1.3, 0.07, w, ['lowpass', 1400]);
+  for (let k = 0; k < 10; k++) tone('square', 900 + k * 70, 0, 0.05, 0.025, k * 0.12, ['bandpass', 1200]);
+}
+function chompCrunch() { if (!AC || !SND.on) return; hiss(0.25, 0.5, 'lowpass', 2500, 300, 0, 0.7); tone('sine', 140, 40, 0.35, 0.6); tone('square', 220, 60, 0.12, 0.15, 0.04, ['lowpass', 800]); }
+
+/* ---------- the chomp scene: when YOU get chomped ---------- */
+const KILL = { t0: 0, on: false, killer: '', victim: '', crunched: false, prevAlive: true };
+function killCheck() {
+  const alive = G.me.alive;
+  if (KILL.prevAlive && !alive && G.phase === 'play') {   // I just got chomped (not voted out)
+    const kb = G.client ? (NET.secret || {}).kb : G.me.killedByLook;
+    KILL.on = true; KILL.t0 = performance.now() / 1000; KILL.killer = kb || 'emmett'; KILL.victim = G.me.realLook || G.me.look; KILL.crunched = false; chompSting();
+  }
+  KILL.prevAlive = alive;
+}
+function drawKill(W, H) {
+  if (!KILL.on) return; const t = performance.now() / 1000 - KILL.t0; if (t > 2.8) { KILL.on = false; return; }
+  g.save();
+  g.fillStyle = '#2a0606'; g.fillRect(0, 0, W, H);
+  if (t < 0.25) { g.fillStyle = `rgba(255,0,0,${1 - t / 0.25})`; g.fillRect(0, 0, W, H); }   // red flash
+  const h = Math.min(W, H) * 0.34, y = H / 2 + h * 0.45, vx = W * 0.32, kx0 = W * 0.74, hit = 1.55;
+  const kx = t < 1.0 ? kx0 : t < hit ? kx0 + (vx + h * 0.55 - kx0) * Math.min(1, (t - 1.0) / (hit - 1.0)) : vx + h * 0.55;
+  // the victim (me)
+  if (t < hit) drawChar({ look: KILL.victim, moving: false, walkT: 0, face: 1, alive: true }, vx, y, h, t);
+  else if (t < hit + 0.5) popLines(vx, y - h * 0.4, h, (t - hit) / 0.5);
+  // the killer: in disguise first, then they turn into Emmett, walk up and CHOMP
+  const shake = t > 0.4 && t < 1.0 ? Math.sin(t * 70) * 6 : 0, morph = Math.max(0, Math.min(1, (t - 0.4) / 0.6));
+  if (morph < 1) { g.globalAlpha = 1 - morph; drawChar({ look: KILL.killer, moving: false, walkT: 0, face: -1, alive: true }, kx + shake, y, h, t); }
+  const em = img('img/emmett.png'); if (ok(em) && morph > 0) { g.globalAlpha = morph; const eh = h * (t > hit - 0.15 && t < hit + 0.2 ? 1.25 : 1.05), ew = eh * em.naturalWidth / em.naturalHeight; g.save(); g.translate(kx + shake, y); g.scale(-1, 1); g.drawImage(em, -ew / 2, -eh, ew, eh); g.restore(); }
+  g.globalAlpha = 1;
+  if (t >= hit && !KILL.crunched) { KILL.crunched = true; chompCrunch(); }
+  if (t >= hit && t < hit + 0.12) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, 0, W, H); }
+  if (t >= hit) { g.font = `900 ${Math.min(90, W * 0.12)}px system-ui`; g.textAlign = 'center'; g.fillStyle = '#ff2a1a'; g.strokeStyle = '#000'; g.lineWidth = 6; const s2 = 1 + Math.max(0, 0.3 - (t - hit)); g.save(); g.translate(W / 2, H * 0.22); g.scale(s2, s2); g.strokeText('CHOMP!', 0, 0); g.fillText('CHOMP!', 0, 0); g.restore(); }
+  if (t > 2.3) { g.fillStyle = `rgba(0,0,0,${(t - 2.3) / 0.5})`; g.fillRect(0, 0, W, H); }
+  g.restore();
+}
+function soundBtn() { const b = $('#sndBtn'); if (b) b.textContent = SND.on ? '🔊' : '🔇'; }
+$('#sndBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SND.on = !SND.on; store.set('sound', SND.on); splashUnlock(); const m = sndOut(); if (m) m.gain.value = SND.on ? 1 : 0; soundBtn(); });
+soundBtn();
+
 /* ---------- drawing ---------- */
 let cv = $('#cv'), g = cv.getContext('2d'), DPR = 1;
 function sizeCanvas() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * DPR); cv.height = Math.round(cv.clientHeight * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); }
@@ -1609,6 +1748,7 @@ function frame(now, id) {
   if (G.client) follow(dt); else { step(dt); if (G.host) broadcast(now); }
   draw(now / 1000);
   drawCams(now / 1000); tvUpdate(); tvStatic();
+  if (!G.lobby) { killCheck(); drawKill(cv.clientWidth, cv.clientHeight); } sndTick(dt);
   hud();
   requestAnimationFrame(t => frame(t, id));
 }
@@ -2303,6 +2443,7 @@ function broadcast(now, force) {
     const sec = { emmett: !!p.emmett, tasks: p.tasks, done: p.done, calls: p.calls, cd: r2(p.cd), em: r2(p.emerged), kills: p.kills, copied: p.copied ? 1 : 0,
       cpd: p.copiedOnce ? 1 : 0, sl: p.inSlide == null ? -1 : p.inSlide, mates: p.emmett ? G.players.filter(q => q.emmett && q !== p).map(q => q.id) : [] };
     if (!p.alive && !(p.gr === 'hacker' && (p.tvUsed || 0) < (+G.set.tvN || 1))) sec.gc = G.gchat.slice(-20); else if (p.alive && p.emmett) sec.ec = G.echat.slice(-20);
+    if (!p.alive && p.killedByLook) sec.kb = p.killedByLook;
     if (p.gr) { sec.gr = p.gr; sec.gcd = Math.ceil(p.gcd || 0); sec.tvU = p.tvUsed || 0; } if (p.tape) sec.tape = 1;
     const key = JSON.stringify(sec); if (NET.sentSecret[p.ctl] !== key) { NET.sentSecret[p.ctl] = key; rref(`secret/${NET.room}/${p.ctl}`).set(sec).catch(() => {}); }
   }
