@@ -309,7 +309,7 @@ function netLeave(silent){if(!NET.on)return;try{for(const f of NET.unsub)f();}ca
  if(!silent){retireP();P=null;resetWorld();initWorld();}}
 function resetWorld(){TPAINT={};HAVOC=0;havocNext=25;ents=[];bullets=[];parts=[];messes=[];pickups=[];respawnQ=[];openAll=false;alarmT=0;
  for(const d of doors){d.paint=null;d.open=0;d.broken=false;d.jelly=false;d.hold=false;d.cardT=0;d.repairAt=0;d.opener=null;d.pendT=0;d.pendBy=null;}grid.set(ORIG);mapDirty=true;for(const t of TRAYS){t.food=null;t.t=0;t.by=null;}}
-function repopulate(){for(const k in AD)if(k!=='ee58'&&!AD[k].nospawn)spawnAnomNPC(k);const want={dclass:6,scientist:3,guard:4,janitor:2,civ:7};for(const r in want){const have=ents.filter(e=>e.kind==='h'&&!e.isPlayer&&!e.dead&&e.role===r).length;for(let i=have;i<want[r];i++)spawnNPC(r);}}
+function repopulate(){for(const k in AD)if(k!=='ee58'&&!AD[k].nospawn)spawnAnomNPC(k);const want={dclass:6,scientist:3,guard:4,janitor:2,civ:7};for(const r in want){const have=ents.filter(e=>e.kind==='h'&&!e.isPlayer&&!e.dead&&e.role===r&&!e.f96).length;for(let i=have;i<want[r];i++)spawnNPC(r);}}
 function earnTo(e,n,why){if(!e)return;if(e===P)earn(n,why);else if(e.remote&&NET.on&&!NET.quiet)NET.ref('inbox/'+e.remote).push({earn:[n,why]});}
 function msgTo(e,t,c){if(!e)return;if(e===P)msg(t,c);else if(e.remote&&NET.host&&!NET.quiet)NET.ref('inbox/'+e.remote).push({m:[t,c||null]});}
 function asActor(g,fn,quiet){const oe=earn,om=msg,oq=NET.quiet;if(quiet){earn=()=>{};msg=()=>{};NET.quiet=true;}else{earn=(n,w)=>earnTo(g,n,w);msg=(t,c)=>msgTo(g,t,c);}try{fn();}catch(err){console.warn('net act',err);}finally{earn=oe;msg=om;NET.quiet=oq;}}
@@ -474,9 +474,11 @@ function bindOnlineMenu(m){const $=id=>document.getElementById(id);let quid=null
  m.querySelectorAll('[data-gift]').forEach(b=>b.onclick=()=>{NET.ref('inbox/'+b.dataset.gift).push({gift:{eb:+b.dataset.eb,pts:+b.dataset.pts}});b.textContent='Sent! ✓';});
  m.querySelectorAll('[data-xray]').forEach(b=>b.onclick=()=>{NET.ref('inbox/'+b.dataset.xray).push({xray:b.dataset.on==='1'?1:-1});b.textContent='Sent! ✓';});
  if($('netLeave'))$('netLeave').onclick=()=>{netLeave();menuRefresh();};}
-const GAME_VER='1.9';
+const GAME_VER='2.0';
 // Update log: new version numbers only for big stuff (new anomalies, big features); small fixes go under the current version.
 const ULOG=[
+ {v:'2.0',name:'The 096 Foundation Update',big:['NEW PLACE: the 096 Foundation, a whole second foundation on the far side of town (follow the road). It has its own hallway, guard room, science lab, camera room, medical bay, break room (no special anomalies in it), D-class block, cafeteria, and its own staff who run their own tests','Pick where you work on the menu: SEP Foundation (the classic) or the 096 Foundation. The 096 Foundation uses the same keycard levels, but you have to buy its keycards separately','Its anomalies (AA + a letter): AAA The Crier (see its face and it comes for you), AAB is the Ultra Introvert (on loan to SEP as E96), AAC Ugly Feet and AAI Old Steven Body finally get real cells, AAD Secret Dancer (chill, only dances when nobody is looking), AAE Bad Outfit (look at its clothes and it murders you), AAF The Starer (if IT looks at YOUR face, you are done), AAG Uncontainable (playable 4 pts: chill and always breached, but try to contain it and it murders you), AAH is Doctor Steven (he now starts in his office at the 096 Foundation), AAJ Brain Rot Hater (say skibidi near it... do not), AAK The Friend (playable 3 pts: wants to be friends, but be mean to it and it kills you), AAL Look At Me (once you look, you can NOT look away), AAM Not British (it is British. Do not call it British)','New: Ě73 Jam (Safe, Safe floor). A purple statue that only moves while someone is looking at it. When it reaches you, it gives you a lovely neck massage','Facility settings: a 096 Foundation ON/OFF switch, for anyone who only wants the classic SEP Foundation'],small:[]},
+ 
  {v:'1.9',name:'The Rubber Ducky Update',big:['New: Ě02 the Age Dice (Safe, level 2 room on the Safe floor). Two ten-sided dice: one does the tens, one does the ones. Roll them and your age becomes anywhere from 1 to 100. Babies crawl super slow, kids are small and quick, old people walk slow with grey hair, and very old people need a cane. Roll again to change it','New: Ě35 Rubber Ducky Master (Euclid, playable 3 pts). A giant rubber ducky with a crown that lives in a kiddie pool. Q spawns rubber duckies that chase and peck people. F commands every rubber ducky near it to attack what it aims at, even people the Prankster turned into duckies'],small:['Containment signs: long names shrink to fit (nothing spills off the sign anymore), and the pictures are completely still (no more stabbing Spikester)','Stairs are part of the map now: no button and no separate screen. Each stair room has an UP lane and a DOWN lane with a keycard door. Walk down the steps and your floor fades out while the next one fades in','Bombs and grenades blow holes in walls (and break open cells), not just doors','s Jump to Earth works). The gong also works with a tap (Sword Master)','Plushies can call for backup (V): the nearest guards or scientists come running to help','t cage anomalies, and they really can only hold 2 things (with tape) everywhere: shops, pickups, tests and people handing them stuff','Stairs fixed: walk around either way, and your keycard works from your pocket at the stairwell door','Only people named Theodore, Theo, Teddy, Ted or Edward turn into bears (teddy bears). Everyone else becomes a Glob, octopus, bunny, frog or duck plushie','Ě74 Sheena Container has a third chain to the back wall (3 chains to break, one at a time)','Food: regular food fills an anomaly 50%. Anomalies that eat people get 100% from a person but only 10% from meat. Ě74 only eats living people','EE8 Glob moves as fast as a regular person now, and staff open his cell door more often to let him wander (also when someone is playing him)']},
  
  {v:'1.8',name:'The Hotspot Update',big:['New: 🫪18 Mr. Hotspot (Scaper, playable 2 pts). A phone with spider legs that crawls around and drops literal HOT SPOTS that burn anyone standing on them. Screens near it get perfect internet: they can\'t be hacked','New: Ě01 the Everything Eraser (Thaumiel, level 5 room on the Safe floor). Rub it on anything and it disappears: people, anomalies, walls, doors... except the Creator. Doctor Steven and Bubble Burster grow back, the Ghost Octopus goes untouchable, the Toxic Skeleton regrows its limbs, Twig barely notices. And Zany Burgers? He puts YOU in a jar','Ě89 Bubble Burster: every pop blasts a giant hole in the metal, so the inside of the box gets bigger and bigger. Pop near an edge to blow a hole straight through, and fall down into the TOWN. You can see the sky box hanging over the town. Staff can patch one hole from outside, then they have to ride up inside to patch more. Once it is loose, a pop blows up the walls around it and breaks open nearby cells. It blasts Doctor Steven down to a skeleton (he regrows)','Ě64 Turbo Machine: shinier, spikier scrap with bolts. Switch between two thin eye lasers or one HUGE mouth laser (F). A scrap claw grabs anyone who gets too close and drags them in (Q). It gets hungry: it eats people and scrap metal (staff toss scrap at it)','Ě32 Paper: Unfold covers almost your whole screen, everything is pencil-sketched, and stuff you add has gravity (rocks fall and stack). People trapped in the paper world walk and jump around. When Paper unfolds, a big open sheet lies on the floor for everyone to see','Ě74 Sheena Container: chained to BOTH side walls. Chains break one at a time, so staff get more chances to re-chain it. Once free it can smash glass and doors (10 hits). Gulping fills it up more','Hunger bars and roaring (H) for Ě74, Ě32 and Ě64','Zany and Zebra Burgers get a blender (J). Only Zany can make the secret recipe work'],small:['Scientists bring D-class to test anomalies that real people are playing, way more often','The chains button goes away once Ě74 has escaped']},
@@ -500,7 +502,7 @@ const FLOOR=0,WALL=1,GLASS=2,DOOR=3;
 const grid=new Uint8Array(W*H).fill(WALL), roomMap=new Int16Array(W*H).fill(-1), doorMap=new Int16Array(W*H).fill(-1);
 const ix=(x,y)=>y*W+x;
 const rooms=[],doors=[],R={};
-const CLS={ee135:'Euclid',duckm:'Euclid',ee318:'Scaper',ee174:'Euclid',ee11:'Safe',ee14:'Euclid',ee16:'Euclid',ee164:'Euclid',ee37:'Safe',ee132:'Euclid',ee34:'Conditional',ee189:'Keter',ee62:'Safe',ee149:'Euclid',ee123:'Scaper',ee161:'Keter',ee190:'Scaper',ee193:'Euclid',ee334:'Safe',ee333:'Safe',ee144:'Scaper',ee140:'Keter',zmb:'Euclid',ldoor:'Euclid',lmayo:'Safe',ee40:'Safe',ee96:'Conditional',ee103:'Euclid',ee6:'Keter',ee88:'Euclid',ee1:'Conditional',ee2:'Conditional',ee3:'Scaper',ee4:'Safe',ee7:'Safe',ee8:'Safe',ee9:'Keter',ee10:'Safe',ee12:'Euclid',ee20:'Keter',ee24:'Euclid',ee27:'Safe',ee42:'Euclid',ee76:'Safe',bsp:'Euclid'};
+const CLS={aaa:'Euclid',aad:'Safe',aae:'Euclid',aaf:'Keter',aag:'Keter',aaj:'Euclid',aak:'Euclid',aal:'Keter',aam:'Euclid',eeAAC:'Keter',eeAAI:'Euclid',ee173:'Safe',ee135:'Euclid',duckm:'Euclid',ee318:'Scaper',ee174:'Euclid',ee11:'Safe',ee14:'Euclid',ee16:'Euclid',ee164:'Euclid',ee37:'Safe',ee132:'Euclid',ee34:'Conditional',ee189:'Keter',ee62:'Safe',ee149:'Euclid',ee123:'Scaper',ee161:'Keter',ee190:'Scaper',ee193:'Euclid',ee334:'Safe',ee333:'Safe',ee144:'Scaper',ee140:'Keter',zmb:'Euclid',ldoor:'Euclid',lmayo:'Safe',ee40:'Safe',ee96:'Conditional',ee103:'Euclid',ee6:'Keter',ee88:'Euclid',ee1:'Conditional',ee2:'Conditional',ee3:'Scaper',ee4:'Safe',ee7:'Safe',ee8:'Safe',ee9:'Keter',ee10:'Safe',ee12:'Euclid',ee20:'Keter',ee24:'Euclid',ee27:'Safe',ee42:'Euclid',ee76:'Safe',bsp:'Euclid'};
 function carve(r,x,y){grid[ix(x,y)]=FLOOR;roomMap[ix(x,y)]=r.i;}
 function addRoom(id,name,x1,y1,x2,y2,o){const r=Object.assign({id,name,x1,y1,x2,y2,i:rooms.length},o||{});rooms.push(r);R[id]=r;for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)carve(r,x,y);return r;}
 function addDoor(r,x,y,level,glass,inner){const d={i:doors.length,room:r.id,tiles:[[x,y],[x+1,y]],level,open:0,hold:false,broken:false,jelly:false,glass:!!glass,inner:!!inner,pair:null,cx:(x+1)*T,cy:(y+.5)*T,repairAt:0};doors.push(d);for(const[a,b]of d.tiles){grid[ix(a,b)]=DOOR;doorMap[ix(a,b)]=d.i;}if(inner)r.door2=d;else r.door=d;return d;}
@@ -542,14 +544,23 @@ function stairRoom(f,x1,y1,x2,y2){const r=addRoom('st'+f,'Stairs',x1,y1,x2,y2,{f
 
 // ===== 4 · SAFE FLOOR (the original layout's frame) + the town =====
 {const hy=27+OY,hb=31+OY;hallR('hall4','Safe Floor Hallway',4,[[28,hy,124,hb]],'#283029');
- for(const[id,n,x1,x2,l,f]of [['ee76','E76 · Steve Blob',30,37,1,'#2b3a2b'],['ee10','E10 · Water Slide',39,46,1,'#1f3340'],['ee4','EE4 · The Egg',48,54,1,'#33302c'],['ee7','EE7 · Banana Phone',56,63,1,'#3a3820'],['ee27','E27 · Calculator',65,72,1,'#30302e'],['srl','Safe Research Lab',74,86,1,'#26353a'],['admin','Admin Room',88,97,5,'#2a1f33']])mkCell(id,n,x1,x2,l,f,true,hy);mkCell('ee62','Ě62 · The Gong',99,108,1,'#3a2c1c',true,hy,{kind:'room'});mkCell('ee11','E11 · Stuck Meteor',110,117,1,'#2a2420',true,hy,{kind:'room'});mkCell('ee15','E15 · Magic Stickers',119,124,2,'#2e2a36',true,hy,{kind:'room'});mkCell('ee45','E45 · Shrinky Blanket',36,44,3,'#2a2436',false,hb,{kind:'room'});mkCell('ee101','Ě01 · Everything Eraser',50,56,5,'#2a2030',false,hb,{kind:'room',depth:8});mkCell('ee102','Ě02 · Age Dice',59,66,2,'#26303a',false,hb,{kind:'room',depth:8});
+ for(const[id,n,x1,x2,l,f]of [['ee76','E76 · Steve Blob',30,37,1,'#2b3a2b'],['ee10','E10 · Water Slide',39,46,1,'#1f3340'],['ee4','EE4 · The Egg',48,54,1,'#33302c'],['ee7','EE7 · Banana Phone',56,63,1,'#3a3820'],['ee27','E27 · Calculator',65,72,1,'#30302e'],['srl','Safe Research Lab',74,86,1,'#26353a'],['admin','Admin Room',88,97,5,'#2a1f33']])mkCell(id,n,x1,x2,l,f,true,hy);mkCell('ee62','Ě62 · The Gong',99,108,1,'#3a2c1c',true,hy,{kind:'room'});mkCell('ee11','E11 · Stuck Meteor',110,117,1,'#2a2420',true,hy,{kind:'room'});mkCell('ee15','E15 · Magic Stickers',119,124,2,'#2e2a36',true,hy,{kind:'room'});mkCell('ee45','E45 · Shrinky Blanket',36,44,3,'#2a2436',false,hb,{kind:'room'});mkCell('ee101','Ě01 · Everything Eraser',50,56,5,'#2a2030',false,hb,{kind:'room',depth:8});mkCell('ee102','Ě02 · Age Dice',59,66,2,'#26303a',false,hb,{kind:'room',depth:8});mkCell('ee173','Ě73 · Jam',69,77,1,'#2c2436',false,hb,{depth:11});
  shapeRoom(R.ee4,'round',3);shapeRoom(R.srl,'notch',3);for(const id of ['ee7','ee27']){const r=R[id];for(let x=r.x1;x<=r.x2-2;x++){grid[ix(x,r.y2-4)]=GLASS;roomMap[ix(x,r.y2-4)]=-1;}}
  liftRoom(4,28,hb+1,33,hb+5);stairRoom(4,120,hb+1,124,hb+5);
  mkCell('exit','SURFACE EXIT',111,117,4,'#1f3a2a',false,hb);}
 addRoom('town','Town (outside the Foundation)',1,51+OY,W-2,102,{floor:'#35532e',town:true});
 for(let x=113;x<=115;x++)for(let y=49+OY;y<=50+OY;y++)carve(R.town,x,y);
-const HOUSES=[[6,55,6,5,'#c0392b'],[16,57,5,4,'#2f6fd6'],[26,54,7,5,'#8e44ad'],[40,58,6,4,'#d68910'],[52,54,5,5,'#16a085'],[64,57,7,4,'#c0392b'],[78,54,6,5,'#7f8c8d'],[90,58,5,4,'#2f6fd6'],[100,55,6,4,'#d35400'],[121,55,6,5,'#8e44ad'],[8,66,6,4,'#16a085'],[22,68,5,4,'#c0392b'],[36,66,7,5,'#2f6fd6'],[54,68,6,4,'#d68910'],[70,66,5,5,'#7f8c8d'],[86,67,7,4,'#c0392b'],[104,66,6,5,'#16a085'],[122,67,6,4,'#d35400']];
+const HOUSES=[[78,54,6,5,'#7f8c8d'],[90,58,5,4,'#2f6fd6'],[100,55,6,4,'#d35400'],[121,55,6,5,'#8e44ad'],[70,66,5,5,'#7f8c8d'],[86,67,7,4,'#c0392b'],[104,66,6,5,'#16a085'],[122,67,6,4,'#d35400']];
 for(const[hx,hy,hw,hh]of HOUSES)for(let y=hy+OY;y<hy+OY+hh;y++)for(let x=hx;x<hx+hw;x++){grid[ix(x,y)]=WALL;roomMap[ix(x,y)]=-1;}
+// ===== 096 FOUNDATION (v2.0): the far side of town =====
+{for(let y=77;y<=102;y++)for(let x=1;x<=66;x++){grid[ix(x,y)]=WALL;roomMap[ix(x,y)]=-1;}
+ addRoom('f96hall','096 Foundation Hallway',2,88,66,91,{floor:'#2a2d33',hall:true,f96:1});
+ const top=[['c_aac','AAC · Ugly Feet',4,'#3a2a2a'],['f96steven','Dr. Steven\'s Office',0,'#2f2a26'],['f96lab','096 Science Lab',1,'#2a3438'],['f96guard','096 Guard Room',1,'#26304a'],['f96cam','096 Camera Room',2,'#22262c'],['f96med','096 Medical Bay',0,'#2c3a36'],['f96break','096 Break Room',0,'#3a3226'],['f96dblock','096 D-Class Block',-1,'#3a2c20'],['f96cafe','096 Cafeteria',1,'#34302a']];
+ const bot=[['aaa','AAA · The Crier',4,'#2e2e34'],['aal','AAL · Look At Me',4,'#2a2434'],['aaf','AAF · The Starer',4,'#34302a'],['c_aai','AAI · Old Steven Body',3,'#2e2a2a'],['aae','AAE · Bad Outfit',3,'#2a3430'],['aam','AAM · Not British',3,'#2a2e3a'],['aaj','AAJ · Brain Rot Hater',3,'#342a2a'],['aad','AAD · Secret Dancer',1,'#2e2a38'],['aak','AAK · The Friend',2,'#3a2a34']];
+ top.forEach(([id,n,l,c],i)=>{const x1=2+i*7;const r=addRoom(id,n,x1,78,x1+5,86,{floor:c,top:true,f96:1});if(l>=0)addDoor(r,x1+2,87,l);});
+ bot.forEach(([id,n,l,c],i)=>{const x1=2+i*7;const r=addRoom(id,n,x1,93,x1+5,102,{floor:c,f96:1,plqDy:-.95,plqDx:1.05});addDoor(r,x1+2,92,l);});
+ for(let y=81;y<=85;y++)carve(R.f96dblock,57,y);
+ for(const d of doors)if(R[d.room]&&R[d.room].f96)d.f96=true;}
 
 // ===== 3 · EUCLID FLOOR: steps and turns, a safer wing and a dangerous wing =====
 let MAYO_C,MAYO_R=11*T;
@@ -763,6 +774,16 @@ const AD={
  ee189:{name:'Ě89 Bubble Burster',room:'ee189',r:20,hp:5000,speed:80,play:1,idle:1,cost:7,desc:'Lives in a sky box on giant legs. Your bubble charges over about 90 s: Q pops it into a giant deadly shockwave. 3 pops break the box (unless staff reinforce it). Click to slap with tentacles.'},
  ee174:{name:'Ě74 Sheena Container',room:'ee174',r:22,hp:900,speed:120,play:1,pnpc:1,cost:3,desc:'A lime green cat-eared capsule, chained to both side walls of its cell. Q (or click) gulps down anyone close and spits them out as a plushie. Tap F to tug at your chains, one at a time (the hungrier you are, the harder you pull). Once free, Q/F smashes glass and doors (10 hits). H roars when you are hungry.'},
  ee318:{name:'🫪18 Mr. Hotspot',room:'eeSP1',r:12,hp:160,speed:150,play:1,pnpc:1,cost:2,desc:'A phone with spider legs. Q drops a literal HOT SPOT on the floor that burns anyone standing on it. Screens near you get perfect internet (they can\'t be hacked). Click to bite.'},
+ aaa:{name:'AAA The Crier',room:'aaa',r:14,hp:3000,speed:60},
+ aad:{name:'AAD Secret Dancer',room:'aad',r:13,hp:400,speed:120},
+ aae:{name:'AAE Bad Outfit',room:'aae',r:14,hp:800,speed:70},
+ aaf:{name:'AAF The Starer',room:'aaf',r:14,hp:900,speed:60},
+ aag:{name:'AAG Uncontainable',room:'f96hall',r:14,hp:2500,speed:110,play:1,pnpc:1,cost:4,desc:'096 Foundation. Totally chill. It just wanders around and is always breached, because whoever tries to contain it (tranq darts, cages, carrying it) gets murdered. Q: chill. When someone tries to contain you, you go insane: you get really fast and one click takes them out.'},
+ aaj:{name:'AAJ Brain Rot Hater',room:'aaj',r:14,hp:900,speed:70},
+ aak:{name:'AAK The Friend',room:'aak',r:15,hp:700,speed:90,play:1,pnpc:1,cost:3,desc:'096 Foundation. It just wants to be friends. Q waves (heals people nearby a little). But if anyone shoots you, hits you or is mean to you, you get them (one click).'},
+ aal:{name:'AAL Look At Me',room:'aal',r:14,hp:1500,speed:50},
+ aam:{name:'AAM Not British',room:'aam',r:14,hp:800,speed:70},
+ ee173:{name:'Ě73 Jam',room:'ee173',r:15,hp:600,speed:140},
  ee135:{name:'Ě35 Rubber Ducky Master',room:'eeSP2',r:20,hp:230,speed:95,play:1,pnpc:1,cost:3,desc:'A giant rubber ducky with a crown: the master of ALL rubber duckies. Q spawns rubber duckies that attack people. F commands every ducky near you to attack what you aim at, even people the Prankster turned into duckies. Click to bonk.'},
  duckm:{name:'Rubber Ducky',room:null,r:8,hp:20,speed:140,nospawn:1,minion:1},
  zmb:{name:'Twig Zombie',room:null,r:13,hp:90,speed:92,nospawn:1,minion:1},
@@ -781,8 +802,8 @@ const AD={
  ee161:{name:'Ě61 Toxic Skeleton',room:'ee161',r:15,hp:2500,speed:120,cage:1,play:1,idle:1,cost:8,desc:'A skeleton with a toxic waste barrel for a head. Pinned in a spike pit: hold F to melt the spikes (staff bring new ones from the Guard Room). Once loose: acid trail, F sprays acid, one punch disintegrates people. Walk into a door to melt it.'},
  ee190:{name:'Ě90 .-.. .. - - .-.. .',room:'ee190',r:6,hp:140,speed:165,cage:1,play:1,pnpc:1,cost:1,desc:'A little dot (its name is Morse code for "little"). Roams the Main floor like Glob. Anyone near it talks in Morse code. When you talk, your body turns into the dots and dashes. Q: Morse wave (everyone nearby talks Morse for 20 s).'},
  ee193:{name:'Ě93 The Semicircle',room:'ee193',r:16,hp:1e9,speed:0,inv:1,stat:1},
- eeAAC:{name:'AAC Ugly Feet',room:null,r:15,hp:1600,speed:330,g096:1,nospawn:1},
- eeAAI:{name:'AAI Old Steven Body',room:null,r:14,hp:260,speed:190,g096:1,nospawn:1},
+ eeAAC:{name:'AAC Ugly Feet',room:'c_aac',r:15,hp:1600,speed:330,g096:1},
+ eeAAI:{name:'AAI Old Steven Body',room:'c_aai',r:14,hp:260,speed:190,g096:1},
  ee58:{name:'E58 The Creator',room:null,r:18,hp:1e9,speed:460,inv:1}
 };
 const CLSW={Safe:1,Scaper:1,Euclid:2,Conditional:2,Keter:3};
@@ -874,7 +895,7 @@ function mkAnom(type,x,y,o){const d=AD[type];return Object.assign({id:nid++,kind
 function anomHome(type){const r=R[AD[type].room];if(!r)return null;if(type==='ee132')return{x:(PBOX.x1+2)*T,y:(PBOX.y1+1.6)*T};if(type==='ee1')return{x:MAYO_C.x,y:MAYO_C.y};const c=roomCenter(r);if(type==='ee10')return{x:c.x,y:(r.y1+2.2)*T};if(type==='ee193')return{x:c.x,y:(r.y1+4)*T};if(type==='ee6')return{x:(r.x1+1)*T,y:(r.y1+1.5)*T};return c;}
 function spawnAnomNPC(type){if(FS().npc[type]===false)return;const pn=AD[type].pnpc;if((AD[type].play&&!pn&&!AD[type].idle)||AD[type].nospawn)return;if(!pn&&P&&!P.dead&&P.type===type)return;if(ents.some(e=>!e.dead&&e.type===type))return;const h=anomHome(type);const a=mkAnom(type,h.x,h.y);ents.push(a);return a;}
 function spawnCiv(){const p=randPt(R.town,2);if(hitsSolid(p.x,p.y,13))return spawnCiv();const e=mkHuman('civ',p.x,p.y);e.color=pick(['#e74c3c','#3498db','#f1c40f','#9b59b6','#1abc9c','#e67e22','#ecf0f1','#34495e']);e.card=0;e.name=pick(FIRSTN)+' '+pick(SURN);e.items=[];ents.push(e);return e;}
-function spawnNPC(role){if(role==='civ')return spawnCiv();if(NET.on&&NET.playersIn(role)>=3){respawnQ.push({t:30,fn:()=>spawnNPC(role)});return{};}const r=role==='dclass'?R.dblock:role==='scientist'?R.lab:role==='guard'?R.armory:R.closet;const p=randPt(r,2);const e=mkHuman(role,p.x,p.y);ents.push(e);return e;}
+function spawnNPC(role,f96){if(role==='civ')return spawnCiv();if(f96)return spawnNPC96(role);if(NET.on&&NET.playersIn(role)>=3){respawnQ.push({t:30,fn:()=>spawnNPC(role)});return{};}const r=role==='dclass'?R.dblock:role==='scientist'?R.lab:role==='guard'?R.armory:R.closet;const p=randPt(r,2);const e=mkHuman(role,p.x,p.y);ents.push(e);return e;}
 function initWorld(){for(const k in AD)if(k!=='ee58'&&!AD[k].nospawn)spawnAnomNPC(k);for(let i=0;i<6;i++)spawnNPC('dclass');for(let i=0;i<3;i++)spawnNPC('scientist');for(let i=0;i<4;i++)spawnNPC('guard').card=i<2?4:rint(1,4);for(let i=0;i<2;i++)spawnNPC('janitor');for(let i=0;i<7;i++)spawnCiv();}
 
 // ================= helpers =================
@@ -904,7 +925,7 @@ function kill(t,src,cause){if(t.dead)return;if(src&&src!==t&&src.kind==='h'&&src
  if(t.type==='ee3'&&/starved/.test(cause||''))for(const h of ents.concat(P&&P.dead?[]:[]))if(h.kind==='h'&&h.isPlayer&&h.test&&h.test.act==='feed'&&h.test.a===t){earnTo(h,-15,'Spikester STARVED because you didn\'t feed him!');if(h===P){P.test=null;}}
  if(src&&src.type==='ee12'&&t.kind==='h'){src.disguised=true;src.fake=t.name;src.disRole=t.role;src.color=t.color;src.skin=t.skin;src.eye=t.eye;src.card=Math.max(0,t.card||0);src.items=(t.items||[]).filter(k=>k!=='keycard').slice(0,6);if(src.card>0)src.items.unshift('keycard');src.items=src.items.slice(0,6);src.sel=0;if(src.isPlayer)msgTo(src,'🎭 You took '+t.name+'\'s clothes and name. You look just like them now.','#ffcf7a');}
  if(t.isPlayer){if(t===P)onPlayerDeath(cause||'something');if(t.kind==='a'&&t.type!=='ee58'&&!NET.client)respawnQ.push({t:20,fn:()=>spawnAnomNPC(t.type)});}
- else if(t.kind==='h')respawnQ.push({t:25,fn:()=>spawnNPC(t.role)});
+ else if(t.kind==='h')respawnQ.push({t:25,fn:()=>spawnNPC(t.role,t.f96)});
  else if(AD[t.type]&&AD[t.type].minion){puff(t.x,t.y,'#555',12,120,.5,3);}
  else{respawnQ.push({t:20,fn:()=>spawnAnomNPC(t.type)});if(!AD[t.type].play)msg(t.name+' was neutralized. It will reform in its cell.','#ffcf7a');}
  if(t.kind==='a'&&t.type!=='ee58'&&t.type!=='bsp'&&!NET.client&&!/trash/.test(cause||''))announce('Anomaly '+spokenId(t.type)+', has been neutralized.','n'+t.type);
@@ -1052,7 +1073,7 @@ function axes(){let ax=((K.d||K.arrowright)?1:0)-((K.a||K.arrowleft)?1:0),ay=((K
  const end=ev=>{if(ev.pointerId===JOY.id){JOY.id=null;JOY.x=JOY.y=0;knob.style.transform='';}};joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);})();
 function hotbarTap(x,y){if(!P||P.dead||!(P.kind==='h'||P.type==='ee3'||(P.type==='ee140'&&P.disguised))||P.sticky||mode!=='play')return false;const n=6,sz=50,x0=VW/2-n*(sz+6)/2;if(y<VH-sz-16||y>VH-16)return false;const i=Math.floor((x-x0)/(sz+6));if(i<0||i>5)return false;if(P.items[i])P.sel=i;return true;}
 function touchButtons(){if(!P||P.dead)return[];if(P.arcade)return[['e','✋','Use'],['q','🌱','Seed'],['escape','✖','Stop playing']];if(P.in193&&P.in193.mars)return P.steven?[['q','🚀','Jump to Earth'],['r','↺','Respawn']]:[['r','↺','Respawn']];if(P.in193&&P.in193.base)return[['e','✋','Use'],['r','↺','Respawn']];if(P.in193&&P.in193.zb)return[['e','🍔','Buy'],['r','↺','Respawn']];if(P.in193&&P.in193.arc)return[['e','✋','Use'],['q','🌱','Seed'],['r','↺','Respawn']];if(P.kind==='h'&&P.camView)return[['camprev','◀','Cam'],['camnext','▶','Cam'],['camoff','✖','Stop'],['r','↺','Respawn']];if(P.kind==='h'){if(P.plush)return[['e','✋','Use'],['v','📢','Call backup'],...(P.card>=3?[['y','🤖','Helper robot']]:[]),['next','🔄','Item'],['r','↺','Respawn']];if(P.sticky)return[['e','✋','Use'],['t','✏️','Draw'],['b','🛒','Shop'],['r','↺','Respawn']];return[['e','✋','Use'],['p','👊','Punch'],...(P.steven?[['q','💥','Slam'],['f','😋','Eat']]:[]),['next','🔄','Item'],['sprint','🏃','Sprint'],['g','⬇️','Drop'],['c','🔲','Cage'],['b','🛒','Shop'],['r','↺','Respawn']];}
- const m={ee140:[['f','💪','Pull/struggle'],['q','👻','Phase/possess'],['g','🫥','Invisible'],['t','🐙','Tentacle']],ee144:[['e','🍕','Eat'],['q','➗','Split'],['g','🔗','Merge'],['tab','🔄','Switch'],['f','👥','All'],['h','😠','Angry']],ee42:[['h','😡','Roar']],ee103:[['f','🔁','Auto'],['q','⬇️','Pull in']],ee8:[['g','🟢','Goo'],['h','😢','Sad']],ee3:[['q','🦵','Kick'],['f','🗡️','Stab'],['h','😤','Argh'],['e','✋','Pick up'],['g','⬇️','Drop'],['next','🔄','Item']],ee88:[['h','😡','Roar']],ee12:[['q','😬','Emerge'],['h','😡','Roar']],ee24:[['q','🍞','Eat door'],[' ','⭕','Bake'],['h','😡','Roar']],ee9:[['tab','👆','Who'],['h','😡','Roar']],ee20:[['f','☄️','Death ray'],['g','🧟','Alive'],['q','💥','Blow door']],ee27:[['q','📣','Call out']],ee40:[['q','📞','Ring'],['e','💬','Chat'],['t','📍','Move']],ee334:[['q','📞','Ring'],['e','💬','Chat'],['t','📍','Move']],ee190:[['q','📡','Morse wave'],['chat','💬','Talk']],ee149:[['q','🐙','Leap / let go'],['f','🖤','Ink']],ee174:[['q','😋','Gulp / smash'],['f','⛓️','Tug chains'],['h','🦁','Roar']],ee318:[['q','🔥','Hot spot'],['p','🦷','Bite']],ee135:[['q','🦆','Duckies'],['f','👑','Command'],['p','💥','Bonk']],ee40:[['q','📞','Ring'],['e','💬','Chat'],['t','📍','Move'],['j','🥤','Blender']],ee334:[['q','📞','Ring'],['e','💬','Chat'],['t','📍','Move'],['j','🥤','Blender']],ee132:[['q','📄','Wrap'],['f','🗂️','Fold'],['t','✏️','Draw'],['u','📖','Unfold'],['h','🦁','Roar']],ee189:[['q','🫧','Pop'],['p','🐙','Slap']],ee16:[['p','🟥','Laser']],ee164:[['p','⚙️','Laser'],['f','👀','Eyes / mouth'],['q','🦾','Grab'],['h','🦁','Roar']],ee123:[['p','👊','Punch']],ee161:[['p','☠️','Toxic punch'],['f','🧪','Struggle / Spray']],ee58:[['l','🛗','Floors'],['k','🖥️','Admin Room']]}[P.type]||[];const ex=[];if(P.type==='ee140'&&P.disguised&&P.items&&P.items.length)ex.push(['p','🔫','Shoot'],['next','🔄','Item']);if(anomEatOpt(P)&&!m.some(x=>x[0]==='e'))ex.push(['e','😋','Eat']);if(!AD[P.type].stat&&P.type!=='ee58')ex.push(['sprint','🏃','Sprint']);return ex.concat(m,[['r','↺','Respawn']]);}
+ const m={ee140:[['f','💪','Pull/struggle'],['q','👻','Phase/possess'],['g','🫥','Invisible'],['t','🐙','Tentacle']],ee144:[['e','🍕','Eat'],['q','➗','Split'],['g','🔗','Merge'],['tab','🔄','Switch'],['f','👥','All'],['h','😠','Angry']],ee42:[['h','😡','Roar']],ee103:[['f','🔁','Auto'],['q','⬇️','Pull in']],ee8:[['g','🟢','Goo'],['h','😢','Sad']],ee3:[['q','🦵','Kick'],['f','🗡️','Stab'],['h','😤','Argh'],['e','✋','Pick up'],['g','⬇️','Drop'],['next','🔄','Item']],ee88:[['h','😡','Roar']],ee12:[['q','😬','Emerge'],['h','😡','Roar']],ee24:[['q','🍞','Eat door'],[' ','⭕','Bake'],['h','😡','Roar']],ee9:[['tab','👆','Who'],['h','😡','Roar']],ee20:[['f','☄️','Death ray'],['g','🧟','Alive'],['q','💥','Blow door']],ee27:[['q','📣','Call out']],ee40:[['q','📞','Ring'],['e','💬','Chat'],['t','📍','Move']],ee334:[['q','📞','Ring'],['e','💬','Chat'],['t','📍','Move']],ee190:[['q','📡','Morse wave'],['chat','💬','Talk']],ee149:[['q','🐙','Leap / let go'],['f','🖤','Ink']],ee174:[['q','😋','Gulp / smash'],['f','⛓️','Tug chains'],['h','🦁','Roar']],ee318:[['q','🔥','Hot spot'],['p','🦷','Bite']],aag:[['q','😎','Chill'],['p','👊','Hit']],aak:[['q','👋','Wave'],['p','👊','Hit']],ee135:[['q','🦆','Duckies'],['f','👑','Command'],['p','💥','Bonk']],ee40:[['q','📞','Ring'],['e','💬','Chat'],['t','📍','Move'],['j','🥤','Blender']],ee334:[['q','📞','Ring'],['e','💬','Chat'],['t','📍','Move'],['j','🥤','Blender']],ee132:[['q','📄','Wrap'],['f','🗂️','Fold'],['t','✏️','Draw'],['u','📖','Unfold'],['h','🦁','Roar']],ee189:[['q','🫧','Pop'],['p','🐙','Slap']],ee16:[['p','🟥','Laser']],ee164:[['p','⚙️','Laser'],['f','👀','Eyes / mouth'],['q','🦾','Grab'],['h','🦁','Roar']],ee123:[['p','👊','Punch']],ee161:[['p','☠️','Toxic punch'],['f','🧪','Struggle / Spray']],ee58:[['l','🛗','Floors'],['k','🖥️','Admin Room']]}[P.type]||[];const ex=[];if(P.type==='ee140'&&P.disguised&&P.items&&P.items.length)ex.push(['p','🔫','Shoot'],['next','🔄','Item']);if(anomEatOpt(P)&&!m.some(x=>x[0]==='e'))ex.push(['e','😋','Eat']);if(!AD[P.type].stat&&P.type!=='ee58')ex.push(['sprint','🏃','Sprint']);return ex.concat(m,[['r','↺','Respawn']]);}
 let tbKey='';
 const KEYNAME={v:'V',j:'J',y:'Y',u:'U',e:'E',p:'Click',q:'Q',f:'F',next:'Wheel',sprint:'Shift',g:'G',c:'C',b:'B',r:'R',h:'H',' ':'Space',tab:'Tab',camprev:'A',camnext:'D',camoff:'Esc',t:'T',mayo:'R-click',chat:'Enter',l:'L',escape:'Esc',k:'K'};
 let dbKey='';
@@ -1368,11 +1389,11 @@ function twigLaser(e,a){bullets.push({x:e.x+Math.cos(a)*20,y:e.y-8+Math.sin(a)*2
 // ================= player =================
 let calcTarget=null,prankTarget=null,eHoldT=0;
 function retireP(){if(P&&!P.dead){P.dead=true;if(P.kind==='a'&&P.type!=='ee58')respawnQ.push({t:1,fn:(t=>()=>spawnAnomNPC(t))(P.type)});}}
-function startHuman(role,opt){opt=opt||{};retireP();const r=role==='dclass'?R.dblock:role==='janitor'?R.closet:role==='scientist'||role==='sticky'?R.lab:R.armory;const p=randPt(r,2);
- P=mkHuman(role,p.x,p.y,{isPlayer:true,name:S.name||'Player',eye:S.eye,skin:S.skin});P.color=role==='dclass'?'#ff8a14':S.uni[role]||'#ffe45c';
- const base={dclass:0,janitor:0,scientist:1,guard:1}[role];P.card=role==='dclass'?0:Math.max(base,S.card);
+function startHuman(role,opt){opt=opt||{};retireP();const r=f96Spawn(role,opt)||(role==='dclass'?R.dblock:role==='janitor'?R.closet:role==='scientist'||role==='sticky'?R.lab:R.armory);const p=randPt(r,2);
+ P=mkHuman(role,p.x,p.y,{f96:WORK96(),isPlayer:true,name:S.name||'Player',eye:S.eye,skin:S.skin});P.color=role==='dclass'?'#ff8a14':S.uni[role]||'#ffe45c';
+ const base={dclass:0,janitor:0,scientist:1,guard:1}[role];P.card=role==='dclass'?0:Math.max(base,(WORK96()?S.card96:S.card)||0);
  P.items=role==='janitor'?['broom']:role==='guard'?['gun','knife']:[];P.testCd=role==='dclass'?4:20;P.alive=0;
- if(role==='sticky'){P.sticky=true;P.r=11;P.color='#ffe45c';P.card=Math.max(1,S.card);P.items=[];}
+ if(role==='sticky'){P.sticky=true;P.r=11;P.color='#ffe45c';P.card=Math.max(1,(WORK96()?S.card96:S.card)||0);P.items=[];}
  if(opt.steven){P.steven=true;P.name='Doctor Steven';P.maxhp=P.hp=420;P.speed=130;P.skin='#e9e4da';}
  if(hcBlocked()){hcNoJoin();return;}ents.push(P);begin();
  if(role==='sticky'){msg('You are E22 Sticky Notes. Click nearby (or WASD) to stick a new note and hop to it. Press T to draw on yourself.','#ffe45c');return;}
@@ -1513,8 +1534,8 @@ OVS.push('fsetdlg','notepad','rsdlg','dutydlg','zbshop');
 // ---------- facility settings (host / admins) ----------
 const FREQ=[['vfreq','Very often',.3],['often','Often',.6],['normal','Normal',1],['rare','Rare',2.5],['never','Never',1e9]];
 const FMUL=k=>(FREQ.find(f=>f[0]===k)||FREQ[2])[2];
-function FS(){let m=NET.on?(NET.meta&&NET.meta.set):S.fset;m=m||{};return{rogue:m.rogue||'normal',townD:m.townD||'normal',npc:m.npc||{},play:m.play||{}};}
-const ANOM_SET=()=>Object.keys(AD).filter(k=>!AD[k].nospawn&&!AD[k].minion&&k!=='ee58'&&(AD[k].room||AD[k].play));
+function FS(){let m=NET.on?(NET.meta&&NET.meta.set):S.fset;m=m||{};return{rogue:m.rogue||'normal',townD:m.townD||'normal',npc:m.npc||{},play:m.play||{},f96:m.f96!==false};}
+const ANOM_SET=()=>Object.keys(AD).filter(k=>!AD[k].nospawn&&!AD[k].minion&&k!=='ee58'&&(AD[k].room||AD[k].play)&&(F96ON()||!isAA(k)));
 function canEditFS(){if(!NET.on)return true;if(NET.room==='main')return !!S.admin;return !!S.admin||!!(NET.meta&&NET.meta.owner===NET.uid);}
 function playList(){const base=['ee8','ee3','ee144','ee103','ee140','ee27','ee24','ee42','ee12','ee88','ee9','ee20','ee190','ee149','ee123','ee161'];for(const k in AD)if(AD[k].play&&!AD[k].nospawn&&!base.includes(k))base.push(k);const f=FS();return base.filter(k=>AD[k]&&f.play[k]!==false);}
 function saveFS(f){if(NET.on){NET.meta=NET.meta||{};NET.meta.set=f;NET.ref('meta/set').set(f);}else{S.fset=f;save();}applyFS();}
@@ -1522,11 +1543,11 @@ function applyFS(){if(NET.client)return;const f=FS(),L=ANOM_SET();for(const e of
 function openFset(){const p=document.getElementById('fsetP');const f=JSON.parse(JSON.stringify(FS())),ok=canEditFS();
  const who=!NET.on?'These are the settings for your facility (single player).':NET.room==='main'?(ok?'You\'re an admin, so you can change the Main facility\'s settings. Everyone in it gets them.':'Only admins can change the Main facility\'s settings. You can look, though.'):(ok?'You made this facility, so you control its settings. Everyone in it gets them.':'Only the person who made this facility can change its settings.');
  const fq=(key,lab)=>`<div style="margin:10px 0 4px"><b>${lab}</b><div class="row" style="gap:6px;margin-top:5px;flex-wrap:wrap">${FREQ.map(([k,n])=>`<button class="btn ${f[key]===k?'':'sec'}" data-fq="${key}:${k}" ${ok?'':'disabled'}>${n}</button>`).join('')}</div></div>`;
- p.innerHTML=`<h2 style="margin-bottom:4px">🏭 Facility settings</h2><p style="color:#9fb0c2;margin:0 0 6px">${who}</p>`+fq('rogue','How often D-class go rogue')+fq('townD','How often townsfolk go bad (and end up as D-class)')+
+ p.innerHTML=`<h2 style="margin-bottom:4px">🏭 Facility settings</h2><p style="color:#9fb0c2;margin:0 0 6px">${who}</p>`+fq('rogue','How often D-class go rogue')+fq('townD','How often townsfolk go bad (and end up as D-class)')+f96Row(f,ok)+
   `<h3 style="margin:14px 0 6px">Anomalies</h3><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><b>Starts as an NPC:</b><button class="btn sec" data-all="npc:1" ${ok?'':'disabled'}>All on</button><button class="btn sec" data-all="npc:0" ${ok?'':'disabled'}>All off</button><b style="margin-left:10px">Playable:</b><button class="btn sec" data-all="play:1" ${ok?'':'disabled'}>All on</button><button class="btn sec" data-all="play:0" ${ok?'':'disabled'}>All off</button></div><div style="max-height:42vh;overflow:auto;border:1px solid #2b3440;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr style="position:sticky;top:0;background:#151b22"><th style="text-align:left;padding:7px 8px">Anomaly</th><th style="padding:7px 6px">Starts as an NPC</th><th style="padding:7px 6px">Playable</th></tr>`+
   ANOM_SET().map(k=>`<tr style="border-top:1px solid #222a33"><td style="padding:6px 8px">${esc(AD[k].name)} <small style="color:#8494a6">${CLS[k]||''}</small></td><td style="text-align:center"><button data-np="${k}" ${ok?'':'disabled'} style="min-width:64px;padding:6px 12px;border-radius:999px;font-weight:800;border:none;cursor:pointer;background:${f.npc[k]!==false?'#2ecc71':'#3a424c'};color:${f.npc[k]!==false?'#06210f':'#c3ccd6'}">${f.npc[k]!==false?'ON':'OFF'}</button></td><td style="text-align:center">${AD[k].play?`<button data-pl="${k}" ${ok?'':'disabled'} style="min-width:64px;padding:6px 12px;border-radius:999px;font-weight:800;border:none;cursor:pointer;background:${f.play[k]!==false?'#2ecc71':'#3a424c'};color:${f.play[k]!==false?'#06210f':'#c3ccd6'}">${f.play[k]!==false?'ON':'OFF'}</button>`:'<span style="color:#55606c">·</span>'}</td></tr>`).join('')+
   `</table></div><div class="row" style="margin-top:12px;gap:8px"><button class="btn" id="fsetX">Done</button><button class="btn sec" id="fsetR" ${ok?'':'disabled'}>↺ Reset everything to normal</button></div>`;
- p.querySelectorAll('[data-fq]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.fq.split(':');f[k]=v;saveFS(f);openFset();});
+ p.querySelectorAll('[data-fq]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.fq.split(':');f[k]=v;saveFS(f);openFset();});{const b=p.querySelector('[data-f96]');if(b)b.onclick=()=>{f.f96=!(f.f96!==false);saveFS(f);openFset();msg(f.f96?'🏚️ The 096 Foundation is open.':'🏚️ The 096 Foundation is closed. Just the classic SEP Foundation now.','#c9d4ff');};}
  const keepScroll=()=>{const t=p.querySelector('div[style*="max-height:42vh"]');return t?t.scrollTop:0;};const redraw=y=>{openFset();const t=p.querySelector('div[style*="max-height:42vh"]');if(t)t.scrollTop=y;};
  p.querySelectorAll('[data-np]').forEach(b=>b.onclick=()=>{const y=keepScroll(),k=b.dataset.np;if(f.npc[k]===false)delete f.npc[k];else f.npc[k]=false;saveFS(f);redraw(y);});
  p.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{const y=keepScroll(),k=b.dataset.pl;if(f.play[k]===false)delete f.play[k];else f.play[k]=false;saveFS(f);redraw(y);});
@@ -1841,7 +1862,7 @@ function drawThrown(c){for(const g of THROWN){c.save();c.translate(g.x,g.y);if(g
 // ---------- the D-class base (in the sewer) ----------
 const BASW=900,BASH=600;let BASEN=0;
 const BSPOTS=[{k:'shop',x:200,y:150,lab:'🛒 Buy bombs & grenades'},{k:'raid',x:700,y:150,lab:'🚪 Sneak back into the facility'},{k:'up',x:450,y:540,lab:'🪜 Climb back up to the town'}];
-const manholeSpot=()=>({x:(R.town.x1+12.5)*T,y:(R.town.y2-2.5)*T});
+const manholeSpot=()=>({x:(R.town.x1+77.5)*T,y:(R.town.y2-2.5)*T});
 const canBase=e=>e&&e.kind==='h'&&e.role==='dclass'&&(e.escaped||e.rogue||e.sword||e.cnm);
 function baseGo(e){if(e.dead)return;e.baseSeen=true;if(e===P)S.baseSeen=true;e.in193={base:true,x:450,y:470,ret:manholeSpot()};e.r193={x:e.x,y:e.y};e.x=(R.fun.x1+2)*T;e.y=(R.fun.y1-2.5)*T;e.path=null;e.gong=null;
  if(e===P)msg('🕳️ You climb down into the sewer... and find the secret D-class base!','#ffd27a');if(e.sword&&(e.held||0)>0){e.letOut=gameT+1.6;say(e,'Okay... time to let it all out.',3);if(e===P)msg('⚔️ "Okay... time to let it all out."','#ff9a9a');}}
@@ -1939,7 +1960,7 @@ function meteorCrash(){const m=ents.find(e=>e.type==='ee11'&&!e.dead);if(!m||m.c
  explode(m.x,m.y,6*T,150,null);breakCell(R.ee11,gameT+200);const cells=rooms.filter(r=>r.id.startsWith('ee')&&!r.airlock&&r.door2);for(let i=0;i<3&&cells.length;i++){const r=cells.splice(Math.floor(Math.random()*cells.length),1)[0];breakCell(r,gameT+150);}announce('Warning. Containment breach. The meteor impact has damaged multiple cells.','met');}
 
 // ---------- town food stand + E13 Baloney Bologna + Circle Pie ----------
-const standSpot=()=>({x:(R.town.x1+20.5)*T,y:(R.town.y2-3)*T});
+const standSpot=()=>({x:(R.town.x1+86.5)*T,y:(R.town.y2-3)*T});
 const PIE={amt:100};
 function pieTake(e){if(PIE.amt<=0){msg('🥧 The Circle Pie is all gone.');return;}if(!give(e,'pie'))return;PIE.amt=Math.max(0,PIE.amt-20);puff(e.x,e.y,'#d9a35a',8,60,.4,2);msg(PIE.amt>0?'🥧 You cut a slice... and BOTH pieces instantly snap into perfect circles. (Circumference: exactly π.)':'🥧 You took the last of the Circle Pie. Still a perfect circle, of course.','#ffd27a');}
 const FIGS=[];
@@ -2130,7 +2151,7 @@ function vendSolid(){const rb=R.break;if(!rb)return;for(const dx of[11,12])for(c
 function b15Axes(e,ax,ay){if(e.stairs||e.staring||e.skyRide)return[0,0];if(e.sticker){const k=e.sticker.k;if(k==='rock'||k==='dead')return[0,0];if(k==='car')return[Math.cos(e.aim||0),Math.sin(e.aim||0)];return[ax*.6+Math.sin(gameT*1.3)*.4,ay*.6+Math.cos(gameT*1.1)*.4];}
  if(e.hypno>=100){const m=mascot();if(m){const d=hypnoTarget(e,m);if(d)return steerTo(e,d.cx,d.cy+(e.y<d.cy?-.6:.6)*T);}}return[ax,ay];}
 const b15Busy=e=>!!(e.stairs||e.staring||e.sticker||e.hypno>=100||(e.wrapT&&e.wrapT>gameT));
-function b15NPC(e,dt){if(e.duck&&duckCmdAI(e,dt))return true;if(e.job&&e.job.type==='backup'){backupAI(e,dt);return true;}if(e.job&&e.job.type==='letGlob'){letGlobAI(e,dt);return true;}if(b17NPC(e,dt))return true;if(e.sticker){stickerAI(e,dt);return true;}if(e.staring)return true;if(e.wrapT&&e.wrapT>gameT)return true;
+function b15NPC(e,dt){if(e.duck&&duckCmdAI(e,dt))return true;if(e.f96&&f96NPC(e,dt))return true;if(e.job&&e.job.type==='backup'){backupAI(e,dt);return true;}if(e.job&&e.job.type==='letGlob'){letGlobAI(e,dt);return true;}if(b17NPC(e,dt))return true;if(e.sticker){stickerAI(e,dt);return true;}if(e.staring)return true;if(e.wrapT&&e.wrapT>gameT)return true;
  if(e.hypno>=100){const m=mascot();const d=m&&hypnoTarget(e,m);if(d)goTo(e,d.cx,d.cy+(e.y<d.cy?-.6:.6)*T,dt,e.speed);return true;}
  if(e.job&&e.job.type==='reinf'){reinfAI(e,dt);return true;}return false;}
 
@@ -2306,7 +2327,7 @@ spots.push(
 // ---------- containment placards next to every cell door (picture, ID, name, class) ----------
 const CLSCOL={Safe:'#4fc36a',Euclid:'#ff9a3c',Keter:'#ff4d4d',Conditional:'#f2d14b',Scaper:'#5aa9ff',Thaumiel:'#b48cff',Apollyon:'#111'};
 let PLAQ=null;
-function plaques(){if(PLAQ)return PLAQ;PLAQ=[];const seen=new Set();for(const k in AD){const d=AD[k];if(!d.room||d.minion||d.nospawn||!R[d.room]||!d.room.startsWith('ee')||seen.has(d.room))continue;const r=R[d.room];if(!r.door)continue;seen.add(d.room);const m=d.name.match(/^(\S+)\s+(.*)$/);PLAQ.push({r,type:k,id:m?m[1]:d.name,name:m?m[2]:'',cls:CLS[k]||'Safe'});}
+function plaques(){if(PLAQ)return PLAQ;PLAQ=[];const seen=new Set();for(const k in AD){const d=AD[k];if(!d.room||d.minion||d.nospawn||!R[d.room]||!(d.room.startsWith('ee')||d.room.startsWith('aa')||d.room.startsWith('c_aa'))||seen.has(d.room))continue;const r=R[d.room];if(!r.door)continue;seen.add(d.room);const m=d.name.match(/^(\S+)\s+(.*)$/);PLAQ.push({r,type:k,id:m?m[1]:d.name,name:m?m[2]:'',cls:CLS[k]||'Safe'});}
  for(const[rid,id,name,ic,cls]of[['ee15','E15','Magic Stickers','🏷️','Thaumiel'],['ee45','E45','Shrinky Blanket','🛏️','Thaumiel'],['ee26','E26','Sun Switch','☀️','Safe'],['ee102','Ě02','Age Dice','🎲','Safe']])if(R[rid]&&R[rid].door)PLAQ.push({r:R[rid],id,name,cls,ic});return PLAQ;}
 const PLQR=[];function drawPlaques(c,inView){const W2=4.2*T,H2=1.25*T;PLQR.length=0;const vf=VFL();for(const p of plaques()){const d=p.r.door;if(p.r.fl!==vf||!inView(d.cx,d.cy,200))continue;const below=(p.r.y1+p.r.y2+1)/2*T<d.cy;const x=d.cx+1.35*T,y=below?d.cy+.6*T:d.cy-.6*T-H2;
  PLQR.push({x,y,w:W2,h:H2});c.fillStyle='#e9e6dc';rrect(c,x,y,W2,H2,4);c.fill();c.strokeStyle='#2a2a2a';c.lineWidth=2;c.stroke();c.lineWidth=1;const col=CLSCOL[p.cls]||'#999';c.fillStyle=col;c.fillRect(x+2,y+H2-7,W2-4,5);
@@ -2490,7 +2511,7 @@ function drawTurboWall(c,e){const r=e.home,W2=(r.x2-r.x1+1)*T,H2=2.3*T,t=gameT;c
 
 // ---------- containment signs: square, scratched, creepy, on the wall, still pictures ----------
 function drawPlaques(c,inView){const W2=2.7*T,H2=1.75*T;PLQR.length=0;const vf=VFL();const gt=gameT;
- for(const p of plaques()){const d=p.r.door;if(p.r.fl!==vf||!inView(d.cx,d.cy,200))continue;const x=d.cx+1.3*T,y=d.cy-H2/2;PLQR.push({x,y,w:W2,h:H2});let sd=(p.id.charCodeAt(1)||7)*31+p.id.length*7;const q=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
+ for(const p of plaques()){const d=p.r.door;if(p.r.fl!==vf||!inView(d.cx,d.cy,200))continue;const x=d.cx+(p.r.plqDx!=null?p.r.plqDx:1.3)*T,y=d.cy-H2/2+(p.r.plqDy||0)*T;PLQR.push({x,y,w:W2,h:H2});let sd=(p.id.charCodeAt(1)||7)*31+p.id.length*7;const q=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
   c.fillStyle='#bdb6a3';c.beginPath();c.moveTo(x,y);c.lineTo(x+W2-7,y);c.lineTo(x+W2,y+7);c.lineTo(x+W2,y+H2);c.lineTo(x+4,y+H2);c.lineTo(x,y+H2-4);c.closePath();c.fill();c.strokeStyle='#3a362e';c.lineWidth=2;c.stroke();c.lineWidth=1;
   for(let k=0;k<5;k++){const gx=x+q()*W2,gy=y+q()*H2,gr=c.createRadialGradient(gx,gy,1,gx,gy,8+q()*12);gr.addColorStop(0,'rgba(70,55,35,.35)');gr.addColorStop(1,'rgba(70,55,35,0)');c.fillStyle=gr;c.fillRect(x,y,W2,H2);}
   for(const[bx,by]of[[x+5,y+5],[x+W2-6,y+H2-6]]){c.fillStyle='#5a5246';c.beginPath();c.arc(bx,by,2.2,0,7);c.fill();c.fillStyle='rgba(120,60,20,.35)';c.fillRect(bx-1,by+2,2,8+q()*8);}
@@ -2903,6 +2924,238 @@ B15P.ee135=(e,dt,busy,click)=>{if(busy)return;if(pressed.has('q'))duckSpawn(e,3)
 function drawRubberDucky19(c,inView){drawAgeDice(c,inView);drawDuckPool(c,inView);}
 spots.push(
  {get x(){return R.ee102?ageDiceSpot().x:0},get y(){return R.ee102?ageDiceSpot().y+1.1*T:0},set x(v){},set y(v){},noBox:1,lab:'🎲 Roll Ě02 the Age Dice (1 to 100)',room:'ee102',cond:()=>P&&P.kind==='h'&&!P.duck,act:()=>rollAgeDice(P)});
+
+
+// ===================== v2.0 The 096 Foundation Update =====================
+function F96ON(){return FS().f96!==false;}
+function WORK96(){return F96ON()&&S.work==='f96';}
+function CK(){return (P&&P.f96)?'card96':'card';}
+const AAT=['aaa','aad','aae','aaf','aag','aaj','aak','aal','aam'];
+function isAA(t){return AAT.includes(t)||t==='eeAAC'||t==='eeAAI';}
+const F96R={dclass:'f96dblock',janitor:'f96break',scientist:'f96lab',sticky:'f96lab',guard:'f96guard'};
+const F96WANDER={dclass:['f96dblock','f96dblock','f96cafe'],scientist:['f96lab','f96lab','f96hall','f96cafe','f96break','f96cam','f96med'],guard:['f96guard','f96hall','f96hall','f96cafe','f96cam'],janitor:['f96break','f96hall','f96cafe','f96med']};
+function f96Spawn(role,opt){if(!F96ON())return null;if(opt&&opt.steven)return R.f96steven;if(!WORK96())return null;return R[F96R[role]]||R.f96hall;}
+const angTo=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+const angD=(x,y)=>Math.abs(((x-y)+Math.PI*3)%(Math.PI*2)-Math.PI);
+const facingOf=h=>h.isPlayer?(h.aim||0):(h.face||0);
+function looksAt(h,a,range,th){if(!h||h.dead||h.in193||h.inSlide||h.duck||h.sleep>0||h.kind!=='h')return false;if(floorOf(h)!==floorOf(a))return false;const d=dist(h,a);if(d>range)return false;if(angD(angTo(h,a),facingOf(h))>(th||1))return false;return los(h,a,true);}
+const AARS={aaa:360,aae:260,aaf:290,aag:300,aaj:280,aak:270,aal:420,aam:250};
+const AAKILL={aaa:'torn apart by AAA (you saw its face)',aae:'murdered by AAE (you looked at its clothes)',aaf:'murdered by AAF (it looked at your face)',aag:'murdered by AAG (you tried to contain it)',aaj:'murdered by AAJ (no brain rot allowed)',aak:'murdered by AAK (you were mean to it)',aal:'murdered by AAL (you looked away)',aam:'murdered by AAM (it is NOT British)'};
+const AAYELL={aaa:'AAAAAAAAAAAAA!!',aae:'STOP LOOKING AT MY OUTFIT!',aaf:'I SEE YOUR FACE.',aag:'...okay. Now I am mad.',aaj:'BRAIN ROT DETECTED.',aak:'I thought we were FRIENDS.',aal:'YOU LOOKED AWAY.',aam:'I AM NOT BRITISH!!'};
+const AACALM={aaa:'*sob*',aae:'...',aaf:'...',aag:'Okay. Back to chillin.',aaj:'Peace and quiet.',aak:'...friends again? 🙂',aal:'...',aam:'Right then. I mean. Okay.'};
+const aaMarked=e=>(e.marks||[]).map(id=>ents.find(x=>x.id===id)).filter(t=>t&&!t.dead&&!t.in193);
+function aaMark(a,h,why){if(!a||!h||h.dead||a.dead||h===a||h.kind!=='h')return;if(Array.isArray(a.marks)===false)a.marks=[];if(a.marks.includes(h.id))return;a.marks.push(h.id);
+ if(a.isPlayer){if(a===P)msg('😡 '+h.name+' '+(a.type==='aag'?'tried to contain you':'was mean to you')+'! Get them! (they have a red ring) Click to take them out.','#ff6b6b');else msgTo(a,'😡 '+h.name+' crossed you! Get them!','#ff6b6b');}
+ else if(a.state!=='rage'){a.state='rage';a.rageT=gameT;if(a.home&&a.home.door)breakCell(a.home,gameT+120);say(a,AAYELL[a.type]||'!!!',2.5);alarm((a.name||AD[a.type].name).toUpperCase()+' IS AFTER '+String(h.name).toUpperCase()+'!');}
+ msgTo(h,'💀 '+why+' '+(a.name||AD[a.type].name)+' is coming for you. RUN.','#ff6b6b');}
+function aaRage(e,dt){if(e.state!=='rage'&&e.state!=='home')return false;
+ if(e.state==='rage'){const ts=aaMarked(e);e.marks=ts.map(t=>t.id);
+  if(!ts.length||gameT-(e.rageT||0)>90){e.marks=[];e.state=e.home&&e.home.door?'home':null;say(e,AACALM[e.type]||'...',2.5);return !!e.state;}
+  ts.sort((p,q)=>dist(p,e)-dist(q,e));const t=ts[0];
+  for(const d of doors)if(!d.broken&&Math.hypot(d.cx-e.x,d.cy-e.y)<1.5*T){d.broken=true;d.repairAt=gameT+120;puff(d.cx,d.cy,'#ff6a3a',10,140,.4,3);}
+  goTo(e,t.x,t.y,dt,AARS[e.type]||280);e.walk=(e.walk||0)+dt*14;
+  if(dist(e,t)<e.r+t.r+8&&(e.cd||0)<=0){e.cd=.5;hurt(t,999,e,AAKILL[e.type]||('murdered by '+e.name));}
+  return true;}
+ const h=anomHome(e.type);if(!h){e.state=null;return false;}
+ if(Math.hypot(h.x-e.x,h.y-e.y)>T){goTo(e,h.x,h.y,dt,(AARS[e.type]||280)*.45);e.walk=(e.walk||0)+dt*8;return true;}
+ e.state=null;return false;}
+// ---------- triggers (host) ----------
+const ROT=/skibidi|rizz|gyatt|fanum|\bsigma\b|\bohio\b|mewing|brain ?rot|tung tung|sahur|tralalero|bombardiro|crocodilo|\b6 ?7\b|six seven|aura farm/i;
+const BRIT=/\bbrit(ish|ain|s)?\b|\bengland\b|\benglishman\b/i;
+const ROTL=['skibidi toilet!','that is so sigma','rizz.','gyatt!','we are in Ohio','fanum tax!','6 7!'];
+const BRITL=['Are you British?','You sound British.','Hey, British guy!','Is that a British accent?'];
+function hearAA(e,txt){if(!F96ON()||NET.client)return;for(const a of ents){if(a.dead||a===e||floorOf(a)!==floorOf(e)||dist(a,e)>14*T)continue;
+ if(a.type==='aaj'&&ROT.test(txt))aaMark(a,e,'AAJ heard your brain rot.');
+ if(a.type==='aam'&&BRIT.test(txt))aaMark(a,e,'You called AAM British.');}}
+{const _say=say;say=function(e,txt,t){_say(e,txt,t);try{if(e&&e.kind==='h'&&txt)hearAA(e,String(txt));}catch(err){}};}
+{const _hu=hurt;hurt=function(t,dmg,src,cause){try{if(t&&!t.dead&&t.type==='aak'&&src&&src.kind==='h'&&src!==t&&dmg>0)aaMark(t,src,'You were mean to AAK.');}catch(err){}return _hu(t,dmg,src,cause);};}
+{const _tq=tranq;tranq=function(t,by){if(t&&t.type==='aag'&&!t.dead){aaMark(t,by,'You tried to tranquilize AAG.');return;}if(t&&t.type==='aak'&&!t.dead)aaMark(t,by,'You shot AAK with a dart.');return _tq(t,by);};}
+{const _tc=tryCage;tryCage=function(e){const g=e&&ents.find(a=>a.type==='aag'&&!a.dead&&dist(a,e)<3.6*T);if(g&&isStaff(e)){aaMark(g,e,'You tried to cage AAG. Bad idea.');return;}return _tc(e);};}
+{const _ho=hostile;hostile=function(t){if(t&&(t.type==='ee173'||(isAA(t.type)&&t.type!=='eeAAC'&&t.type!=='eeAAI'&&t.state!=='rage'&&!(t.isPlayer&&t.marks&&t.marks.length))))return false;return _ho(t);};}
+{const _pl=playList;playList=function(){const L=_pl();return F96ON()?L:L.filter(k=>!isAA(k));};}
+{const _sa=spawnAnomNPC;spawnAnomNPC=function(type){if(isAA(type)&&!F96ON())return;return _sa(type);};}
+{const _co=canOpen;canOpen=function(e,d){if(d&&e&&e.kind==='h'&&!d.broken&&!openAll){
+  if(e.esc96&&d.f96){const s=ents.find(x=>x.id===e.esc96);if(s&&!s.dead&&dist(s,e)<5*T)return true;}
+  if(!!d.f96!==!!e.f96&&e.card!=null&&d.level>0){const c=e.card;e.card=-1;try{return _co(e,d);}finally{e.card=c;}}}
+ return _co(e,d);};}
+{const _sh=startHuman;startHuman=function(role,opt){_sh(role,opt);if(P&&P.kind==='h'&&!P.dead&&P.f96)msg('🏚️ You work at the 096 Foundation (the far side of town). Its keycards are separate from SEP\'s: '+(P.card>0?'yours is level '+P.card+'.':'buy one in the shop.'),'#c9d4ff');else if(P&&P.steven&&F96ON())msg('🏚️ Doctor Steven (AAH) starts in his office at the 096 Foundation.','#c9d4ff');};}
+function spawnNPC96(role){if(!F96ON())return {};const r=R[F96R[role]]||R.f96hall;const p=randPt(r,1.5);const e=mkHuman(role,p.x,p.y);e.f96=true;if(role==='guard')e.card=rint(1,4);ents.push(e);return e;}
+// ---------- 096 NPC staff + tests ----------
+function f96NPC(e,dt){if(e.cuffedBy||e.carried||e.sleep>0)return false;
+ if(e.t96)return test96Step(e,dt);
+ if(e.esc96){const s=ents.find(x=>x.id===e.esc96);if(!s||s.dead||!s.t96)e.esc96=null;else return true;}
+ if(e.job&&e.job.type!=='backup')e.job=null;
+ if(e.role==='guard'&&guardAI(e,dt))return true;
+ const L=F96WANDER[e.role]||['f96hall'];
+ if(!e.w96||!e.wgoal||(e.w96t||0)<gameT){e.w96=pick(L);e.w96t=gameT+rnd(8,20);e.wgoal=randPt(R[e.w96]||R.f96hall,1.5);}
+ if(Math.hypot(e.wgoal.x-e.x,e.wgoal.y-e.y)>T*.7)goTo(e,e.wgoal.x,e.wgoal.y,dt,e.speed*.7);
+ if(e.role==='scientist'&&!NET.client&&Math.random()<dt/60)startTest96(e);
+ return true;}
+const T96A=['aaa','aad','aae','aaf','aaj','aak','aal','aam','eeAAI'];
+function startTest96(s){const dc=ents.find(h=>h.f96&&h.role==='dclass'&&!h.dead&&!h.isPlayer&&!h.esc96&&!h.cuffedBy);if(!dc)return;
+ const L=ents.filter(a=>T96A.includes(a.type)&&!a.dead&&!a.isPlayer&&!a.state&&a.home&&a.home.door&&!isOut(a));if(!L.length)return;const a=pick(L);
+ s.t96={d:dc.id,a:a.id,ph:'fetch',t:0};dc.esc96=s.id;say(s,'Test time, '+dc.name+'. Follow me.',3);}
+function test96End(s,line){const j=s.t96;if(!j)return;const d=ents.find(x=>x.id===j.d);if(j.door)for(const dd of j.door)dd.hold=false;if(d){d.esc96=null;}s.t96=null;if(line)say(s,line,3);}
+function test96Step(s,dt){const j=s.t96,d=ents.find(x=>x.id===j.d),a=ents.find(x=>x.id===j.a);j.t+=dt;
+ if(!a||a.dead||j.t>120){test96End(s,'Test cancelled.');return true;}
+ const door=a.home.door,top=a.home.top,O={x:door.cx,y:door.cy+(top?1.6:-1.6)*T};
+ if(!d||d.dead){if(j.door)for(const dd of j.door)dd.hold=false;j.door=null;const c=roomCenter(R.f96lab);if(Math.hypot(c.x-s.x,c.y-s.y)>T)goTo(s,c.x,c.y,dt,s.speed);else test96End(s,'Well... that was a result.');return true;}
+ if(j.ph==='fetch'){goTo(s,d.x,d.y,dt,s.speed*1.3);if(dist(s,d)<2*T){j.ph='walk';}return true;}
+ if(dist(d,s)>1.6*T&&j.ph!=='in')goTo(d,s.x,s.y,dt,d.speed);
+ if(j.ph==='walk'){if(Math.hypot(O.x-s.x,O.y-s.y)>T)goTo(s,O.x,O.y,dt,s.speed*.8);else if(dist(d,s)<3*T){j.door=cellDoors(a.home).filter(Boolean);for(const dd of j.door)dd.hold=true;j.ph='in';j.t2=0;say(s,'In you go. Do NOT do anything weird.',3);}return true;}
+ if(j.ph==='in'){j.t2+=dt;s.face=angTo(a.home.door?{x:O.x,y:O.y+(top?2:-2)*T}:s,s);s.face=top?Math.PI/2:-Math.PI/2;
+  const c=roomCenter(a.home);if(j.t2<8){if(Math.hypot(c.x-d.x,c.y-d.y)>T*1.2)goTo(d,c.x,c.y,dt,d.speed*.7);else{d.face+=dt*1.5;}}
+  else{goTo(d,O.x,O.y,dt,d.speed);if(Math.hypot(O.x-d.x,O.y-d.y)<1.3*T){for(const dd of j.door)dd.hold=false;j.door=null;j.ph='back';say(d,'I survived!',2.5);}}return true;}
+ if(j.ph==='back'){const c=roomCenter(R.f96cafe);if(Math.hypot(c.x-s.x,c.y-s.y)>1.5*T)goTo(s,c.x,c.y,dt,s.speed*.8);else{test96End(s,'Good work. Back to your cell.');}return true;}
+ return true;}
+// ---------- the AA anomalies ----------
+function aaIdleChat(e,L,p){if(Math.random()<dt0*p)say(e,pick(L),2.5);}
+let dt0=1/60;
+B15AI.aaa=(e,dt)=>{dt0=dt;if(aaRage(e,dt))return;const r=e.home;if(!r)return;const back={x:(r.x1+r.x2+1)/2*T,y:(r.top?r.y1+1.2:r.y2-.2)*T};if(Math.hypot(back.x-e.x,back.y-e.y)>T*.6)goTo(e,back.x,back.y,dt,50);
+ if(!e.turnT)e.turnT=gameT+rnd(12,25);if(gameT>e.turnT){e.turned=!e.turned;e.turnT=gameT+(e.turned?rnd(3,5):rnd(12,25));}
+ const wall=r.top?-Math.PI/2:Math.PI/2;e.face=e.turned?wall+Math.PI:wall;if(!e.turned&&Math.random()<dt*.12)say(e,'*sob*',1.5);};
+B15AI.aae=(e,dt)=>{if(aaRage(e,dt))return;if(e.home)wanderIn(e,dt,e.home,25);};
+B15AI.aaf=(e,dt)=>{if(aaRage(e,dt))return;const c=e.home?roomCenter(e.home):e;if(Math.hypot(c.x-e.x,c.y-e.y)>T*.7)goTo(e,c.x,c.y,dt,40);e.face=(e.face||0)+dt*.55;};
+B15AI.aaj=(e,dt)=>{dt0=dt;if(aaRage(e,dt))return;if(e.home)wanderIn(e,dt,e.home,28);aaIdleChat(e,['No brain rot in here.','Say it. I dare you.','*glares*','I like normal words.'],.04);};
+B15AI.aam=(e,dt)=>{dt0=dt;if(aaRage(e,dt))return;if(e.home)wanderIn(e,dt,e.home,28);aaIdleChat(e,['Fancy a cuppa? ...I am NOT British.','Bit nippy today. I mean cold. Not British.','Cheerio! ...that just means bye.','I love tea. A totally normal amount.','Brilliant. I mean, cool.'],.05);};
+B15AI.aak=(e,dt)=>{dt0=dt;if(aaRage(e,dt))return;const t=nearestHuman(e,6*T,h=>roomOf(h)===roomOf(e)&&!h.duck);
+ if(t){if(dist(e,t)>2*T)goTo(e,t.x,t.y,dt,60);if(Math.random()<dt*.3){say(e,pick(['friend? 🙂','Hi friend!','Wanna be friends?','*waves*']),2);puff(e.x,e.y-20,'#ff8fc8',4,40,.6,2);}}
+ else if(e.home)wanderIn(e,dt,e.home,30);};
+B15AI.aal=(e,dt)=>{if(aaRage(e,dt))return;const c=e.home?roomCenter(e.home):e;if(Math.hypot(c.x-e.x,c.y-e.y)>T*.7)goTo(e,c.x,c.y,dt,35);const t=nearestHuman(e,14*T);if(t)e.face=angTo(e,t);};
+B15AI.aad=(e,dt)=>{let w=false;for(const h of ents)if(looksAt(h,e,14*T,1.1)){w=true;break;}e.watched=w;if(w)return;
+ if(e.home){if(!e.dgoal||Math.random()<dt*.8)e.dgoal=randPt(e.home,1.3);goTo(e,e.dgoal.x,e.dgoal.y,dt,90);}e.walk=(e.walk||0)+dt*10;e.face=(e.face||0)+dt*4;};
+B15AI.aag=(e,dt)=>{e.sleep=0;e.cage=0;if(aaRage(e,dt))return;wanderRooms(e,dt,['f96hall','f96hall','town'],55);if(Math.random()<dt*.03)say(e,pick(['Just chillin.','*vibes*','Nice day.','Please do not try to contain me.']),2.5);};
+B15AI.ee173=(e,dt)=>{let w=null,bd=1e9;for(const h of ents){if(looksAt(h,e,14*T,1)){const d=dist(h,e);if(d<bd){bd=d;w=h;}}}e.watched=!!w;if(!w)return;
+ if(dist(e,w)>e.r+w.r+4){goTo(e,w.x,w.y,dt,e.speed);e.walk=(e.walk||0)+dt*6;}
+ else if((w.massT||0)<gameT){w.massT=gameT+6;w.hp=Math.min(w.maxhp,w.hp+15);say(w,'Ahhh...',2);puff(w.x,w.y-14,'#c9a0ff',8,60,.5,2);msgTo(w,'💜 Ě73 Jam gave you a lovely neck massage. +15 health. Ahhh.','#c9a0ff');}};
+function aaPlayerHit(e,click){if(!(click||pressed.has('p'))||(e.cd||0)>0)return;e.cd=.6;const ms=aaMarked(e);const t=ms.filter(t=>dist(t,e)<e.r+t.r+26).sort((p,q)=>dist(p,e)-dist(q,e))[0];
+ if(t){hurt(t,999,e,AAKILL[e.type]);e.marks=e.marks.filter(id=>id!==t.id);if(e===P)msg(e.marks.length?'Got them. Still mad at '+e.marks.length+' more.':'Got them. You calm down.','#ff9a9a');}
+ else melee(e,e.aim,e.type==='aag'?5:3,28,'bonked by '+AD[e.type].name);}
+B15P.aag=(e,dt,busy,click)=>{e.sleep=0;e.cage=0;const ms=aaMarked(e);e.marks=ms.map(t=>t.id);e.speed=ms.length?300:AD.aag.speed;if(busy)return;
+ if(pressed.has('q')&&(e.emoCd||0)<gameT){e.emoCd=gameT+3;say(e,pick(['😎 *vibes*','Just chillin.','Do not try to contain me. Seriously.']),2.5);}
+ aaPlayerHit(e,click);};
+B15P.aak=(e,dt,busy,click)=>{const ms=aaMarked(e);e.marks=ms.map(t=>t.id);e.speed=ms.length?270:AD.aak.speed;if(busy)return;
+ if(pressed.has('q')&&(e.emoCd||0)<gameT){e.emoCd=gameT+5;say(e,pick(['Friend! 🙂','Hi friend!','*big wave*']),2.5);puff(e.x,e.y-20,'#ff8fc8',10,70,.7,3);for(const h of ents)if(h.kind==='h'&&!h.dead&&dist(h,e)<4*T){h.hp=Math.min(h.maxhp,h.hp+5);}if(e===P)msg('👋 You waved. Everyone close by feels a little better (+5 health).','#ff8fc8');}
+ aaPlayerHit(e,click);};
+function f96Gate(on){for(let y=88;y<=91;y++){const i=ix(66,y);grid[i]=on?FLOOR:WALL;roomMap[i]=on?R.f96hall.i:-1;}mapDirty=true;}
+let F96ST=null,f96Chk=0;
+function f96Tick(dt){if(!R.f96hall)return;const on=F96ON();if(on!==F96ST){F96ST=on;f96Gate(on);if(!on&&!NET.client){for(const e of ents)if(!e.isPlayer&&!e.remote&&((e.kind==='a'&&isAA(e.type)&&e.home)||e.f96))e.dead=true;ents=ents.filter(e=>!e.dead);}}
+ if(!on||NET.client)return;
+ f96Chk-=dt;if(f96Chk<=0){f96Chk=5;const want={dclass:3,scientist:2,guard:2,janitor:1};for(const r in want){const have=ents.filter(e=>e.kind==='h'&&!e.isPlayer&&!e.dead&&e.f96&&e.role===r).length;for(let i=have;i<want[r];i++)spawnNPC96(r);}for(const k of [...AAT,'eeAAC','eeAAI'])if(AD[k].room&&!ents.some(a=>a.type===k&&!a.dead)&&!respawnQ.some(q=>q.aa===k))respawnQ.push({t:1,aa:k,fn:()=>spawnAnomNPC(k)});}
+ for(const a of ents){if(a.dead||a.kind!=='a'||!isAA(a.type)&&a.type!=='ee173')continue;if(!a.isPlayer)a.hunger=100;
+  if(a.type==='aag'){a.sleep=0;if(a.cage>0){const by=ents.find(h=>h.kind==='h'&&!h.dead&&dist(h,a)<4*T);a.cage=0;if(by)aaMark(a,by,'You caged AAG.');}if(a.carried){const c=a.carried;if(c.carry===a)c.carry=null;a.carried=null;aaMark(a,c,'You tried to carry AAG away.');}continue;}
+  if(a.isPlayer||a.state==='rage'||a.sleep>0)continue;
+  for(const h of ents){if(h.kind!=='h'||h.dead||h.in193||h.w096||floorOf(h)!==floorOf(a)||dist(h,a)>15*T)continue;
+   if(a.type==='aaa'){if(looksAt(h,a,12*T,1)&&angD(a.face||0,angTo(a,h))<1.2)aaMark(a,h,'You saw AAA\'s face.');}
+   else if(a.type==='aae'){const k='ae'+a.id;if(looksAt(h,a,10*T,.9)){h[k]=(h[k]||0)+dt;if(h[k]>.7){h[k]=0;aaMark(a,h,'You looked at AAE\'s clothes.');}}else if(h[k])h[k]=Math.max(0,h[k]-dt);}
+   else if(a.type==='aaf'){if(dist(a,h)<10*T&&angD(a.face||0,angTo(a,h))<.55&&angD(facingOf(h),angTo(h,a))<1.4&&los(a,h,true))aaMark(a,h,'AAF looked at your face.');}
+   else if(a.type==='aal'){const L=looksAt(h,a,14*T,1);if(!h.aal&&L){h.aal={id:a.id,look:0,away:0};msgTo(h,'👁 You looked at AAL. Now you can NOT look away. Keep looking for 40 s and it gets bored.','#d7b8ff');}
+    if(h.aal&&h.aal.id===a.id){if(L){h.aal.look+=dt;h.aal.away=0;if(h.aal.look>=40){h.aal=null;msgTo(h,'😮‍💨 AAL got bored of you. You can look away now.','#d7b8ff');}}else{h.aal.away+=dt;if(h.aal.away>1.5){h.aal=null;aaMark(a,h,'You looked away from AAL.');}}}}
+   else if((a.type==='aaj'||a.type==='aam')&&!h.isPlayer&&dist(a,h)<8*T&&los(a,h,true)&&Math.random()<dt*.025)say(h,pick(a.type==='aaj'?ROTL:BRITL),2.5);}}
+ for(const h of ents)if(h.aal&&!ents.some(a=>a.id===h.aal.id&&!a.dead&&a.state!=='rage'))h.aal=null;}
+// ---------- 096 Foundation guests now live in real cells ----------
+function hackScreens(who){if(HACK.until>gameT){msg('The screens are already hacked!');return;}HACK={who,until:gameT+10};const ex=ents.find(x=>x.type===who&&!x.dead);
+ if(!ex){if(F96ON()&&AD[who].room){spawnAnomNPC(who);}else{const p=randPt(R.town,3);const a=mkAnom(who,p.x,p.y);a.home=null;a.state='rage';a.marks=new Set();ents.push(a);}}
+ SFX.boom();alarm(who==='eeAAC'?'EVERY SCREEN IS SHOWING AAC\'S FEET! SOMETHING IS COMING FROM THE 096 FOUNDATION...':'EVERY SCREEN IS SHOWING AAI\'S FACE! SOMETHING IS COMING FROM THE 096 FOUNDATION...');}
+function g096Tick(dt){if(NET.client)return;for(const a of g096()){if(!(a.marks instanceof Set))a.marks=new Set();if(a.isPlayer)continue;if(a.sleep>0||a.cage>0||a.dragBy){a.state=a.state==='idle'?'idle':'down';continue;}
+  for(const h of ents){if(h.kind!=='h'||h.w096)continue;if(!a.marks.has(h)&&sees096(h,a)){a.marks.add(h);if(a.state!=='rage'){a.state='rage';if(a.home)breakCell(a.home,gameT+150);if(!HACK.until||HACK.until<gameT)alarm(a.type==='eeAAC'?'SOMEONE SAW AAC\'S FEET! IT\'S COMING FOR THEM!':'SOMEONE SAW AAI\'S FACE! IT\'S AFTER THEM (it\'s pretty weak though)');}if(h===P)msg(a.type==='eeAAC'?'🦶 You saw AAC\'s ugly feet. It\'s coming for you. RUN.':'😐 You saw AAI\'s face. It\'s coming for you... slowly.','#ff6b6b');}}
+  for(const h of [...a.marks])if(h.dead||!ents.includes(h))a.marks.delete(h);
+  if(a.state==='rage'||a.state==='down'){if(!a.marks.size){a.state=a.home?'home':'rampage';a.rampT=0;}else{for(const d of doors)if(!d.broken&&Math.hypot(d.cx-a.x,d.cy-a.y)<1.4*T){d.broken=true;d.repairAt=gameT+120;puff(d.cx,d.cy,'#ff9a3c',12,150,.5,3);}const t=[...a.marks].sort((p,q)=>dist(p,a)-dist(q,a))[0];goTo(a,t.x,t.y,dt,a.speed*(floorOf(t)===floorOf(a)?1:.8));a.walk=(a.walk||0)+dt*12;if(dist(a,t)<a.r+t.r+8&&(a.cd||0)<=0){a.cd=a.type==='eeAAC'?.3:1;hurt(t,a.type==='eeAAC'?999:14,a,a.type==='eeAAC'?'trampled by AAC\'s ugly feet':'slapped to death by AAI');}}continue;}
+  if(a.state==='home'){const h=anomHome(a.type);if(!h||Math.hypot(h.x-a.x,h.y-a.y)<T){a.state='idle';continue;}goTo(a,h.x,h.y,dt,a.speed*.5);a.walk=(a.walk||0)+dt*8;continue;}
+  if(a.state==='rampage'){a.rampT=(a.rampT||0)+dt;if(a.rampT>200&&roomOf(a)===R.town){a.dead=true;msg('🚐 '+AD[a.type].name+' wandered back to the 096 Foundation on its own.','#9cf');continue;}if(roomOf(a)!==R.town){goTo(a,114.5*T,(55+OY)*T,dt,a.speed*.8);for(const d of doors)if(!d.broken&&Math.hypot(d.cx-a.x,d.cy-a.y)<1.4*T){d.broken=true;d.repairAt=gameT+120;}}else{const t=nearestHuman(a,14*T);if(t){goTo(a,t.x,t.y,dt,a.speed*.7);if(dist(a,t)<a.r+t.r+8&&(a.cd||0)<=0){a.cd=1;hurt(t,a.type==='eeAAC'?60:12,a,a.type==='eeAAC'?'trampled by AAC\'s ugly feet':'slapped by AAI');}}else wanderIn(a,dt,R.town,a.speed*.5);}a.walk=(a.walk||0)+dt*12;continue;}
+  if(!a.home){a.state='rampage';}else{a.state='idle';wanderIn(a,dt,a.home,40);}}
+ if(CALL096){CALL096.t-=dt;if(CALL096.t<=0&&!CALL096.sent){CALL096.sent=1;const tgt=g096().find(a=>a.state!=='idle')||g096()[0];if(tgt){const L=F96ON()&&R.f96hall?{x:64*T,y:89.5*T}:LIFT[floorOf(tgt)];for(let k=0;k<2;k++){const w=mkHuman('scientist',L.x+k*20,L.y);w.name=k?'096F Worker Ana':'096F Worker Bo';w.color='#e8e8e8';w.w096=tgt;w.card=5;w.items=['tranq'];ents.push(w);}announce('The 096 Foundation has arrived to collect their guest.','096');}else CALL096=null;}}}
+function w096AI(e,dt){const a=e.w096;if(!a||a.dead||!ents.includes(a)){e.dead=true;return;}goTo(e,a.x,a.y,dt,e.speed*1.2);e.walk+=dt*8;if(dist(e,a)<5*T&&!(a.sleep>0)&&(e.tcd||0)<=0){e.tcd=1.4;e.face=Math.atan2(a.y-e.y,a.x-e.x);tranq(a,e);a.sleep=Math.max(a.sleep,25);}
+ if(dist(e,a)<a.r+e.r+24&&a.sleep>0){const t=a.type;for(const w of ents)if(w.w096===a)w.dead=true;CALL096=null;
+  if(a.home){const h=anomHome(t);a.x=h.x;a.y=h.y;a.state='idle';a.marks=new Set();a.sleep=0;a.path=null;for(const d of cellDoors(a.home))if(d){d.broken=false;d.repairAt=0;}}else a.dead=true;
+  msg('🚐 The 096 Foundation took '+AD[t].name+' home.','#9cf');announce('The 096 Foundation has collected '+spokenId(t)+'.','096c');}}
+// ---------- drawing ----------
+function drawAAA(c,e){const rage=e.state==='rage',sh=rage?0:Math.sin(gameT*9)*.7,sw=Math.sin(e.walk||0)*3,turned=e.turned||rage;c.save();c.translate(sh,0);c.lineCap='round';
+ c.strokeStyle='#d9d4c8';c.lineWidth=3;c.beginPath();c.moveTo(-4,8);c.lineTo(-5-sw*.5,22);c.moveTo(4,8);c.lineTo(5+sw*.5,22);c.stroke();
+ c.fillStyle='#e6e1d6';c.strokeStyle='#8a857a';c.lineWidth=1.5;c.beginPath();c.ellipse(0,0,7,11,0,0,7);c.fill();c.stroke();
+ c.strokeStyle='rgba(120,110,100,.5)';c.lineWidth=1;for(let k=0;k<3;k++){c.beginPath();c.moveTo(-5,-4+k*3);c.lineTo(5,-4+k*3);c.stroke();}
+ c.strokeStyle='#d9d4c8';c.lineWidth=3;c.beginPath();if(!turned){c.moveTo(-6,-6);c.lineTo(-9,-13);c.lineTo(-4,-17);c.moveTo(6,-6);c.lineTo(9,-13);c.lineTo(4,-17);}else{c.moveTo(-6,-6);c.lineTo(-14+sw,10);c.lineTo(-13+sw,24);c.moveTo(6,-6);c.lineTo(14-sw,10);c.lineTo(13-sw,24);}c.stroke();
+ c.fillStyle='#ece8de';c.strokeStyle='#8a857a';c.lineWidth=1.5;c.beginPath();c.ellipse(0,-18,8,9.5,0,0,7);c.fill();c.stroke();
+ if(!turned){c.fillStyle='#d4cfc2';c.beginPath();c.ellipse(-3.2,-18,3.4,5,0,0,7);c.ellipse(3.2,-18,3.4,5,0,0,7);c.fill();c.strokeStyle='#9a958a';c.lineWidth=1;c.stroke();}
+ else{c.fillStyle='#111';c.beginPath();c.arc(-3,-20,1.7,0,7);c.arc(3,-20,1.7,0,7);c.fill();if(rage){c.fillStyle='#1a0000';c.beginPath();c.ellipse(0,-13,4,6+Math.sin(gameT*30),0,0,7);c.fill();}else{c.beginPath();c.ellipse(0,-14,2,1.2,0,0,7);c.fill();}}
+ c.restore();}
+function drawAAD(c,e){const dn=!e.watched&&e.home,b=dn?Math.abs(Math.sin(gameT*8))*5:0,a=dn?Math.sin(gameT*8)*.9:-1.2;c.save();c.translate(0,-b);
+ c.strokeStyle='#3a2a55';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(-8,-2);c.lineTo(-15,-2+Math.sin(a)*10);c.moveTo(8,-2);c.lineTo(15,-8-Math.cos(a)*6);c.moveTo(-4,10);c.lineTo(-6+(dn?Math.sin(gameT*8)*3:0),20);c.moveTo(4,10);c.lineTo(6,20);c.stroke();
+ c.fillStyle='#8f6bd8';c.strokeStyle='#3a2a55';c.lineWidth=1.5;c.beginPath();c.ellipse(0,2,10,11,0,0,7);c.fill();c.stroke();c.beginPath();c.arc(0,-13,8,0,7);c.fill();c.stroke();
+ c.fillStyle='#111';c.fillRect(-7,-15,6,3);c.fillRect(1,-15,6,3);c.fillRect(-1,-14,2,1);c.strokeStyle='#111';c.lineWidth=1.2;c.beginPath();c.arc(0,-10,3,.2,Math.PI-.2);c.stroke();
+ if(dn){c.fillStyle='#ffd23f';c.font='12px system-ui';c.textAlign='center';c.fillText('♪',12,-22-Math.sin(gameT*5)*3);c.fillText('♫',-13,-18+Math.cos(gameT*5)*3);}
+ c.restore();}
+function drawAAE(c,e){const sw=Math.sin(e.walk||0)*2.5,h=(gameT*90)%360;c.lineCap='round';
+ c.strokeStyle='#222';c.lineWidth=4;c.beginPath();c.moveTo(-4,10);c.lineTo(-5,20+sw);c.moveTo(4,10);c.lineTo(5,20-sw);c.stroke();
+ for(let k=0;k<6;k++){c.fillStyle=`hsl(${(h+k*60)%360},90%,55%)`;c.fillRect(-10,-4+k*2.6,20,2.6);}c.strokeStyle='#111';c.lineWidth=1.5;c.strokeRect(-10,-4,20,15.6);
+ c.fillStyle='#ff3bd0';for(let k=0;k<4;k++){c.beginPath();c.arc(-6+k*4,-1+((k*7+Math.floor(gameT*4))%12),1.4,0,7);c.fill();}
+ c.strokeStyle=`hsl(${(h+180)%360},90%,55%)`;c.lineWidth=5;c.beginPath();c.moveTo(-10,-2);c.lineTo(-15,8);c.moveTo(10,-2);c.lineTo(15,8);c.stroke();
+ c.fillStyle='#9a9a9a';c.strokeStyle='#444';c.lineWidth=1.5;c.beginPath();c.arc(0,-12,8,0,7);c.fill();c.stroke();c.fillStyle='#222';c.beginPath();c.arc(-3,-13,1.4,0,7);c.arc(3,-13,1.4,0,7);c.fill();
+ if(e.state==='rage'){c.strokeStyle='#ff2a2a';c.lineWidth=1.5;c.beginPath();c.moveTo(-5,-17);c.lineTo(-1,-15);c.moveTo(5,-17);c.lineTo(1,-15);c.stroke();}}
+function drawAAF(c,e){const f=e.face||0;if(!e.isPlayer&&e.home&&e.x){c.fillStyle=e.state==='rage'?'rgba(255,60,60,.14)':'rgba(255,230,120,.12)';c.beginPath();c.moveTo(0,-14);c.arc(0,-14,4.5*T,f-.55,f+.55);c.closePath();c.fill();}
+ c.strokeStyle='#2a2a2a';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(-4,8);c.lineTo(-5,20);c.moveTo(4,8);c.lineTo(5,20);c.moveTo(-7,-2);c.lineTo(-13,9);c.moveTo(7,-2);c.lineTo(13,9);c.stroke();
+ c.fillStyle='#3d3d44';c.strokeStyle='#111';c.lineWidth=1.5;c.beginPath();c.ellipse(0,2,8,10,0,0,7);c.fill();c.stroke();
+ c.fillStyle='#f4f1e8';c.beginPath();c.arc(0,-14,10,0,7);c.fill();c.stroke();c.strokeStyle='rgba(200,40,40,.5)';c.lineWidth=.8;c.beginPath();c.moveTo(-9,-12);c.lineTo(-5,-13);c.moveTo(8,-17);c.lineTo(4,-15);c.stroke();
+ const ix2=Math.cos(f)*4,iy=Math.sin(f)*4;c.fillStyle=e.state==='rage'?'#c0392b':'#d4a017';c.beginPath();c.arc(ix2,-14+iy,4.5,0,7);c.fill();c.fillStyle='#000';c.beginPath();c.arc(ix2*1.2,-14+iy*1.2,2,0,7);c.fill();}
+function drawAAG(c,e){const mad=e.state==='rage'||(e.marks&&e.marks.length),sh=mad?(Math.random()-.5)*2:0,sw=Math.sin(e.walk||0)*2.5;c.save();c.translate(sh,0);c.lineCap='round';
+ if(mad){c.strokeStyle='rgba(255,40,40,.5)';c.lineWidth=2;c.beginPath();for(let k=0;k<12;k++){const a=k/12*Math.PI*2,r=22+(k%2?6:0)+Math.random()*3;c.lineTo(Math.cos(a)*r,Math.sin(a)*r-4);}c.closePath();c.stroke();}
+ c.fillStyle='#2b3a2b';c.fillRect(-7,9+sw*.4,6,10);c.fillRect(1,9-sw*.4,6,10);
+ c.fillStyle='#3f8f4f';c.strokeStyle='#14301a';c.lineWidth=1.5;rrect(c,-11,-4,22,16,5);c.fill();c.stroke();c.fillStyle='#357a43';c.fillRect(-5,4,10,5);
+ c.beginPath();c.arc(0,-13,10.5,0,7);c.fillStyle='#3f8f4f';c.fill();c.stroke();c.fillStyle='#1a1a1a';c.beginPath();c.arc(0,-12,7.5,0,7);c.fill();
+ if(mad){c.fillStyle='#ff2a2a';c.beginPath();c.arc(-3,-13,1.8,0,7);c.arc(3,-13,1.8,0,7);c.fill();}else{c.strokeStyle='#e8e8e8';c.lineWidth=1.4;c.beginPath();c.moveTo(-5,-13);c.lineTo(-1.5,-13);c.moveTo(1.5,-13);c.lineTo(5,-13);c.stroke();}
+ c.restore();}
+function drawAAJ(c,e){const sw=Math.sin(e.walk||0)*2.5,mad=e.state==='rage';c.lineCap='round';c.strokeStyle='#222';c.lineWidth=4;c.beginPath();c.moveTo(-4,10);c.lineTo(-5,20+sw);c.moveTo(4,10);c.lineTo(5,20-sw);c.stroke();
+ c.fillStyle=mad?'#a02020':'#5a5f6b';c.strokeStyle='#111';c.lineWidth=1.5;rrect(c,-9,-3,18,15,3);c.fill();c.stroke();
+ c.fillStyle='#c8a27a';c.beginPath();c.arc(0,-12,8.5,0,7);c.fill();c.stroke();c.strokeStyle='#111';c.lineWidth=2;c.beginPath();c.moveTo(-6,-17);c.lineTo(-1,-15);c.moveTo(6,-17);c.lineTo(1,-15);c.stroke();c.fillStyle='#111';c.beginPath();c.arc(-3,-13,1.3,0,7);c.arc(3,-13,1.3,0,7);c.fill();c.lineWidth=1.5;c.beginPath();c.arc(0,-6,3,Math.PI+.3,-.3);c.stroke();
+ c.strokeStyle='#6b4a2a';c.lineWidth=2;c.beginPath();c.moveTo(14,2);c.lineTo(14,-14);c.stroke();c.fillStyle='#fff';c.strokeStyle='#c0392b';c.lineWidth=1.5;c.fillRect(6,-28,22,14);c.strokeRect(6,-28,22,14);c.fillStyle='#c0392b';c.font='bold 5px system-ui';c.textAlign='center';c.fillText('NO BRAIN',17,-22);c.fillText('ROT',17,-16.5);}
+function drawAAK(c,e){const mad=e.state==='rage'||(e.marks&&e.marks.length),b=Math.abs(Math.sin((e.walk||0)*.8))*2;c.save();c.translate(0,-b);
+ c.fillStyle=mad?'#d0303a':'#ff9ccf';c.strokeStyle=mad?'#5a0008':'#a0406a';c.lineWidth=2;c.beginPath();c.ellipse(0,0,15,14,0,0,7);c.fill();c.stroke();
+ c.lineCap='round';c.lineWidth=3;c.beginPath();c.moveTo(-14,0);c.lineTo(-20,mad?-4:-8+Math.sin(gameT*6)*3);c.moveTo(14,0);c.lineTo(20,-2);c.stroke();
+ c.fillStyle='#fff';c.beginPath();c.arc(-5,-4,4,0,7);c.arc(5,-4,4,0,7);c.fill();c.fillStyle='#111';c.beginPath();c.arc(-5,-3.5,2,0,7);c.arc(5,-3.5,2,0,7);c.fill();
+ if(mad){c.fillStyle='#111';c.beginPath();c.ellipse(0,6,7,4,0,0,7);c.fill();c.fillStyle='#fff';for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(k*2.6-1.2,3);c.lineTo(k*2.6,6.5);c.lineTo(k*2.6+1.2,3);c.fill();}c.strokeStyle='#111';c.lineWidth=1.8;c.beginPath();c.moveTo(-9,-10);c.lineTo(-2,-7);c.moveTo(9,-10);c.lineTo(2,-7);c.stroke();}
+ else{c.strokeStyle='#5a1a3a';c.lineWidth=1.6;c.beginPath();c.arc(0,3,5,.2,Math.PI-.2);c.stroke();c.fillStyle='rgba(255,90,140,.55)';c.beginPath();c.arc(-10,2,2.5,0,7);c.arc(10,2,2.5,0,7);c.fill();}
+ c.restore();}
+function drawAAL(c,e){const locked=ents.some(h=>h.aal&&h.aal.id===e.id);c.lineCap='round';
+ c.fillStyle='#2b2b33';c.strokeStyle='#0c0c10';c.lineWidth=1.5;c.beginPath();c.moveTo(-11,20);c.quadraticCurveTo(-13,-6,0,-26);c.quadraticCurveTo(13,-6,11,20);c.closePath();c.fill();c.stroke();
+ c.fillStyle='#0c0c10';c.beginPath();c.ellipse(0,-13,6.5,8,0,0,7);c.fill();
+ const g=locked?1:.55+Math.sin(gameT*2)*.15;c.fillStyle=`rgba(240,240,255,${g})`;c.shadowColor='#d7b8ff';c.shadowBlur=locked?10:4;c.beginPath();c.ellipse(-2.5,-14,1.6,2.4,0,0,7);c.ellipse(2.5,-14,1.6,2.4,0,0,7);c.fill();c.shadowBlur=0;}
+function drawAAM(c,e){const sw=Math.sin(e.walk||0)*2.5,mad=e.state==='rage';c.lineCap='round';c.strokeStyle='#1d1d22';c.lineWidth=4;c.beginPath();c.moveTo(-4,10);c.lineTo(-5,20+sw);c.moveTo(4,10);c.lineTo(5,20-sw);c.stroke();
+ c.fillStyle='#2c3550';c.strokeStyle='#111';c.lineWidth=1.5;rrect(c,-10,-3,20,15,3);c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.moveTo(-3,-3);c.lineTo(0,3);c.lineTo(3,-3);c.fill();c.fillStyle='#c0392b';c.fillRect(-1,-2,2,5);
+ c.fillStyle='#f2d0b0';c.beginPath();c.arc(0,-12,8.5,0,7);c.fill();c.stroke();c.fillStyle='#5a3a1e';c.beginPath();c.moveTo(-6,-8);c.quadraticCurveTo(0,-11,6,-8);c.quadraticCurveTo(0,-7,-6,-8);c.fill();
+ c.fillStyle='#111';c.beginPath();c.arc(-3,-13,1.3,0,7);c.fill();c.strokeStyle='#c9a227';c.lineWidth=1.2;c.beginPath();c.arc(3,-13,2.6,0,7);c.stroke();c.beginPath();c.moveTo(5.4,-12);c.lineTo(7,-4);c.stroke();c.fillStyle='#111';c.beginPath();c.arc(3,-13,1.3,0,7);c.fill();
+ c.fillStyle='#1a1a1a';c.beginPath();c.ellipse(0,-19,11,2.5,0,0,7);c.fill();c.beginPath();c.ellipse(0,-23,7,5,0,Math.PI,0);c.fill();c.fillRect(-7,-23,14,4);
+ if(!mad){c.fillStyle='#fff';c.strokeStyle='#888';c.lineWidth=1;c.beginPath();c.moveTo(11,0);c.lineTo(19,0);c.lineTo(18,7);c.lineTo(12,7);c.closePath();c.fill();c.stroke();c.beginPath();c.arc(20,3,2,-.5*Math.PI,.5*Math.PI);c.stroke();c.fillStyle='#a0522d';c.fillRect(12,1,6,2);c.strokeStyle='rgba(220,220,220,.6)';c.beginPath();c.moveTo(14,-2);c.quadraticCurveTo(16,-6,14,-9);c.stroke();}
+ else{c.strokeStyle='#ff2a2a';c.lineWidth=1.5;c.beginPath();c.moveTo(-6,-17);c.lineTo(-1,-15);c.stroke();}}
+function drawJam(c,e){const w=e.watched;c.save();if(!w)c.translate(0,0);
+ c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(0,20,13,4,0,0,7);c.fill();
+ c.fillStyle='#7d4cc9';c.strokeStyle='#3b2066';c.lineWidth=2;c.beginPath();c.moveTo(-10,20);c.quadraticCurveTo(-13,2,-8,-6);c.lineTo(8,-6);c.quadraticCurveTo(13,2,10,20);c.closePath();c.fill();c.stroke();
+ c.beginPath();c.ellipse(0,-15,10,11,0,0,7);c.fill();c.stroke();
+ c.fillStyle='rgba(255,255,255,.08)';c.beginPath();c.ellipse(-3,-18,4,5,-.4,0,7);c.fill();
+ c.fillStyle='rgba(40,20,70,.35)';for(const[x,y,r]of[[-5,6,2],[4,12,1.5],[6,0,1.2],[-6,-20,1.3]]){c.beginPath();c.arc(x,y,r,0,7);c.fill();}
+ c.strokeStyle='#ffd23f';c.lineWidth=2.4;c.lineCap='round';c.beginPath();c.arc(-4,-17,2.8,0,7);c.stroke();c.strokeStyle='#7dff9b';c.beginPath();c.arc(4,-17,2.8,0,7);c.stroke();
+ c.strokeStyle='#ffd23f';c.lineWidth=2;c.beginPath();c.moveTo(-5,-9);c.quadraticCurveTo(0,-5,5,-9);c.stroke();
+ c.strokeStyle='#3b2066';c.lineWidth=3.5;c.beginPath();c.moveTo(-9,-3);c.lineTo(-13,8);c.moveTo(9,-3);c.lineTo(13,8);c.stroke();
+ c.restore();}
+function drawF96(c,inView){if(!R.f96hall)return;const on=F96ON();
+ {const x=66.5*T,y=87.4*T;if(inView(x,y,300)){c.fillStyle='#1b1e24';rrect(c,x-3.4*T,y-.75*T,6.8*T,1.1*T,5);c.fill();c.strokeStyle='#c9d4ff';c.lineWidth=1.5;c.stroke();c.fillStyle='#e8eeff';c.font='bold 15px system-ui';c.textAlign='center';c.fillText('096 FOUNDATION',x,y-.05*T);
+  if(!on){c.fillStyle='#8a2020';c.fillRect(66*T,88*T,T,4*T);c.fillStyle='#fff';c.font='bold 10px system-ui';c.save();c.translate(66.5*T,90*T);c.rotate(-Math.PI/2);c.fillText('CLOSED',0,4);c.restore();}}}
+ if(!on)return;
+ {const x=40*T,y=89.75*T;if(inView(x,y,300)){c.fillStyle='rgba(215,219,230,.8)';c.font='bold 10px system-ui';c.textAlign='center';c.fillText('AAB · Ultra Introvert: on loan to the SEP Foundation (they call it E96)',x,y);}}
+ const box=(rid,dx,dy,w,h,col,lab)=>{const r=R[rid];if(!r)return;const x=(r.x1+dx)*T,y=(r.y1+dy)*T;if(!inView(x,y,200))return;c.fillStyle=col;rrect(c,x,y,w*T,h*T,4);c.fill();c.strokeStyle='rgba(0,0,0,.4)';c.lineWidth=1.5;c.stroke();if(lab){c.fillStyle='#fff';c.font='12px system-ui';c.textAlign='center';c.fillText(lab,x+w*T/2,y+h*T/2+4);}};
+ box('f96guard',.3,1.2,1.2,3.5,'#3a3f48','🔫');box('f96lab',.4,1.2,2.4,1.1,'#cfd8dc','🧪');box('f96lab',3.4,4.2,2.2,1,'#cfd8dc','🌱');
+ box('f96med',.3,1.2,1.4,2.6,'#e8eef2','🛏️');box('f96med',4.3,1.2,1.4,2.6,'#e8eef2','🛏️');box('f96break',.4,1.2,3,1.2,'#7a4a3a','');box('f96break',4.4,1.1,1.3,1.8,'#dfe6ea','🧊');
+ box('f96cafe',1,3.4,4,1.2,'#8a6a4a','');box('f96dblock',.3,1.2,1.4,2.4,'#5a4a3a','🛏️');box('f96dblock',.3,5,1.4,2.4,'#5a4a3a','🛏️');box('f96steven',1.5,1.2,3,1.2,'#6b4a2a','📄');
+ {const r=R.f96cam;if(r){for(let k=0;k<3;k++)box('f96cam',.4+k*1.8,1.1,1.5,1,'#0f1418','');const x=(r.x1+.4)*T,y=(r.y1+1.1)*T;if(inView(x,y,200)){c.fillStyle='#7dff9b';c.font='8px system-ui';c.textAlign='left';['AAA','AAL','AAF'].forEach((t,k)=>c.fillText(t,x+4+k*1.8*T,y+12));}}}
+ if(P&&P.marks&&P.marks.length&&isAA(P.type))for(const t of aaMarked(P)){if(!inView(t.x,t.y,60))continue;c.strokeStyle='#ff2a2a';c.lineWidth=2.5;c.beginPath();c.arc(t.x,t.y,t.r+9+Math.sin(gameT*8)*2,0,7);c.stroke();}}
+function drawF96HUD(){if(!P||!P.aal)return;const c=ctx,a=P.aal,left=Math.max(0,40-a.look);const txt=a.away>0?'👁 LOOK BACK AT AAL NOW!!':'👁 Keep looking at AAL · '+Math.ceil(left)+'s';c.font='bold 18px system-ui';c.textAlign='center';const w=c.measureText(txt).width+28;c.fillStyle=a.away>0?'rgba(140,0,0,.85)':'rgba(40,20,60,.8)';rrect(c,VW/2-w/2,96,w,34,10);c.fill();c.fillStyle='#fff';c.fillText(txt,VW/2,119);}
+function f96Row(f,ok){const on=f.f96!==false;return `<div style="margin:12px 0 4px"><b>🏚️ The 096 Foundation</b> <small style="color:#9fb0c2">(the building on the far side of town, its AA anomalies and its staff)</small><div class="row" style="gap:6px;margin-top:5px"><button data-f96 ${ok?'':'disabled'} style="min-width:64px;padding:6px 12px;border-radius:999px;font-weight:800;border:none;cursor:pointer;background:${on?'#2ecc71':'#3a424c'};color:${on?'#06210f':'#c3ccd6'}">${on?'ON':'OFF'}</button><small style="color:#9fb0c2;align-self:center">Turn it off to play only the classic SEP Foundation.</small></div></div>`;}
+// ---------- 096 Foundation room spots ----------
+{const RC=(id,dx,dy)=>({x:(R[id].x1+dx)*T,y:(R[id].y1+dy)*T});
+ spots.push(
+  Object.assign(RC('f96guard',2.6,6.2),{lab:'Grab a gun',ic:'🔫',room:'f96guard',cond:()=>P&&P.kind==='h'&&P.role!=='dclass',act:()=>{if(give(P,'gun'))msg('🔫 Got a gun.');}}),
+  Object.assign(RC('f96guard',4.6,6.2),{lab:'Grab a tranq gun',ic:'💉',room:'f96guard',cond:()=>P&&P.kind==='h'&&P.role!=='dclass',act:()=>{if(give(P,'tranq'))msg('💉 Got a tranq gun. (Do NOT use it on AAG.)');}}),
+  Object.assign(RC('f96med',3,5.5),{lab:'Get patched up',ic:'🩹',room:'f96med',cond:()=>P&&P.kind==='h',act:()=>{if((P.medT||0)>gameT){msg('🩹 The nurse says come back in '+Math.ceil(P.medT-gameT)+'s.');return;}P.medT=gameT+30;P.hp=P.maxhp;msg('🩹 All patched up.','#7dff9b');}}),
+  Object.assign(RC('f96break',4.9,4.2),{lab:'Grab a sandwich from the fridge',ic:'🥪',room:'f96break',cond:()=>P&&P.kind==='h',act:()=>{if((P.fridgeT||0)>gameT){msg('🥪 The fridge is empty. Check back in '+Math.ceil(P.fridgeT-gameT)+'s.');return;}if(give(P,'sandwich')){P.fridgeT=gameT+60;msg('🥪 A plain sandwich. This break room has no special anomalies in it.');}}}));}
 
 const ROAMR=['hall','hall','cafe','fun','break','dblock','med'];
 // ===== Ě90 .-.. .. - - .-.. . (the Morse dot) =====
@@ -3381,7 +3634,7 @@ function updTests(e,dt){if(!['dclass','guard'].includes(e.role)||e.rogue||e.stic
    msg((e.test.kind==='duty'?'📋 DUTY':'🧪 TEST')+' from '+e.test.doc+': '+t.txt+(e.role==='dclass'?'. (The doors you need are unlocked for you.)':''),'#9ff');}return;}
  e.test.time-=dt;if(e.test.chk(e,dt)){earn(e.test.pay,(e.test.kind==='duty'?'duty done for ':'')+e.test.doc+(e.test.kind==='duty'?'':' marked your test a SUCCESS'));e.test=null;e.testPass=null;e.outerPass=null;e.testCd=e.role==='dclass'?8:45;bonusProg(30);}else if(e.test.time<=0){msg('⌛ Timed out. Another one is coming.');e.test=null;e.testPass=null;e.outerPass=null;e.testCd=e.role==='dclass'?6:30;}}
 // ---- scientist-run tests ----
-const TACT={ee16:[['look','Watch Squarreeeeee zoom around',4]],ee164:[['look','Stand in front of the Turbo Machine (dodge the claw!)',6]],ee132:[['look','Watch Ě32 Paper fold itself',4]],ee174:[['look','Stand near Ě74 (stay out of reach!)',6]],ee318:[['look','Test the internet next to Mr. Hotspot',4]],ee135:[['look','Watch Ě35 boss its rubber duckies around (do not get pecked)',5]],ee149:[['meat','Feed the Tiny Kraken some meat',8,'meat'],['look','Watch the Tiny Kraken sink a toy ship',4]],ee123:[['look','Stare at Blink Man (DON\'T look away)',5]],ee190:[['look','Listen to Ě90 beep',4],['pat','Say hi to Ě90 (in Morse)',4]],ee144:[['pizza','Feed the Blobs a slice of pizza',8,'pizza'],['look','Count how many Blobs there are',4]],ee96:[['stand','Look at E96\'s face (VERY bad idea)',25]],ee88:[['stand','Feed the Soul Eater: go into its cell (it eats souls)',12]],ee1:[['mayo','Mayo Evacuation: everyone out, then feed it a jar of mayo',15,'mayo']],ee8:[['lettuce','Feed Glob lettuce',8],['pat','Pat Glob',4]],ee24:[['bread','Feed the Yeast yeastless bread mix',8]],ee12:[['meat','Feed Emmett meat',12]],ee3:[['sandwich','Give Spikester a sandwich',6]],ee9:[['sandwich','Feed the Prankster a sandwich',12]],ee7:[['answer','Answer the banana when it rings',12]],ee10:[['slide','Ride the water slide',10]],ee76:[['touch','Touch the Steve blob',5]],ee27:[['calc','Ask the calculator a sum',4]],ee2:[['stand','Stand in EE2\'s room for 5 seconds (in orange)',8],['blue','Wear a blue shirt into EE2\'s room',12,'bluesuit']],ee4:[['look','Observe the egg',3]],ee42:[['pet','Pet the starfish',10]]};
+const TACT={ee16:[['look','Watch Squarreeeeee zoom around',4]],ee164:[['look','Stand in front of the Turbo Machine (dodge the claw!)',6]],ee132:[['look','Watch Ě32 Paper fold itself',4]],ee174:[['look','Stand near Ě74 (stay out of reach!)',6]],ee318:[['look','Test the internet next to Mr. Hotspot',4]],ee173:[['look','Stare at Ě73 Jam (it walks toward you and gives you a neck massage)',5]],ee135:[['look','Watch Ě35 boss its rubber duckies around (do not get pecked)',5]],ee149:[['meat','Feed the Tiny Kraken some meat',8,'meat'],['look','Watch the Tiny Kraken sink a toy ship',4]],ee123:[['look','Stare at Blink Man (DON\'T look away)',5]],ee190:[['look','Listen to Ě90 beep',4],['pat','Say hi to Ě90 (in Morse)',4]],ee144:[['pizza','Feed the Blobs a slice of pizza',8,'pizza'],['look','Count how many Blobs there are',4]],ee96:[['stand','Look at E96\'s face (VERY bad idea)',25]],ee88:[['stand','Feed the Soul Eater: go into its cell (it eats souls)',12]],ee1:[['mayo','Mayo Evacuation: everyone out, then feed it a jar of mayo',15,'mayo']],ee8:[['lettuce','Feed Glob lettuce',8],['pat','Pat Glob',4]],ee24:[['bread','Feed the Yeast yeastless bread mix',8]],ee12:[['meat','Feed Emmett meat',12]],ee3:[['sandwich','Give Spikester a sandwich',6]],ee9:[['sandwich','Feed the Prankster a sandwich',12]],ee7:[['answer','Answer the banana when it rings',12]],ee10:[['slide','Ride the water slide',10]],ee76:[['touch','Touch the Steve blob',5]],ee27:[['calc','Ask the calculator a sum',4]],ee2:[['stand','Stand in EE2\'s room for 5 seconds (in orange)',8],['blue','Wear a blue shirt into EE2\'s room',12,'bluesuit']],ee4:[['look','Observe the egg',3]],ee42:[['pet','Pet the starfish',10]]};
 const TEST_NAMES=[['ee1',/mayo ?house|mimic ?house|\bhouse\b/],['ee2',/orange ?(stick ?)?man|stick ?man|orange guy/],['ee3',/spik/],['ee4',/\begg\b/],['ee7',/banana|phone/],['ee8',/\bglob\b/],['ee9',/prank|\bcat\b/],['ee10',/slide/],['ee12',/emmett|emmet/],['ee20',/twig/],['ee24',/yeast/],['ee27',/calc/],['ee42',/star ?fish/],['ee76',/steve|blob/],['ee88',/soul/]];
 const CANT_KILL=['ee4','ee8','ee27','ee76'];
 function parseTest(text,scientist){const t=' '+text.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';let type=null;
@@ -3620,6 +3873,7 @@ function buildMenu(){const m=document.getElementById('menuP');const pts=S.pts,ad
  let h=`<div class="row" style="gap:16px;align-items:center"><img src="${ART.logo}" width="72" height="70" alt="SEP logo" style="image-rendering:auto"><div><h1>SEP FOUNDATION</h1><div class="sub">Secure · Enclose · Protect</div></div><a class="btn sec" href="/" style="margin-left:auto;text-decoration:none;white-space:nowrap">🏠 Back to nwaos.com</a></div>
  <div class="wallet"><span>💵 ${S.eb} e-bucks</span><span>⭐ ${pts} SEP points</span><span style="color:#9fb0c2;font-weight:500">next point in ${Math.ceil((600-S.prog)/60)} min of play</span>${adm?'<span style="color:#b46bff">ADMIN MODE</span>':''}</div>
  ${sep2Teaser()}${onlineMenuHTML()}
+ ${F96ON()?`<div class="row" style="gap:8px;align-items:center;margin:12px 0 0;flex-wrap:wrap"><b>Where do you work?</b><button class="btn ${S.work!=='f96'?'':'sec'}" data-work="sep">🏢 SEP Foundation</button><button class="btn ${S.work==='f96'?'':'sec'}" data-work="f96">🏚️ 096 Foundation</button><small style="color:#9fb0c2">${S.work==='f96'?'Across town. Its own keycards (level '+(S.card96||0)+').':'The classic.'}</small></div>`:''}
  <h3>Pick a role</h3><div class="grid">
  ${roleCard('dclass','D-Class','Starting role. Get tested on, feed anomalies, maybe start a rebellion.',0,true)}
  ${roleCard('janitor','Janitor','Clean mayo, goo, blood and rubble for e-bucks. Level 0 card + broom.',10,S.jan)}
@@ -3645,7 +3899,7 @@ function buildMenu(){const m=document.getElementById('menuP');const pts=S.pts,ad
  <div class="help"><kbd>WASD</kbd> move · <kbd>Mouse</kbd> aim · <kbd>Click</kbd> use/attack · <kbd>E</kbd> interact (hold to clean) · <kbd>1–6</kbd> switch item · <kbd>G</kbd> drop/spill · <kbd>C</kbd> cage · <kbd>B</kbd> shop · <kbd>R</kbd> respawn · <kbd>Esc</kbd> close<br>
  <b>Touch screen:</b> left stick moves, tap the screen to aim/attack/use your item, buttons on the right for everything else, tap the hotbar to switch items.<br> On a computer, every action also has a button on the right side of the screen (with its key). Press Enter to chat with people nearby.<br> Online: when 3 real players have the same job, the computer stops adding more of that job. Only one player can be each anomaly at a time.</div>`;
  h+=`<a href="https://nwaos.com/emmett" target="_blank" rel="noopener" style="display:block;margin:18px 0 4px;padding:14px;border-radius:12px;background:linear-gradient(90deg,#3a2b2b,#5b2b8a);border:2px solid #b46bff;color:#fff;text-align:center;font:800 18px system-ui;text-decoration:none">🕵️ Play Emmett Disguised: The Crossover<small style="display:block;font:500 12px system-ui;color:#d9c6ff;margin-top:3px">Emmett broke out, and E58 brought in the NWAOS characters to find out who he's disguised as (on nwaos.com)</small></a><button class="btn sec" id="ulogBtn" style="display:block;width:100%;margin:8px 0 4px">📜 Update log · v${GAME_VER}</button><a href="old/" style="display:block;margin:8px 0 4px;padding:10px;border-radius:12px;background:#1c2128;border:2px solid #4a5260;color:#c9d1d9;text-align:center;font:700 15px system-ui;text-decoration:none">🕰️ Play old version<small style="display:block;font:500 12px system-ui;color:#9aa4ae;margin-top:2px">The one-floor map from before the big revamp</small></a>`;
- m.innerHTML=h;bindOnlineMenu(m);
+ m.innerHTML=h;bindOnlineMenu(m);m.querySelectorAll('[data-work]').forEach(b=>b.onclick=()=>{S.work=b.dataset.work;save();buildMenu();});
  m.querySelectorAll('[data-steven]').forEach(b=>b.onclick=()=>startHuman(b.dataset.steven,{steven:true}));m.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{if(b.dataset.char==='sword')startSword();else startCNM();});
  m.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{const r=b.dataset.role;if(r==='sticky'&&!S.sticky){if(!S.staff||S.eb<100)return;S.eb-=100;S.sticky=true;save();buildMenu();return;}if(r==='steven'){if(S.eb<1000)return;S.eb-=1000;S.steven=true;save();buildMenu();return;}if(r==='janitor'&&!S.jan){if(S.eb<10)return;S.eb-=10;S.jan=true;save();buildMenu();return;}if((r==='scientist'||r==='guard')&&!S.staff){if(S.eb<100)return;S.eb-=100;S.staff=true;save();buildMenu();return;}startHuman(r);});
  m.querySelectorAll('[data-anom]').forEach(b=>b.onclick=()=>startAnom(b.dataset.anom,!!b.dataset.unc));
@@ -3687,7 +3941,7 @@ let freeT={mayo:-99,water:-99};
 
 function cardPrice(l){return{1:10,2:25,3:50,4:100,5:500}[l];}
 function openShop(){if(P&&!P.dead&&P.type==='ee58'){openCreatorItems();return;}if(!P||P.dead||P.kind!=='h'){msg('The shop is for humans. Anomalies can\'t shop.');return;}if(P.role==='dclass'&&!P.escaped){msg('🚫 D-class can\'t use the shop. Escape the Foundation first!');return;}
- const sp=document.getElementById('shopP');const dc=P.role==='dclass';const next=Math.max(P.role==='dclass'?0:S.card,P.role==='janitor'?0:1)+1;
+ const sp=document.getElementById('shopP');const dc=P.role==='dclass';const next=Math.max(P.role==='dclass'?0:(S[CK()]||0),P.role==='janitor'?0:1)+1;
  let h=`<div class="row" style="justify-content:space-between"><h2>Shop</h2><b>💵 ${S.eb} e-bucks</b></div>`;
  for(const s of SHOP){let name,price,dis='',note=s.d;
   if(s.k==='card'){name=next>5?'Keycard (maxed)':'Level '+next+' Keycard';price=next>5?'—':cardPrice(next);if(next>5||dc||P.card>=next||(next===1&&P.role!=='janitor'))dis='disabled';if(dc)note='D-class can\'t buy keycards. Steal one!';else if(P.card>=next&&next<=5)note='You already carry a level '+P.card+' card.';}
@@ -3699,7 +3953,7 @@ function openShop(){if(P&&!P.dead&&P.type==='ee58'){openCreatorItems();return;}i
  h+=`<div class="row" style="margin-top:14px"><button class="btn sec" onclick="closeOv('shop')">Close (Esc)</button></div>`;sp.innerHTML=h;
  sp.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy,next));openOv('shop');}
 function buy(k,next){const s=SHOP.find(x=>x.k===k);
- if(k==='card'){const p=cardPrice(next);if(S.eb<p)return;S.eb-=p;S.card=next;P.card=Math.max(P.card,next);msg('💳 Bought a level '+next+' keycard!','#b9f');}
+ if(k==='card'){const p=cardPrice(next);if(S.eb<p)return;S.eb-=p;S[CK()]=next;P.card=Math.max(P.card,next);msg('💳 Bought a level '+next+(P.f96?' 096 Foundation':'')+' keycard!','#b9f');}
  else if(k==='armor'){if(S.eb<25)return;S.eb-=25;P.maxhp+=50;P.hp+=50;P.armor=(P.armor||0)+1;msg('🛡️ Armor on. +50 HP.');}
  else if(s.up){if(S.eb<s.p)return;S.eb-=s.p;S.cageLvl=k==='cage2'?2:3;msg('🔲 Your cages are now '+(S.cageLvl===2?'STEEL':'TITANIUM')+'!','#9cf');}
  else if(s.free){if(!give(P,k))return;freeT[k]=gameT;msg('Claimed free '+ITEMS[k].n+'.');}
@@ -3760,7 +4014,7 @@ function update(dt){gameT+=dt;
  // camera
  if(P&&!P.dead&&mode==='play'&&P.camView&&R[P.camView]){const r=R[P.camView],cc=r.id==='ee1'?MAYO_C:roomCenter(r);cam.x=cc.x;cam.y=cc.y;if(pressed.has('a')||pressed.has('arrowleft'))camStep(-1);if(pressed.has('d')||pressed.has('arrowright'))camStep(1);if(pressed.has('w')||pressed.has('s'))P.camView=null;}
  else if(P&&!P.dead&&mode==='play'){if(floorAtY(P.y)!==floorAtY(cam.y)){cam.x=P.x;cam.y=P.y;}cam.x+=(P.x-cam.x)*Math.min(1,dt*8);cam.y+=(P.y-cam.y)*Math.min(1,dt*8);}else if(mode==='menu'){cam.x=60*T+Math.sin(gameT*.05)*48*T;cam.y=(29+OY)*T+Math.sin(gameT*.11)*6*T;}
- floorsTick(dt);littleTick();krakenTick(dt);blinkTick();skelTick(dt);b13Tick(dt);b15Tick(dt);b16Tick(dt);b17Tick(dt);b18Tick(dt);globLetTick(dt);stairsWalkTick();b14Tick(dt);gateTick(dt);twigLampTick();strugTick(dt);g096Tick(dt);townTick(dt);if(Math.floor(gameT*2)!==Math.floor((gameT-dt)*2)){yeastPileTick();if(!NET.client&&Math.floor(gameT)%20===0)suction(false);}spikeRoomTick();e96Tick(dt);e6Tick(dt);lurkerTick(dt);havocTick(dt);annScan(dt);netPost(dt);
+ floorsTick(dt);littleTick();krakenTick(dt);blinkTick();skelTick(dt);b13Tick(dt);b15Tick(dt);b16Tick(dt);b17Tick(dt);b18Tick(dt);f96Tick(dt);globLetTick(dt);stairsWalkTick();b14Tick(dt);gateTick(dt);twigLampTick();strugTick(dt);g096Tick(dt);townTick(dt);if(Math.floor(gameT*2)!==Math.floor((gameT-dt)*2)){yeastPileTick();if(!NET.client&&Math.floor(gameT)%20===0)suction(false);}spikeRoomTick();e96Tick(dt);e6Tick(dt);lurkerTick(dt);havocTick(dt);annScan(dt);netPost(dt);
  pressed.clear();M.click=false;M.rclick=false;}
 
 // ================= rendering =================
@@ -3792,7 +4046,7 @@ function drawDecor(c,fi){const rr=(id,fn)=>{const r=R[id];if(r&&r.fl===fi)fn(r,r
 function renderMap(fi){if(fi==null)fi=VFL();mapF=fi;const FF=FL[fi],Y0=FF.y0,Y1=FF.y1,onF=r=>r.fl===fi;const c=mx;c.setTransform(1,0,0,1,0,-Y0*T);c.fillStyle='#07090b';c.fillRect(0,Y0*T,W*T,MAPR*T);
  for(let y=Y0;y<=Y1;y++)for(let x=0;x<W;x++){const i=ix(x,y),g=grid[i];if(g===FLOOR||g===DOOR||g===GLASS){const r=rooms[roomMap[i]];c.fillStyle=g===FLOOR&&r?(r.town&&XMAS()?'#e6edf2':r.floor):'#262b32';c.fillRect(x*T,y*T,T,T);if(g!==GLASS){c.strokeStyle='rgba(255,255,255,.035)';c.strokeRect(x*T+.5,y*T+.5,T-1,T-1);}}}
  // decor
- if(fi===4){const r=R.town;c.fillStyle='#4b4b4b';c.fillRect(r.x1*T,(62+OY)*T,(r.x2-r.x1+1)*T,3*T);c.fillRect(112*T,(r.y1-2)*T,4*T,13*T);c.fillStyle='#e8d36a';for(let x=r.x1;x<r.x2;x+=3)c.fillRect(x*T+4,(63.4+OY)*T,T*1.4,3);
+ if(fi===4){const r=R.town;c.fillStyle='#4b4b4b';c.fillRect(67*T,(62+OY)*T,(r.x2-67+1)*T,3*T);c.fillRect(112*T,(r.y1-2)*T,4*T,13*T);c.fillStyle='#e8d36a';for(let x=67;x<r.x2;x+=3)c.fillRect(x*T+4,(63.4+OY)*T,T*1.4,3);
   for(const[hx,hy,hw,hh,col]of HOUSES){const X=hx*T,Yy=(hy+OY)*T,Wd=hw*T,Hh=hh*T;c.fillStyle=XMAS()?'#e6edf2':r.floor;c.fillRect(X,Yy,Wd,Hh);if(XMAS()){c.fillStyle='#fff';c.beginPath();c.moveTo(X-6,Yy+Hh*.4-2);c.lineTo(X+Wd/2,Yy-8);c.lineTo(X+Wd+6,Yy+Hh*.4-2);c.lineTo(X+Wd/2,Yy+4);c.closePath();c.fill();}c.fillStyle='#d9cdb4';c.fillRect(X,Yy+Hh*.35,Wd,Hh*.65);c.fillStyle=col;c.beginPath();c.moveTo(X-6,Yy+Hh*.4);c.lineTo(X+Wd/2,Yy-4);c.lineTo(X+Wd+6,Yy+Hh*.4);c.closePath();c.fill();c.fillStyle='#6b4a2a';c.fillRect(X+Wd/2-8,Yy+Hh-26,16,26);c.fillStyle='#9fd3ff';c.fillRect(X+10,Yy+Hh*.5,16,14);c.fillRect(X+Wd-26,Yy+Hh*.5,16,14);}
   let sd=11;const rr=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};for(let k=0;k<40;k++){const x=(r.x1+1+rr()*(r.x2-r.x1-2))*T,y=(r.y1+1+rr()*(r.y2-r.y1-2))*T;const g=grid[ix(Math.floor(x/T),Math.floor(y/T))];if(g!==FLOOR||Math.abs(y-(63.5+OY)*T)<2.5*T)continue;c.fillStyle='#5a3a1a';c.fillRect(x-3,y,6,12);c.fillStyle=pick(['#2e7d32','#388e3c','#1b5e20']);c.beginPath();c.arc(x,y-4,12,0,7);c.fill();}}
  for(let y=Y0;y<=Y1;y++)for(let x=1;x<W-1;x++){const i=ix(x,y);if(grid[i]!==GLASS)continue;const l=roomMap[ix(x-1,y)],r=roomMap[ix(x+1,y)];if((l>=0&&rooms[l].id==='ee2')||(r>=0&&rooms[r].id==='ee2')){c.fillStyle='rgba(255,140,30,.45)';c.fillRect(x*T,y*T,T,T);}}
@@ -4006,7 +4260,7 @@ function drawAnom0(e){const c=ctx;const t=gameT;
    c.fillStyle=`rgba(90,255,60,${.35+g*.3})`;c.beginPath();c.arc(0,-26,6,Math.PI,0);c.fill();for(let k=0;k<4;k++){const dy=((gameT*14+k*9)%18);c.fillStyle='rgba(110,255,70,.8)';c.beginPath();c.arc(-9+k*6,-8+dy,1.6,0,7);c.fill();}c.lineCap='butt';break;}
   case 'ee11':case 'ee14':case 'ee16':case 'ee164':case 'ee37':case 'ee132':case 'ee34':case 'ee189':drawB15(c,e);break;
   case 'ee174':drawShee(c,e);break;
-  case 'ee318':drawHotspot(c,e);break;   case 'ee135':drawDuckMaster(c,e);break;   case 'duckm':drawDuckM(c,e);break;
+  case 'ee318':drawHotspot(c,e);break;   case 'ee135':drawDuckMaster(c,e);break;case 'aaa':drawAAA(c,e);break;case 'aad':drawAAD(c,e);break;case 'aae':drawAAE(c,e);break;case 'aaf':drawAAF(c,e);break;case 'aag':drawAAG(c,e);break;case 'aaj':drawAAJ(c,e);break;case 'aak':drawAAK(c,e);break;case 'aal':drawAAL(c,e);break;case 'aam':drawAAM(c,e);break;case 'ee173':drawJam(c,e);break;   case 'duckm':drawDuckM(c,e);break;
   case 'ee190':{drawLittle(c,e);break;}
   case 'ee193':{c.fillStyle='#4a3a2a';c.fillRect(-30,4,60,10);c.fillStyle='#9aa4ae';c.strokeStyle='#4a5260';c.lineWidth=2;c.beginPath();c.arc(0,4,18,Math.PI,0);c.closePath();c.fill();c.stroke();c.fillStyle='#2e7d32';c.beginPath();c.ellipse(0,2,13,3,0,0,7);c.fill();break;}
   case 'eeAAC':{const sl=e.sleep>0;c.fillStyle='#d8d2c8';c.strokeStyle='#5a544a';c.lineWidth=2;c.beginPath();c.ellipse(0,-14,8,10,0,0,7);c.fill();c.stroke();c.fillRect(-6,-6,12,16);c.strokeRect(-6,-6,12,16);for(const sx of [-1,1]){c.fillStyle='#e8c9a8';c.beginPath();c.ellipse(sx*10,14,11,6,sx*.3,0,7);c.fill();c.stroke();c.fillStyle='#7fae3a';for(let k=0;k<4;k++){c.beginPath();c.arc(sx*(15+k*1.2)-sx*2,10+k*2,1.8,0,7);c.fill();}c.strokeStyle='#3a2a1a';c.lineWidth=1;for(let k=0;k<5;k++){c.beginPath();c.moveTo(sx*(4+k*3),12);c.lineTo(sx*(5+k*3),9);c.stroke();}c.lineWidth=2;c.strokeStyle='#5a544a';}if(!sl){c.fillStyle='#111';c.fillRect(-4,-16,2,2);c.fillRect(2,-16,2,2);}break;}
@@ -4036,7 +4290,7 @@ function render(){const vf=VFL();if(mapDirty||mapF!==vf)renderMap(vf);const FY=F
  c.beginPath();c.rect(0,FY,W*T,FH);c.clip();const sx=clamp(vx0,0,W*T),sy=clamp(vy0,FY,FY+FH),sw=clamp(vx0+vw,0,W*T)-sx,sh=clamp(vy0+vh,FY,FY+FH)-sy;if(sw>0&&sh>0)c.drawImage(mapC,sx,sy-FY,sw,sh,sx,sy,sw,sh);
  const inView=(x,y,m)=>x>vx0-m&&x<vx0+vw+m&&y>vy0-m&&y<vy0+vh+m;
  for(const m of messes)if(inView(m.x,m.y,30))drawMess(m);
- drawFX(c,inView);drawTrio(c,inView);drawConc(c,inView);drawGong(c,inView);drawCells15(c,inView);drawStairZones(c,inView);drawHotspots(c,inView);drawRubberDucky19(c,inView);drawEraserRoom(c,inView);drawBreakExtras(c,inView);drawSunSwitch(c,inView);drawBlinkBtn(c,inView);drawScreens(c,inView);drawTurboBeams(c);drawThrown(c);
+ drawFX(c,inView);drawTrio(c,inView);drawConc(c,inView);drawGong(c,inView);drawCells15(c,inView);drawStairZones(c,inView);drawHotspots(c,inView);drawRubberDucky19(c,inView);drawF96(c,inView);drawEraserRoom(c,inView);drawBreakExtras(c,inView);drawSunSwitch(c,inView);drawBlinkBtn(c,inView);drawScreens(c,inView);drawTurboBeams(c);drawThrown(c);
  const dark6=!(P&&IN6(P)&&P.dead);
  {const r=R.ee6,u=ents.find(a=>a.type==='ee6'&&!a.dead);if(dark6&&!(u&&u.state==='rage')){}}
  for(const L of ents){if(L.type!=='ee103'||L.dead)continue;if(L!==P){const w=(gameT*3)%1;c.strokeStyle=`rgba(120,100,70,${.22*(1-w)})`;c.lineWidth=1.2;c.beginPath();c.ellipse(L.x,L.y+6,6+w*8,2+w*3,0,0,7);c.stroke();}
@@ -4094,10 +4348,10 @@ function drawSlide(){const c=ctx,s=P.inSlide;const TH=slideTH(),cy=VH/2,lvl=s.lv
  c.fillStyle='#ffe0e0';c.fillText('WASD: swim · Knife: click above/below you to cut through (into another slide) · R twice: respawn',VW/2,112);}
 function drawBanana(){const c=ctx,b=P.banana;c.fillStyle='rgba(10,8,0,.88)';c.fillRect(0,0,VW,VH);c.textAlign='center';c.font='120px system-ui';c.fillText('🍌',VW/2,VH/2-20);c.fillStyle='#ffe14a';c.font='bold 22px system-ui';
  if(b.t<1.5)c.fillText('*click* ...hello?',VW/2,VH/2+70);else{const syl=['blorb','grnn','mmf','vvsh','krr','oolo','zzt','hnnngh','wub','fff'];let s='';const n=Math.floor(b.t*7);for(let k=0;k<5;k++)s+=syl[(n+k*3)%syl.length]+' ';c.fillText('"'+s.trim()+'..."',VW/2,VH/2+70);c.font='15px system-ui';c.fillStyle='#bba';c.fillText('You can\'t put it down. ('+Math.max(0,Math.ceil(11.5-b.t))+')',VW/2,VH/2+104);}}
-function drawHUD(){const c=ctx;if(!P)return;drawStairFade();drawStairsOV();drawSkyRide();drawGongHUD();HUDR=[[0,0,300,P.kind==='h'?166:152],[VW-232,0,VW,128]];if(P.test){const w=Math.min(520,VW-340);HUDR.push([VW/2-w/2,0,VW/2+w/2,66]);}c.textAlign='left';c.textBaseline='alphabetic';
+function drawHUD(){const c=ctx;if(!P)return;drawStairFade();drawF96HUD();drawStairsOV();drawSkyRide();drawGongHUD();HUDR=[[0,0,300,P.kind==='h'?166:152],[VW-232,0,VW,128]];if(P.test){const w=Math.min(520,VW-340);HUDR.push([VW/2-w/2,0,VW/2+w/2,66]);}c.textAlign='left';c.textBaseline='alphabetic';
  const hy=P.kind==='h'&&!P.sticky?10:0,pw=270,ph=(P.kind==='h'?118:100)+hy;c.fillStyle='rgba(12,16,21,.82)';rrect(c,14,14,pw,ph,12);c.fill();c.strokeStyle='#2b3440';c.lineWidth=1;c.stroke();
  c.fillStyle='#ffe14a';c.font='bold 16px system-ui';c.fillText(P.kind==='h'?P.name:AD[P.type].name,26,38);c.fillStyle='#9fb0c2';c.font='12px system-ui';
- c.fillText(P.kind==='h'?((P.steven?'Doctor Steven · ':'')+{dclass:'D-Class',janitor:'Janitor',scientist:'Scientist',guard:'Guard',sticky:'E22 Sticky Notes'}[P.role]+(P.rogue?' · ROGUE':'')+' · Keycard L'+P.card):(CLS[P.type]||'Apollyon')+' class'+(P.disguised?' · disguised':''),26,56);
+ c.fillText(P.kind==='h'?((P.steven?'Doctor Steven · ':'')+{dclass:'D-Class',janitor:'Janitor',scientist:'Scientist',guard:'Guard',sticky:'E22 Sticky Notes'}[P.role]+(P.rogue?' · ROGUE':'')+' · '+(P.f96?'096 ':'')+'Keycard L'+P.card):(CLS[P.type]||'Apollyon')+' class'+(P.disguised?' · disguised':''),26,56);
  if(P.maxhp<1e8){c.fillStyle='#000';c.fillRect(26,64,pw-24,8);c.fillStyle=P.hp/P.maxhp>.4?'#5fdc6a':'#ff5a5a';c.fillRect(26,64,(pw-24)*clamp(P.hp/P.maxhp,0,1),8);}
  if(P.kind==='h'&&!P.sticky&&P.hunger!==undefined){const hf=clamp(P.hunger/100,0,1);c.fillStyle='#000';c.fillRect(44,77,pw-42,6);c.fillStyle=P.hunger<=0?(Math.sin(gameT*8)>0?'#ff5a5a':'#7a2020'):P.hunger<=25?'#ffb14a':'#e8a64a';c.fillRect(44,77,(pw-42)*hf,6);c.font='11px system-ui';c.fillText('🍔',26,84);}
  c.fillStyle='#e8ecf1';c.font='bold 13px system-ui';c.fillText('💵 '+S.eb+' e-bucks',26,92+hy);c.fillText('⭐ '+S.pts+' SEP pts',150,92+hy);c.fillStyle='#000';c.fillRect(150,98+hy,110,4);c.fillStyle='#ffe14a';c.fillRect(150,98+hy,110*S.prog/600,4);
