@@ -268,7 +268,7 @@ html{touch-action:manipulation}
 .like-btn{display:inline-flex;align-items:center;gap:6px}
 .like-btn img{width:24px;height:24px;object-fit:contain;transition:transform .15s}
 .like-btn:not(.liked) img{filter:grayscale(1) opacity(.6)}
-.like-btn.own:not(.liked){cursor:default;opacity:.7}
+.like-btn.own:not(.liked){opacity:.85}
 .liked-by{margin:6px 0 0;font-size:.85rem}.liked-by .linkish{font-weight:800}
 .like-btn.liked img{transform:scale(1.15) rotate(-8deg)}
 .badge.creator{background:var(--yellow);margin-left:2px}
@@ -2139,7 +2139,7 @@ function renderComments() {
       <p class="comment-text">${emojify(esc(c.text))}</p>
       ${commentImage(c)}
       <div class="comment-actions">
-        <button class="like-btn ${liked ? 'liked' : ''} ${meId && c.uid === meId ? 'own' : ''}" data-like="${c.id}" aria-pressed="${liked}" aria-label="Like" ${meId && c.uid === meId ? 'title="You can\'t heart your own post"' : ''}><img src="images/find/heart-balloon.png" alt=""> ${c.likes}</button>
+        <button class="like-btn ${liked ? 'liked' : ''} ${meId && c.uid === meId ? 'own' : ''}" data-like="${c.id}" aria-pressed="${liked}" aria-label="Like" ${meId && c.uid === meId ? 'title="You get one heart for your own posts"' : ''}><img src="images/find/heart-balloon.png" alt=""> ${c.likes}</button>
         ${c.likes ? `<button class="reply-btn" data-who-liked="${c.id}" aria-expanded="${WHO_LIKED.has(c.id)}">👀 WHO?</button>` : ''}
         <button class="reply-btn" data-reply-open="${c.id}">↩ REPLY${c.replies.length ? ` (${c.replies.length})` : ''}</button>
         <button class="btn small admin-only" data-star="${c.id}">${ME && !ME.creator ? (c.bobpick ? "★ UN-PICK" : "☆ BOB'S PICK") : c.starred ? '★ UNSTAR' : '☆ STAR'}</button>
@@ -2293,7 +2293,16 @@ $('#commentList').addEventListener('click', async e => {
   if (like) {
     if (!needLogin(() => like.click())) return;
     const c = find(like.dataset.like); if (!c) return;
-    if (c.uid === ME.uid && !c.likesMap[ME.uid]) { toast("You can't heart your own post! ❤️"); return; }   // (old hearts people gave themselves stay)
+    // you get ONE heart for your own posts: put it on your favorite (moving it takes it off the old one).
+    // People who already hearted 2+ of their own posts keep those hearts, but can't add more.
+    if (c.uid === ME.uid && !c.likesMap[ME.uid]) {
+      const mineHearted = comments.filter(x => x.uid === ME.uid && x.likesMap[ME.uid]);
+      if (mineHearted.length > 1) { toast("You already used your own-post heart! ❤️"); return; }
+      if (mineHearted.length === 1) {
+        if (!(await ask('Move your own-post heart to this post? It comes off your other post.'))) return;
+        commentDoc(mineHearted[0].id).update({ ['likes.' + ME.uid]: FV().delete() }).catch(oops('Couldn\'t move that heart.'));
+      }
+    }
     commentDoc(c.id).update({ ['likes.' + ME.uid]: c.likesMap[ME.uid] ? FV().delete() : true }).catch(oops('Couldn\'t save that like.'));
     return;
   }
@@ -4476,7 +4485,9 @@ const statsOf = uid => (ME && uid === ME.uid) ? myStats() : ((DB.profiles[uid] |
 function heartTotals() {
   const total = {}, best = {}, artist = {}, picked = {}, bobpicked = {};
   for (const c of DB.comments) {
-    const n = Object.keys(c.likes || {}).length;
+    let n = Object.keys(c.likes || {}).length;
+    // DefinitelyNotAdmin273's hearts on his own posts are a rare collectible: they show, but don't count for badges or the leaderboard
+    if (c.likes && c.likes[c.uid] && (DB.profiles[c.uid] || {}).username === 'DefinitelyNotAdmin273') n--;
     total[c.uid] = (total[c.uid] || 0) + n; best[c.uid] = Math.max(best[c.uid] || 0, n);
     if (c.fanart) artist[c.uid] = true;
     if (c.starred) picked[c.uid] = true;
