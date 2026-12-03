@@ -54,7 +54,10 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
 .hud-btns button[disabled]{opacity:.35}
 #bUse{background:#fff}#bReport{background:var(--red);color:#fff}#bCall{background:var(--yellow)}#bChomp{background:#2b0c0c;color:#ff8b7a}#bEmerge{background:#5b1515;color:#fff}
 #bCams{background:#1d2a20;color:#b7ffbf}#bSab{background:#8b0000;color:#fff}#bGrab{background:#2fb35a;color:#fff}#bTape,#bFix{background:#ffd23f}#bGhost{background:#cfe3ff}
-#bShop{background:#ff8a14;color:#fff}#tallyBtn[hidden]{display:none}
+#bShop{background:#ff8a14;color:#fff}
+.tut-box{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.tut-box #tutPick{flex-basis:100%}
+.tut-bar{position:absolute;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top));width:min(560px,94vw);z-index:9;background:#fff7d6;color:#111;border:3px solid #111;border-radius:14px;padding:8px 10px;box-shadow:4px 4px 0 #111;font-weight:700;text-align:center}
+.tut-bar[hidden]{display:none}.tut-bar #tutStep{color:#b8860b}#tallyBtn[hidden]{display:none}
 .town{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top));width:min(330px,72vw);z-index:5;background:rgba(246,243,236,.95);color:#111;border:3px solid #111;border-radius:14px;padding:8px;box-shadow:4px 4px 0 #111}
 .town[hidden]{display:none}.town .chat{height:110px}#townPop[hidden]{display:none}#townPop{margin-top:6px}.town{padding:6px 8px}#townStatus{font-size:.85rem}.town .chars button{color:#eee}
 .top-btns{position:absolute;right:10px;top:calc(52px + env(safe-area-inset-top));z-index:8;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
@@ -144,6 +147,8 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
   <img src="img/logo.png" alt="SEP: Secure, Enclose, Protect" style="height:70px;margin-top:10px">
   <h1>EMMETT DISGUISED<small>THE CROSSOVER · NWAOS x SEP FOUNDATION</small></h1>
   <p class="story">E12 Emmett got out of his cell. He can disguise himself as anyone. The creator sent the NWAOS characters to help the SEP Foundation staff. Do your tasks and find Emmett before he chomps everybody. Floating Text runs the votes.</p>
+  <div class="box tut-box"><button class="btn green" id="tutBtn">🎓 TUTORIAL</button><span class="note"><b>Recommended for new people!</b> Learn how to play with 3 computer players.</span>
+    <div class="row" id="tutPick" hidden style="margin-top:8px"><button class="btn blue" data-tut="worker">🔧 WORKER TUTORIAL</button><button class="btn red" data-tut="emmett">🦷 EMMETT TUTORIAL</button></div></div>
   <div class="box">
     <h3>PICK WHO YOU ARE</h3>
     <div class="chars" id="chars"></div>
@@ -220,6 +225,7 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
     <div class="row" style="justify-content:center;margin:10px 0"><button class="btn red" data-sab="twig">🌿 TWIG BREAKOUT</button><button class="btn yellow" data-sab="power">⚡ POWER CUT</button></div>
     <p class="note" style="color:#ddd" id="sabNote"></p><button class="btn small" id="sabClose">CANCEL</button></div></div>
   <button class="btn small" id="tallyBtn" hidden style="position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5">CONTINUE ▶</button>
+  <div class="tut-bar" id="tutBar" hidden><div><b id="tutStep"></b> <span id="tutText"></span></div><div class="row" style="justify-content:center;gap:6px;margin-top:6px"><button class="btn small yellow" id="tutSkip">SKIP STEP ▶</button><button class="btn small" id="tutEnd">✕ END TUTORIAL</button></div></div>
   <div class="town" id="townBox" hidden><div id="townStatus"></div>
     <div class="row" style="margin-top:6px;justify-content:center;gap:6px"><button class="btn small blue" id="townChatBtn">💬 CHAT</button><button class="btn small" id="townMenu">⚙️ MENU</button><button class="btn small red" id="townLeave">LEAVE</button></div>
     <div id="townPop" hidden><div class="chat" id="townChat"></div>
@@ -262,7 +268,7 @@ const EM = {
   vision: 5.6, emmettVision: 7,
   botTask: [9, 14], wander: 0.3, loneR: 3.5, witnessR: 4, huntR: 16,   // computer players: seconds per task; Emmett hunts someone with nobody else within loneR
   pick: { who: store.get('who', 'sweater'), mode: store.get('mode', 'regular'), bots: store.get('bots', 7), colors: store.get('colors', {}), role: 'random', ctl: store.get('ctl', 'float'), mysp: +store.get('mysp', 1) || 1 },
-  maxPlayers: 15,
+  maxPlayers: 20,
 };
 // game settings (the host picks them online)
 // reach = chomp distance between the middles of the two characters (1 = touching, 2 = a one-player gap, 3 = a two-player gap)
@@ -306,7 +312,7 @@ const cleanSet = s => { const o = Object.assign({}, DEF_SET); for (const [k, , o
 const speedName = v => `×${(+v).toFixed(2).replace(/0$/, '')}${v < 1 ? ' 🐌' : v >= 2.5 ? ' 💨💨' : v >= 1.75 ? ' 💨' : v > 1 ? ' ⚡' : ' (normal)'}`;
 EM.pick.set = cleanSet(store.get('set', {}));
 // one Emmett for every 5 players, 3 at most (the cloning machine made copies!)
-const autoEmmetts = n => Math.max(1, Math.min(3, Math.floor(n / 5)));
+const autoEmmetts = n => Math.max(1, Math.min(4, Math.floor(n / 5)));   // 20 players: 4 Emmetts
 const emmettsFor = (n, set) => Math.max(1, Math.min(set.emm === 'auto' ? autoEmmetts(n) : +set.emm, Math.floor((n - 1) / 3) || 1));
 // characters: NWAOS (animations from the Lava Ball video) + SEP Foundation staff (drawn like the SEP game, plain black skin)
 const WALK = {"bba":{"walk":[10,128,128,64,46],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"b":[102,113,65]},"cyfatg-paper":{"walk":[11,171,126,86,50],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"b":[108,113,58]},"find-xmas":{"walk":[11,171,126,86,50],"b":[160,113,66]}};
@@ -614,7 +620,7 @@ function renderMenu() {
   if (sel.sep) $('#colors').innerHTML = Object.entries(COLORS).map(([n, hex]) => `<button type="button" data-color="${n}" aria-pressed="${(EM.pick.colors[sel.id] || DEFAULT_COLOR[sel.id]) === n}" title="${n}" style="background:${hex}"></button>`).join('');
   $$('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === EM.pick.mode));
   $('#modeNote').textContent = EM.pick.mode === 'emerge' ? 'EMERGE: Emmett has to EMERGE first, and everyone can see his real form until he chomps someone.' : 'REGULAR: Emmett just CHOMPS whoever is next to him and goes right back into his disguise.';
-  if (!$('#botSlider')) $('#bots').innerHTML = `<input type="range" id="botSlider" min="1" max="14" step="1" style="flex:1;min-width:180px;accent-color:#ffd23f"><b id="botNum" style="min-width:150px"></b>`;
+  if (!$('#botSlider')) $('#bots').innerHTML = `<input type="range" id="botSlider" min="1" max="19" step="1" style="flex:1;min-width:180px;accent-color:#ffd23f"><b id="botNum" style="min-width:150px"></b>`;
   $('#botSlider').value = EM.pick.bots; $('#botNum').textContent = `🤖 ${EM.pick.bots} computer player${EM.pick.bots === 1 ? '' : 's'}`;
   renderSettings();
   const inRoom = !!NET.room; $('#offlineBox').hidden = inRoom && !(NET.host && !NET.quick);
@@ -650,7 +656,7 @@ $('#settings').addEventListener('input', e => { const k = e.target.dataset.range
   EM.pick.set[k] = +e.target.value; const lab = $(`[data-rlab="${k}"]`); if (lab) lab.textContent = speedName(EM.pick.set[k]); store.set('set', EM.pick.set);
   if (NET.host && NET.room) rref(`rooms/${NET.room}/meta`).update({ set: EM.pick.set }); });
 $('#settings').addEventListener('change', e => { if (e.target.dataset.range) { e.target.blur(); renderMenu(); } });
-$('#bots').addEventListener('input', e => { if (e.target.id === 'botSlider') { EM.pick.bots = Math.max(1, Math.min(14, +e.target.value)); store.set('bots', EM.pick.bots); renderMenu(); } });
+$('#bots').addEventListener('input', e => { if (e.target.id === 'botSlider') { EM.pick.bots = Math.max(1, Math.min(19, +e.target.value)); store.set('bots', EM.pick.bots); renderMenu(); } });
 $('#ctlMode').addEventListener('click', e => { const b = e.target.closest('[data-ctl]'); if (b) { EM.pick.ctl = b.dataset.ctl; store.set('ctl', EM.pick.ctl); renderMenu(); } });
 $('#mySpeed').addEventListener('input', e => { EM.pick.mysp = Math.round(+e.target.value * 10) / 10; store.set('mysp', EM.pick.mysp); renderMenu(); });
 // my own speed: online it can only make me slower
@@ -679,14 +685,12 @@ function startGame(list, opts = {}) {
   setMap(set.map);
   const offline = !list;
   if (!list) {   // offline: you + computer players
-    const pool = shuffle(CHARS.filter(c => c.id !== me.id && c.id !== 'stickman' && c.id !== 'find-xmas'));
-    list = [{ id: 'me', uid: ME ? ME.uid : 'me', look: myLook(), label: ME ? ME.username : 'YOU', ctl: 'local' },
-      ...pool.slice(0, EM.pick.bots).map((c, i) => ({ id: 'bot' + i, look: botLook(c), label: c.name, ctl: 'bot', bot: true }))];
+    list = [{ id: 'me', uid: ME ? ME.uid : 'me', look: myLook(), label: ME ? ME.username : 'YOU', ctl: 'local' }, ...botList(opts.bots || EM.pick.bots, me.id)];
   }
   const players = list.map((o, i) => mkPlayer(o, i, list.length));
   const ne = emmettsFor(players.length, set);
   // playing alone: you can pick to be Emmett or a worker (RANDOM unless you pick)
-  const role = offline ? EM.pick.role : 'random', meP = players[0], bots = shuffle(players.slice(1));
+  const role = offline ? (opts.role || EM.pick.role) : 'random', meP = players[0], bots = shuffle(players.slice(1));
   const emms = opts.emmetts ? players.filter(p => opts.emmetts.includes(p.id))
     : role === 'emmett' ? [meP, ...bots.slice(0, ne - 1)] : role === 'worker' ? bots.slice(0, ne) : shuffle(players).slice(0, ne);
   emms.forEach(p => p.emmett = true);
@@ -704,6 +708,19 @@ function startGame(list, opts = {}) {
   openStage();
 }
 const botLook = c => c.sep ? `${c.id}@${pick(Object.keys(COLORS))}` : c.id;
+const cap = w => w[0].toUpperCase() + w.slice(1);
+// the computer players: different characters first; SEP staff get a uniform color and are named after it ("SEP Guard Blue").
+// With lots of computer players, more SEP staff in other colors fill in, so everyone can tell them apart.
+function botList(n, skip) {
+  const nw = shuffle(CHARS.filter(c => !c.sep && c.id !== skip && c.id !== 'stickman' && c.id !== 'find-xmas'));
+  const staff = shuffle(CHARS.filter(c => c.sep).flatMap(c => Object.keys(COLORS).map(col => ({ c, col }))));
+  const out = [], half = Math.ceil(n * 0.6);
+  for (const c of nw.slice(0, half)) out.push({ look: c.id, label: c.name });
+  for (const { c, col } of staff) { if (out.length >= n) break; if (out.some(o => o.c === c && out.filter(q => q.c === c).length >= 3)) continue; out.push({ c, look: `${c.id}@${col}`, label: `${c.name} ${cap(col)}` }); }
+  for (const c of nw.slice(half)) { if (out.length >= n) break; out.push({ look: c.id, label: c.name }); }
+  for (const { c, col } of staff) { if (out.length >= n) break; if (!out.some(o => o.look === `${c.id}@${col}`)) out.push({ look: `${c.id}@${col}`, label: `${c.name} ${cap(col)}` }); }
+  return shuffle(out.slice(0, n)).map((o, i) => ({ id: 'bot' + i, look: o.look, label: o.label, ctl: 'bot', bot: true }));
+}
 const walkSrc = c => c.id === 'piece2763' ? 'img/piece2763-walk.png' : `../images/lava/${c.id}-walk.png`;   // Piece 2763 gets a filled-in (not see-through) strip here
 function loadLook(look) { const c = charById(look); img(c.sep ? `img/${c.id}-${colorOf(look)}-walk.png` : WALK[c.id] ? walkSrc(c) : charPic(look)); }
 function openStage() {
@@ -713,6 +730,7 @@ function openStage() {
 }
 let LOOP = 0;   // only one game loop runs at a time (the Town lobby turns into the game)
 function closeStage() {
+  TUT.on = false; $('#tutBar').hidden = true;
   leaveTown(); sndStop(); KILL.on = false;
   $('#sabBox').hidden = true;
   closeMap(); closeCams(); SC.open = false; $('#scBox').hidden = true; $('#scBtn').hidden = true;
@@ -894,6 +912,7 @@ function ghostStep(dt) {
 }
 
 function taskDone(p, id) {
+  if (G.tut === 'emmett' && p.bot) return;   // Emmett tutorial: the computer workers can't win by tasks while you're learning
   if (p.emmett || !p.tasks.includes(id) || p.done.includes(id)) return;
   p.done.push(id);
   if (+G.set.visual) {   // visual tasks: everyone nearby sees it happen (with VISUAL TASKS off, nothing shows)
@@ -1037,6 +1056,7 @@ function voteScores(p) {
   return sc;
 }
 function botVote(p) {
+  if (G.tut) return 'skip';   // the tutorial is for learning: nobody gets thrown in
   const alive = id => { const o = G.players.find(q => q.id === id); return o && o.alive && !o.copied && o !== p; };
   if (p.emmett) {   // stick to the Emmett chat plan, or pile on whoever people are blaming, or skip
     if (p.blameId && alive(p.blameId) && !G.players.find(o => o.id === p.blameId).emmett) return p.blameId;
@@ -1740,6 +1760,65 @@ function soundBtn() { const b = $('#sndBtn'); if (b) b.textContent = SND.on ? '�
 $('#sndBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SND.on = !SND.on; store.set('sound', SND.on); splashUnlock(); const m = sndOut(); if (m) m.gain.value = SND.on ? 1 : 0; soundBtn(); });
 soundBtn();
 
+/* ---------- TUTORIALS: a Worker one and an Emmett one, with 3 computer players and little signs that tell you what to do ---------- */
+const TUT = { on: false, kind: '', i: 0, t: 0, x0: 0, y0: 0, stand: 0, sawMap: false, sawSlide: false };
+const nearestSpot = list => list.filter(Boolean).sort((a, b) => dist(G.me, a) - dist(G.me, b))[0];
+const myTodo = () => { const mv = meView(); return mv.tasks.filter(id => !mv.done.includes(id)).map(id => id === 'feed' && mv.bread ? FEED().map(p => ({ x: p.x, y: p.y - 1 })) : [TASKS[id]]).flat(); };
+const TUT_STEPS = {
+  worker: [
+    { t: "👋 Welcome, worker! Put your finger anywhere and drag to walk (or use the arrow keys / WASD).", done: () => G.me.walkT - TUT.w0 > 3 },
+    { t: "🗺️ Tap 🗺️ MAP (top right, or press M). It shows where you are and your tasks (yellow ◆). Then close it.", done: () => (TUT.sawMap = TUT.sawMap || MAPV.open) && !MAPV.open },
+    { t: "✋ Follow the yellow arrow to a task and press USE. Do the little game to finish it!", target: () => nearestSpot(myTodo()), done: () => G.me.done.length >= 1 },
+    { t: "💀 Oh no, someone got chomped! Find the body and press REPORT.", enter: tutBody, target: () => G.bodies[0], done: () => G.phase === 'meeting' },
+    { t: "🗳️ A vote! Read the chat, then tap who you think is Emmett (or SKIP) and press YES.", done: () => G.phase !== 'meeting' || (G.meet && G.meet.votes[G.me.id]) },
+    { t: "🎉 You've got it! Keep doing tasks and find Emmett. Tip: if you see someone \"feeding\" the Egg, that's Emmett!", end: true },
+  ],
+  emmett: [
+    { t: "🦷 You're EMMETT! You still look like your character, so nobody knows. Drag anywhere to walk.", done: () => G.me.walkT - TUT.w0 > 3 },
+    { t: "😇 Act normal: stand at a yellow ◆ task for a few seconds to look busy (you can't really do it).", target: () => nearestSpot(myTodo()), done: () => TUT.stand > 3 },
+    { t: "🎯 Find someone ALONE and get close. When 🦷 CHOMP shows up, press it (or Q)!", enter: () => { G.me.cd = 0; }, target: () => crewAlive().filter(p => !p.copied).sort((a, b) => dist(G.me, a) - dist(G.me, b))[0], done: () => G.me.kills >= 1 },
+    { t: "💦 Get away! Walk to a water slide (blue puddle) and press 💦 SLIDE (V). Pick where to pop out with ◀ ▶, then hop out.", target: () => nearestSpot(MAP.slides), done: () => (TUT.sawSlide = TUT.sawSlide || G.me.inSlide != null) && G.me.inSlide == null },
+    { t: "🚨 Press 🚨 SABOTAGE and pick one. It keeps the workers busy (and Twig might escape!).", enter: () => { G.sabCd = 0; G.t = Math.max(G.t, SAB.first + 1); }, done: () => !!G.sab },
+    { t: "🗳️ Someone called a vote! Blame someone else: type their name in the chat, then vote for them.", enter: () => setTimeout(() => { if (TUT.on && G && G.phase === 'play') { const b = crewAlive().find(p => p.bot); if (b) startMeeting(b, 'call'); } }, 2500), done: () => G.meet && G.meet.votes[G.me.id] },
+    { t: "🎉 Nice, you're a sneaky Emmett! Keep chomping when nobody's looking. Chomp everyone else to win!", end: true },
+  ],
+};
+function tutBody() {   // a computer worker gets chomped somewhere near you (but not right in front of you)
+  const v = crewAlive().filter(p => p.bot && !p.emmett).sort((a, b) => dist(G.me, b) - dist(G.me, a))[0]; if (!v) return;
+  const spot = (() => { for (let d = 6; d < 20; d += 2) for (let a = 0; a < 8; a++) { const x = G.me.x + Math.cos(a) * d, y = G.me.y + Math.sin(a) * d; if (isWalk(x, y) && floorOf(y) === floorOf(G.me.y)) return { x, y }; } return { x: v.x, y: v.y }; })();
+  v.x = spot.x; v.y = spot.y; v.alive = false; v.killedBy = 'Emmett'; G.bodies.push({ id: v.id, x: v.x, y: v.y, look: v.look, label: v.label }); G.deadLog.push({ i: v.id, l: v.label, c: v.look });
+}
+function startTutorial(kind) {
+  TUT.on = true; TUT.kind = kind; TUT.i = -1; TUT.sawMap = TUT.sawSlide = false; TUT.stand = 0;
+  startGame(null, { set: cleanSet({ map: 'small', sabs: kind === 'emmett' ? 1 : 0, groles: 0, emm: 1, aggro: 'chill' }), bots: 3, role: kind, tut: kind });
+  G.tut = kind; tutNext();
+}
+function tutNext() { TUT.i++; const st = TUT_STEPS[TUT.kind][TUT.i]; if (!st) return; TUT.t = 0; TUT.x0 = G.me.x; TUT.y0 = G.me.y; TUT.w0 = G.me.walkT; TUT.stand = 0; if (st.enter) st.enter(); tutRender(); }
+function tutRender() { const steps = TUT_STEPS[TUT.kind], st = steps[TUT.i]; $('#tutBar').hidden = !TUT.on || !st; if (!st) return;
+  $('#tutStep').textContent = st.end ? '🎓 DONE!' : `🎓 STEP ${TUT.i + 1} / ${steps.length - 1}:`; $('#tutText').textContent = st.t; $('#tutSkip').hidden = !!st.end; }
+function tutTick(dt) {
+  if (!TUT.on || !G || G.client || !G.tut) return; const st = TUT_STEPS[TUT.kind][TUT.i]; if (!st) return; TUT.t += dt;
+  // keep the computer Emmett calm until you've learned to report (Worker tutorial), and workers slow in the Emmett tutorial
+  if (TUT.kind === 'worker' && TUT.i < 3) for (const p of G.players) if (p.bot && p.emmett) p.cd = Math.max(p.cd, 5);
+  if (TUT.kind === 'emmett' && st.target && TUT.i === 1) { const t = st.target(); if (t && dist(G.me, t) < 1.4) TUT.stand += dt; }
+  if (G.phase === 'over') { TUT.on = false; $('#tutBar').hidden = true; return; }
+  if (st.done && TUT.t > 0.5 && st.done()) tutNext();
+}
+function endTutorial() { TUT.on = false; $('#tutBar').hidden = true; if (G && G.tut) { G.tut = null; closeStage(); } }
+$('#tutBtn').addEventListener('click', () => { $('#tutPick').hidden = !$('#tutPick').hidden; });
+$('#tutPick').addEventListener('click', e => { const b = e.target.closest('[data-tut]'); if (b) startTutorial(b.dataset.tut); });
+$('#tutSkip').addEventListener('click', () => { if (TUT.on) tutNext(); });
+$('#tutEnd').addEventListener('click', endTutorial);
+// a big yellow arrow pointing at what the tutorial wants you to go to
+function tutArrow(W, H) {
+  if (!TUT.on || !G.tut || G.phase !== 'play') return; const st = TUT_STEPS[TUT.kind][TUT.i]; if (!st || !st.target) return; const t = st.target(); if (!t || floorOf(t.y) !== floorOf(G.me.y)) return;
+  const U = Math.min(W, H) / (W < 700 ? 9 : 13), dx = (t.x - G.me.x) * U, dy = (t.y - G.me.y) * U, now = performance.now() / 1000;
+  if (Math.abs(dx) < W / 2 - 40 && Math.abs(dy) < H / 2 - 40) { const bob = Math.sin(now * 6) * 6; g.save(); g.translate(W / 2 + dx, H / 2 + dy - U * 1.6 + bob); g.fillStyle = '#ffd23f'; g.strokeStyle = '#111'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, 16); g.lineTo(-14, -4); g.lineTo(-6, -4); g.lineTo(-6, -20); g.lineTo(6, -20); g.lineTo(6, -4); g.lineTo(14, -4); g.closePath(); g.fill(); g.stroke(); g.restore(); return; }
+  const a = Math.atan2(dy, dx), r = Math.min(W, H) / 2 - 50; g.save(); g.translate(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); g.rotate(a); g.fillStyle = '#ffd23f'; g.strokeStyle = '#111'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(24, 0); g.lineTo(-12, -16); g.lineTo(-12, 16); g.closePath(); g.fill(); g.stroke(); g.restore();
+}
+
 /* ---------- drawing ---------- */
 let cv = $('#cv'), g = cv.getContext('2d'), DPR = 1;
 function sizeCanvas() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * DPR); cv.height = Math.round(cv.clientHeight * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); }
@@ -1751,7 +1830,7 @@ function frame(now, id) {
   if (G.client) follow(dt); else { step(dt); if (G.host) broadcast(now); }
   draw(now / 1000);
   drawCams(now / 1000); tvUpdate(); tvStatic();
-  if (!G.lobby) { killCheck(); drawKill(cv.clientWidth, cv.clientHeight); } sndTick(dt);
+  if (!G.lobby) { killCheck(); drawKill(cv.clientWidth, cv.clientHeight); } sndTick(dt); tutTick(dt);
   hud();
   requestAnimationFrame(t => frame(t, id));
 }
@@ -2019,7 +2098,7 @@ function draw(time, V) {
   }
   if (V) return;
   if (MAP.floors.length > 1 && F.name) { g.textAlign = 'center'; g.font = `900 ${Math.max(12, U * 0.3)}px system-ui`; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(`📍 ${roomOf(cam.x, cam.y).outside ? 'THE TOWN' : F.name}`, W / 2, 26); }
-  if (G.phase === 'play') drawBanners(W, H, time);
+  if (G.phase === 'play') { drawBanners(W, H, time); tutArrow(W, H); }
   if (G.phase === 'intro') drawIntro(W, H, time);
   if (G.phase === 'eject') drawEject(W, H, time);
   if (G.phase === 'tally') drawTally(W, H, time);
@@ -2416,7 +2495,7 @@ function netStart(fill) {
   const humans = Object.entries(NET.players).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)), used = new Set(humans.map(([, p]) => baseOf(p.who)));
   const list = humans.map(([uid, p]) => ({ id: uid, uid, look: p.who, label: p.name, ctl: uid === ME.uid ? 'local' : uid }));
   const want = fill != null ? fill : NET.quick ? 0 : EM.pick.bots;
-  shuffle(CHARS.filter(c => !used.has(c.id) && c.id !== 'stickman' && c.id !== 'find-xmas')).slice(0, Math.min(want, EM.maxPlayers - list.length)).forEach((c, i) => list.push({ id: 'bot' + i, look: botLook(c), label: c.name, ctl: 'bot', bot: true }));
+  botList(Math.min(want, EM.maxPlayers - list.length) + used.size, null).filter(b => !used.has(b.look) && !(charById(b.look).sep ? false : used.has(baseOf(b.look)))).slice(0, Math.min(want, EM.maxPlayers - list.length)).forEach(b => list.push(b));
   startGame(list, { host: true, mode: NET.meta.mode || EM.pick.mode, set: NET.meta.set || EM.pick.set });
   NET.round = (NET.round || 0) + 1; NET.lastSend = 0; NET.sentSecret = {};
   rref(`lobby/${NET.room}/open`).set(false);
