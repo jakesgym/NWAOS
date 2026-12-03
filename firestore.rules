@@ -5,22 +5,27 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+    // isAdmin() = the creator (Eli) only. isMod() = an admin: Eli or Bob.
     function isAdmin() { return signedIn() && request.auth.token.email == 'nwaosmaker372@fans.nwaos.com'; }
-    // DefinitelyNotAdmin273: the creator's normal fan account, approved from the start
-    function isAlt() { return signedIn() && request.auth.token.email == 'definitelynotadmin273@fans.nwaos.com'; }
+    function isBob() { return signedIn() && request.auth.token.email == 'bob@fans.nwaos.com'; }
+    function isMod() { return isAdmin() || isBob(); }
+    // DefinitelyNotAdmin273 and wimpybob: the admins' normal fan accounts, approved from the start
+    function isAlt() { return signedIn() && request.auth.token.email in ['definitelynotadmin273@fans.nwaos.com', 'wimpybob@fans.nwaos.com']; }
+    // the admins and their alts can't be banned (the admins can't ban each other)
+    function isProtected(name) { return name.lower() in ['nwaosmaker372', 'definitelynotadmin273', 'bob', 'wimpybob']; }
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function hasAccount() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
-    function approved() { return isAdmin() || (hasAccount() && me().status == 'approved'); }
-    function notBanned() { return isAdmin() || (hasAccount() && me().status != 'banned'); }
+    function approved() { return isMod() || (hasAccount() && me().status == 'approved'); }
+    function notBanned() { return isMod() || (hasAccount() && me().status != 'banned'); }
     function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
 
     // ---------- accounts ----------
     match /users/{uid} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow read: if isMod() || (signedIn() && request.auth.uid == uid);
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.username is string
         && request.auth.token.email == request.resource.data.username.lower() + '@fans.nwaos.com'
-        && request.resource.data.status == (isAdmin() || isAlt() ? 'approved' : 'new')
+        && request.resource.data.status == (isMod() || isAlt() ? 'approved' : 'new')
         && request.resource.data.keys().hasOnly(['username', 'status', 'created', 'save']);
       // You can update your own saved games, and ask for a new username once a month.
       // Only the creator can approve, ban, or change a username.
@@ -32,13 +37,14 @@ service cloud.firestore {
             && request.resource.data.nameRequest.name.matches('^[A-Za-z0-9_]{3,20}$')
             && request.resource.data.nameRequest.time == request.time
             && (!('nameRequest' in resource.data) || request.time > resource.data.nameRequest.time + duration.value(30, 'd')))
-        || (isAdmin() && onlyChanged(['status', 'username', 'login', 'nameRequest'])
-            && request.resource.data.status in ['new', 'approved', 'banned']);
+        || (isMod() && onlyChanged(['status', 'username', 'login', 'nameRequest'])
+            && request.resource.data.status in ['new', 'approved', 'banned']
+            && !(request.resource.data.status == 'banned' && isProtected(resource.data.username)));
       allow delete: if isAdmin();
 
       // login log: you add your own log-ins; only you (and the creator) can see them
       match /logins/{id} {
-        allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+        allow read: if isMod() || (signedIn() && request.auth.uid == uid);
         allow create: if signedIn() && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['time', 'device', 'how', 'dev'])
           && request.resource.data.time == request.time
@@ -56,20 +62,20 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.auth.token.email == request.resource.data.login + '@fans.nwaos.com'
         && request.resource.data.keys().hasOnly(['uid', 'login']);
-      allow update, delete: if isAdmin();
-      allow create: if isAdmin();
+      allow update, delete: if isMod();
+      allow create: if isMod();
     }
 
     // ---------- public profiles: picture, game numbers for badges (approved accounts only) ----------
     match /profiles/{uid} {
       allow read: if true;
-      allow create, update: if isAdmin() || (approved() && request.auth.uid == uid
+      allow create, update: if isMod() || (approved() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['username', 'pfp', 'stats', 'friend', 'special', 'updated'])
         && request.resource.data.username == me().username
         && request.resource.data.get('friend', false) == (resource == null ? false : resource.data.get('friend', false))
         && request.resource.data.get('special', false) == (resource == null ? false : resource.data.get('special', false))
         && request.resource.data.pfp is string && request.resource.data.pfp != 'snail-palooza');
-      allow delete: if isAdmin();
+      allow delete: if isMod();
     }
 
     // ---------- news posts (creator only) ----------
@@ -91,7 +97,7 @@ service cloud.firestore {
         && request.resource.data.starred == false && request.resource.data.fanart == false
         && request.resource.data.get('badges', []) is list && request.resource.data.get('badges', []).size() <= 3
         && request.resource.data.keys().hasOnly(['uid', 'name', 'tag', 'text', 'time', 'likes', 'replies', 'creator', 'starred', 'fanart', 'pic', 'pfp', 'badges']);
-      allow update: if isAdmin()
+      allow update: if isMod()
         // like / unlike: only your own heart changes
         || (notBanned() && onlyChanged(['likes'])
             && request.resource.data.likes.diff(resource.data.likes).affectedKeys().hasOnly([request.auth.uid]))
@@ -103,19 +109,19 @@ service cloud.firestore {
             && request.resource.data.replies[resource.data.replies.size()].name == me().username
             && request.resource.data.replies[resource.data.replies.size()].creator == false
             && request.resource.data.replies[resource.data.replies.size()].text.size() <= 300);
-      allow delete: if isAdmin();
+      allow delete: if isMod();
     }
 
     // ---------- fan pictures (hidden until the creator approves) ----------
     match /pics/{id} {
-      allow read: if resource.data.status == 'approved' || isAdmin()
+      allow read: if resource.data.status == 'approved' || isMod()
         || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if approved()
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == (isAdmin() ? 'approved' : 'pending')
+        && request.resource.data.status == (isMod() ? 'approved' : 'pending')
         && request.resource.data.image is string && request.resource.data.image.size() < 900000
         && request.resource.data.keys().hasOnly(['uid', 'image', 'status', 'time']);
-      allow update, delete: if isAdmin();
+      allow update, delete: if isMod();
     }
 
     // ---------- voting ----------
@@ -139,17 +145,17 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['badge', 'to', 'by', 't'])
         && id == request.resource.data.badge + '_' + request.resource.data.to
         && request.resource.data.by == request.auth.uid
-        && (isAdmin()
+        && (isMod()
             || (request.resource.data.badge == 'gd-voice' && request.auth.uid == 'KdFwcEPy3RadC3UzGCALIWHLUP53')
             || (request.resource.data.badge == 'p2763-voice' && request.auth.uid == 'Jw8Q90FYWfWETAzSNZtvkHYNrya2')
             || (request.resource.data.badge == 'piece2763-char' && request.auth.uid in ['Jw8Q90FYWfWETAzSNZtvkHYNrya2', 'KdFwcEPy3RadC3UzGCALIWHLUP53', 'N99i05HNtSRNY9kIa4NCbnxCgku1']));
-      allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
+      allow delete: if isMod() || (signedIn() && resource.data.by == request.auth.uid);
     }
 
-    // ---------- Golden Clicker (2x snail pokes for a while): only the creator gives it ----------
+    // ---------- Golden Clicker (2x snail pokes for a while): the admins give it ----------
     match /golden/{uid} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isMod();
     }
 
     // ---------- gifts: saved progress for a username (when an account has to be remade) ----------
@@ -160,9 +166,9 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
     }
 
-    // ---------- creator-only secrets (DefinitelyNotAdmin273's password, so switching works on any device) ----------
+    // ---------- each admin's own secret (their alt's password, so switching works on any device) ----------
     match /secret/{doc} {
-      allow read, write: if isAdmin();
+      allow read, write: if (isAdmin() && doc == 'alt') || (isBob() && doc == 'bobalt');
     }
 
     // ---------- site settings (creator only) ----------

@@ -328,7 +328,7 @@ const charPic = look => { const c = charById(look);
 // Trophy Stickman: only with the NWAOS Ending badge (from Get the Trophy), or for the creator
 const hasTrophyBadge = () => { try { return localStorage.getItem('nwaos_trophyBadge') === 'true'; } catch { return false; } };
 const hasPresent = () => { try { return localStorage.getItem('nwaos_xmasPresent') === 'true'; } catch { return false; } };
-const isCreator = () => !!(ME && ME.username.toLowerCase() === 'nwaosmaker372');
+const isCreator = () => !!(ME && ['nwaosmaker372', 'bob'].includes(ME.username.toLowerCase()));   // the admins (Eli and Bob)
 const canPlay = id => id === 'stickman' ? hasTrophyBadge() || isCreator() : id === 'find-xmas' ? hasPresent() || isCreator() : true;
 const myLook = () => { const c = charById(EM.pick.who); return c.sep ? `${c.id}@${EM.pick.colors[c.id] || DEFAULT_COLOR[c.id]}` : c.id; };
 const imgs = {};

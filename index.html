@@ -332,6 +332,8 @@ body.is-admin .snail-toy .snail-set{display:flex !important}
 
 /* ---------- admin ---------- */
 .admin-only{display:none !important}
+.creator-only{display:none !important}
+body.is-creator .creator-only{display:block !important}
 body.is-admin .admin-only{display:block !important}
 body.is-admin .admin-only.flex{display:flex !important}
 .admin-panel{background:#ffe9e7;border-style:dashed;margin-top:26px}
@@ -874,7 +876,7 @@ body.ttt-full{overflow:hidden}
       <span class="hand">straight from Eli's desk</span>
     </div>
 
-    <div class="box admin-panel admin-only" style="margin:0 0 26px">
+    <div class="box admin-panel creator-only" style="margin:0 0 26px">
       <h3>NEW POST</h3>
       <form id="postForm">
         <div class="row">
@@ -915,7 +917,7 @@ body.ttt-full{overflow:hidden}
       <p class="form-note" id="pollTotal" style="margin-top:12px"></p>
     </div>
 
-    <div class="box admin-panel admin-only">
+    <div class="box admin-panel creator-only">
       <h3>ADD OFFLINE / EXTERNAL VOTES</h3>
       <p class="form-note">For votes from YouTube comments, Discord, school, etc. Use negative numbers to fix mistakes.</p>
       <form id="offlineForm">
@@ -1111,6 +1113,11 @@ body.ttt-full{overflow:hidden}
       <p class="form-note" id="lbNote"></p>
       <ol class="lb-list" id="lbList"></ol>
     </div>
+    <div class="box" id="lbAdminBox" hidden style="margin-top:18px">
+      <h3>⭐ ADMIN LEADERBOARD</h3>
+      <p class="form-note">Eli and Bob go here, so everyone else gets a real shot at #1.</p>
+      <ol class="lb-list" id="lbAdmin"></ol>
+    </div>
   </section>
 
   <section class="page" id="music" aria-labelledby="music-title">
@@ -1136,9 +1143,9 @@ body.ttt-full{overflow:hidden}
 
 <dialog id="altDialog">
   <form id="altForm">
-    <h3>DefinitelyNotAdmin273</h3>
-    <p class="form-note">Your totally normal, definitely-not-the-creator account. Type its password one last time. After this, switching is one tap on every device.</p>
-    <div class="field"><label for="altCode">Password for DefinitelyNotAdmin273</label><input id="altCode" type="password" minlength="6" autocomplete="new-password" required></div>
+    <h3 id="altName">DefinitelyNotAdmin273</h3>
+    <p class="form-note">Your totally normal, definitely-not-an-admin account. Type its password one last time. After this, switching is one tap on every device.</p>
+    <div class="field"><label for="altCode" id="altLabel">Password for DefinitelyNotAdmin273</label><input id="altCode" type="password" minlength="6" autocomplete="new-password" required></div>
     <div class="row">
       <button class="btn green" type="submit" id="altGo">SWITCH</button>
       <button class="btn white" type="button" id="altCancel">CANCEL</button>
@@ -1556,7 +1563,13 @@ const store = {
 let db = null, auth = null, rtdb = null;
 // The creator can keep two accounts signed in at once and flip between them:
 // the main one, and "DefinitelyNotAdmin273" (a normal fan account that starts approved).
-const ALT_NAME = 'DefinitelyNotAdmin273';
+// Two admins: the creator (Eli) and Bob. Each one flips to their own normal account (never the other's).
+const ADMINS = { nwaosmaker372: { alt: 'DefinitelyNotAdmin273', secret: 'alt' }, bob: { alt: 'wimpybob', secret: 'bobalt' } };
+const ALT_NAMES = ['definitelynotadmin273', 'wimpybob'];
+const PROTECTED = ['nwaosmaker372', 'definitelynotadmin273', 'bob', 'wimpybob'];   // the admins can't ban each other (or each other's alts)
+const loginOf = email => (email || '').split('@')[0].toLowerCase();
+let ALT_NAME = 'DefinitelyNotAdmin273', ALT_SECRET = 'alt';   // set to the signed-in admin's own alt below
+const setAltFor = login => { const A = ADMINS[login]; if (A) { ALT_NAME = A.alt; ALT_SECRET = A.secret; } };
 let mainAuth = null, altAuth = null, creatorBehind = false;
 const altMode = (() => { try { return localStorage.getItem('nwaos_mode') === 'alt'; } catch { return false; } })();
 try {
@@ -1666,33 +1679,33 @@ if (auth) auth.onAuthStateChanged(async user => {
   [picsUnsub, usersUnsub, meUnsub].forEach(f => f && f());
   picsUnsub = usersUnsub = meUnsub = null; DB.picsMine = {}; DB.users = [];
   if (!user) {
-    ME = null; document.body.classList.remove('is-admin');
+    ME = null; document.body.classList.remove('is-admin', 'is-creator');
     if (altMode) { setMode('main'); location.reload(); return; }   // the not-admin account logged out: back to the creator
     renderAll(); updateCreatorSide();
     if (!leavingPage && store.get('openGate', false)) { rawSet('openGate', false); openGate('login'); }
     return;
   }
-  const admin = user.email === emailFor(CONFIG.creatorNickname);
-  const isAlt = user.email === emailFor(ALT_NAME);
+  const login = loginOf(user.email), admin = !!ADMINS[login], creator = user.email === emailFor(CONFIG.creatorNickname);
+  const isAlt = ALT_NAMES.includes(login); setAltFor(login);
   const ref = db.collection('users').doc(user.uid);
   try {
     let snap = await ref.get();
     if (!snap.exists) {
-      const name = admin ? CONFIG.creatorNickname : isAlt ? ALT_NAME
+      const name = creator ? CONFIG.creatorNickname : isAlt ? ALT_NAME
         : (pendingName && emailFor(pendingName) === user.email ? pendingName.trim() : user.email.split('@')[0]);
       await ref.set({ username: name, status: admin || isAlt ? 'approved' : 'new', created: Date.now(), save: localSave() });
       snap = await ref.get();
     }
     const data = snap.data();
-    ME = { uid: user.uid, username: data.username, status: data.status, admin, nameRequest: data.nameRequest || null };
+    ME = { uid: user.uid, username: data.username, status: data.status, admin, creator, nameRequest: data.nameRequest || null };
     const merged = mergeSave(data.save, localSave());
     SAVE_KEYS.forEach(k => rawSet(k, merged[k]));
     ref.update({ save: merged }).catch(() => {});
   } catch (e) {
     console.warn('account load failed', e);
-    ME = { uid: user.uid, username: user.email.split('@')[0], status: 'new', admin };
+    ME = { uid: user.uid, username: user.email.split('@')[0], status: 'new', admin, creator };
   }
-  document.body.classList.toggle('is-admin', admin);
+  document.body.classList.toggle('is-admin', admin); document.body.classList.toggle('is-creator', creator);
   meUnsub = ref.onSnapshot(d => { if (d.exists && ME) { const dd = d.data(); ME.status = dd.status; ME.nameRequest = dd.nameRequest || null;
     if (dd.username && dd.username !== ME.username) { ME.username = dd.username; toast(`✅ Eli said yes! You're now ${dd.username}.`); } updateAccountUI(); syncProfile(true); renderPostBadgePicker(); checkNewBadges(); } }, () => {});
   const picsQuery = admin ? db.collection('pics') : db.collection('pics').where('uid', '==', user.uid);
@@ -1703,14 +1716,14 @@ if (auth) auth.onAuthStateChanged(async user => {
   refreshGames(); renderAll(); updateCreatorSide(); syncProfile(true); renderPostBadgePicker();
   afterLogin(user);
 });
-if (altMode && mainAuth) mainAuth.onAuthStateChanged(u => { creatorBehind = !!u && u.email === emailFor(CONFIG.creatorNickname); updateCreatorSide(); });
+if (altMode && mainAuth) mainAuth.onAuthStateChanged(u => { creatorBehind = !!u && !!ADMINS[loginOf(u.email)]; if (creatorBehind) setAltFor(loginOf(u.email)); updateCreatorSide(); });
 function setMode(m) { try { if (m === 'alt') localStorage.setItem('nwaos_mode', 'alt'); else localStorage.removeItem('nwaos_mode'); } catch {} }
 // Side picture buttons: only for the creator (and the "switch back" button while being DefinitelyNotAdmin273)
 function updateCreatorSide() {
   const creator = !!ME && ME.admin, back = altMode && creatorBehind;
   $('#creatorSide').hidden = !(creator || back);
   $('#xmasPreview').hidden = !creator; $('#acctListBtn').hidden = !creator;
-  $('#switchBtn').title = back ? 'Back to admin' : 'Switch account';   // same grin picture both ways
+  $('#switchBtn').title = back ? 'Back to admin' : 'Switch to ' + ALT_NAME;   // same grin picture both ways
 }
 
 function updateAccountUI() {
@@ -1752,7 +1765,8 @@ const emojify = html => html.replace(/:([a-z0-9]+):/gi, (m, k) => {
   const src = CONFIG.emojis[k.toLowerCase()];
   return src ? `<img class="emo" src="${src}" alt="${m}" title="${m}">` : m;
 });
-const isAdmin = () => document.body.classList.contains('is-admin');
+const isAdmin = () => document.body.classList.contains('is-admin');          // Eli or Bob
+const isCreator = () => document.body.classList.contains('is-creator');      // only Eli
 function flash(el, text, kind = 'ok') { el.textContent = text; el.className = 'msg ' + kind; }
 function fmtDate(d) { return new Date(d + (d.length === 10 ? 'T12:00:00' : '')).toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' }); }
 function timeAgo(t) {
@@ -1908,7 +1922,7 @@ function renderNews() {
       <div class="post-meta">
         <span class="badge ${esc(p.type)}">${esc(p.type).toUpperCase()}</span>
         <span>${fmtDate(p.date)}</span>
-        ${p.id.startsWith('starter') ? '' : `<button class="btn small red admin-only" data-del-post="${esc(p.id)}">DELETE</button>`}
+        ${p.id.startsWith('starter') ? '' : `<button class="btn small red creator-only" data-del-post="${esc(p.id)}">DELETE</button>`}
       </div>
       <h3>${esc(p.title)}</h3>
       ${p.image ? `<img class="post-img" src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy">` : ''}
@@ -1944,7 +1958,7 @@ $('#postImage').addEventListener('change', async () => {
 });
 $('#postForm').addEventListener('submit', async e => {
   e.preventDefault();
-  if (!isAdmin() || !db) return;
+  if (!isCreator() || !db) return;
   const now = new Date();
   const file = $('#postImage').files[0];
   let image = '';
@@ -1969,7 +1983,7 @@ $('#postForm').addEventListener('submit', async e => {
 });
 $('#newsList').addEventListener('click', async e => {
   const b = e.target.closest('[data-del-post]');
-  if (!b || !isAdmin() || !(await ask('Delete this post?'))) return;
+  if (!b || !isCreator() || !(await ask('Delete this post?'))) return;
   db.collection('posts').doc(b.dataset.delPost).delete().catch(() => toast('Couldn\'t delete that.'));
 });
 
@@ -2060,7 +2074,7 @@ $('#pollOptions').addEventListener('click', e => {
 });
 $('#offlineForm').addEventListener('submit', e => {
   e.preventDefault();
-  if (!isAdmin()) return;
+  if (!isCreator()) return;
   const id = $('#offlineWho').value;
   const n = parseInt($('#offlineCount').value, 10);
   if (!Number.isFinite(n) || n === 0) return flash($('#offlineMsg'), 'Enter a number (not 0).', 'err');
@@ -2072,11 +2086,11 @@ $('#offlineForm').addEventListener('submit', e => {
     .catch(() => flash($('#offlineMsg'), 'Couldn\'t save that.', 'err'));
 });
 $('#togglePollBtn').addEventListener('click', () => {
-  if (!isAdmin()) return;
+  if (!isCreator()) return;
   pollDoc().set({ closed: !pollData().closed }, { merge: true });
 });
 $('#resetPollBtn').addEventListener('click', async () => {
-  if (!isAdmin() || !(await ask('Reset ALL votes for this poll? This can\'t be undone.'))) return;
+  if (!isCreator() || !(await ask('Reset ALL votes for this poll? This can\'t be undone.'))) return;
   const votes = await pollDoc().collection('votes').get();
   for (let i = 0; i < votes.docs.length; i += 400) {
     const batch = db.batch(); votes.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref)); await batch.commit();
@@ -2106,15 +2120,15 @@ function renderComments() {
     if (commentFilter !== 'all') list = list.filter(c => c.tag === commentFilter);
     list.sort((a, b) => b.time - a.time);
   }
-  list.sort((a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0)); // Creator's Picks float to the top
+  list.sort((a, b) => (b.starred ? 2 : b.bobpick ? 1 : 0) - (a.starred ? 2 : a.bobpick ? 1 : 0)); // Creator's Picks (then Bob's Picks) float to the top
   const tagLabel = { theory: 'THEORY', chat: 'CHAT', fanart: 'FAN IDEA' };
   const offline = !db ? '<p class="offline-note">⚠️ The theories board can\'t connect right now. Try again in a bit!</p>' : '';
   const holders = badgeHolders();
   $('#commentList').innerHTML = offline + (list.length ? list.map(c => {
     const liked = !!meId && !!c.likesMap[meId];
     return `
-    <article class="box comment ${mine(c) ? 'mine' : ''} ${c.starred ? 'starred' : ''}">
-      ${c.starred ? '<span class="pick-ribbon">★ CREATOR\'S PICK</span>' : ''}
+    <article class="box comment ${mine(c) ? 'mine' : ''} ${c.starred || c.bobpick ? 'starred' : ''}">
+      ${c.starred ? '<span class="pick-ribbon">★ CREATOR\'S PICK</span>' : c.bobpick ? '<span class="pick-ribbon">★ BOB\'S PICK</span>' : ''}
       <div class="comment-head">
         <span class="badge ${c.tag === 'theory' ? 'teaser' : c.tag === 'fanart' ? 'update' : ''}">${tagLabel[c.tag] || 'CHAT'}</span>
         ${avatarHtml(c.uid, c.pfp)}<span class="comment-name">${esc(c.name)}</span>${c.creator ? '<span class="badge creator">★ CREATOR</span>' : ''}
@@ -2125,7 +2139,7 @@ function renderComments() {
       <div class="comment-actions">
         <button class="like-btn ${liked ? 'liked' : ''} ${meId && c.uid === meId ? 'own' : ''}" data-like="${c.id}" aria-pressed="${liked}" aria-label="Like" ${meId && c.uid === meId ? 'title="You can\'t heart your own post"' : ''}><img src="images/find/heart-balloon.png" alt=""> ${c.likes}</button>
         <button class="reply-btn" data-reply-open="${c.id}">↩ REPLY${c.replies.length ? ` (${c.replies.length})` : ''}</button>
-        <button class="btn small admin-only" data-star="${c.id}">${c.starred ? '★ UNSTAR' : '☆ STAR'}</button>
+        <button class="btn small admin-only" data-star="${c.id}">${ME && !ME.creator ? (c.bobpick ? "★ UN-PICK" : "☆ BOB'S PICK") : c.starred ? '★ UNSTAR' : '☆ STAR'}</button>
         ${c.image && c.imageStatus === 'approved' ? `<button class="btn small blue admin-only" data-fanart="${c.id}">${c.fanart ? 'REMOVE FROM FAN ART' : '🎨 ADD TO FAN ART'}</button>` : ''}
         <button class="btn small red admin-only" data-del-comment="${c.id}">DELETE</button>
       </div>
@@ -2210,7 +2224,7 @@ $('#commentForm').addEventListener('submit', async e => {
   posting = true; flash(msg, 'Posting...');
   try {
     await commentDoc(id).set({ uid: ME.uid, name: ME.username, tag: $('#cTag').value, text, time: Date.now(),
-      likes: {}, replies: [], creator: !!ME.admin, starred: false, fanart: false, pic: !!image,
+      likes: {}, replies: [], creator: !!ME.creator, starred: false, fanart: false, pic: !!image,
       pfp: myPfp(), badges: store.get('postBadges', []).filter(b => badgesOf(ME.uid).includes(b)).slice(0, 3) });
     if (image) await db.collection('pics').doc(id).set({ uid: ME.uid, image, status: ME.admin ? 'approved' : 'pending', time: Date.now() });
   } catch (err) {
@@ -2244,7 +2258,7 @@ $('#commentList').addEventListener('submit', async e => {
     try { image = await shrinkImage(file); if (image.length > 850000) image = await shrinkImage(file, 600); }
     catch { return flash(msg, "Couldn't open that picture.", 'err'); }
   }
-  const id = 'r-' + uid(), reply = { id, uid: ME.uid, name: ME.username, text, time: Date.now(), creator: !!ME.admin, pfp: myPfp(),
+  const id = 'r-' + uid(), reply = { id, uid: ME.uid, name: ME.username, text, time: Date.now(), creator: !!ME.creator, pfp: myPfp(),
     badges: store.get('postBadges', []).filter(b => badgesOf(ME.uid).includes(b)).slice(0, 3) };
   if (image) reply.pic = true;
   f.dataset.busy = '1'; flash(msg, 'Posting...');
@@ -2278,7 +2292,9 @@ $('#commentList').addEventListener('click', async e => {
   if (!isAdmin()) return;
   const star = e.target.closest('[data-star]'), fa = e.target.closest('[data-fanart]'), dr = e.target.closest('[data-del-reply]');
   const appr = e.target.closest('[data-approve]'), rej = e.target.closest('[data-reject]'), del = e.target.closest('[data-del-comment]');
-  if (star) { const c = find(star.dataset.star); commentDoc(c.id).update({ starred: !c.starred }).then(() => toast(!c.starred ? '★ Starred! It moved to the top.' : 'Star removed.')).catch(oops()); }
+  if (star) { const c = find(star.dataset.star);
+    if (ME && !ME.creator) commentDoc(c.id).update({ bobpick: !c.bobpick }).then(() => toast(!c.bobpick ? "★ Bob's Pick! It moved up." : "Bob's Pick removed.")).catch(oops());
+    else commentDoc(c.id).update({ starred: !c.starred }).then(() => toast(!c.starred ? '★ Starred! It moved to the top.' : 'Star removed.')).catch(oops()); }
   if (fa) { const c = find(fa.dataset.fanart); commentDoc(c.id).update({ fanart: !c.fanart }).then(() => toast(!c.fanart ? '🎨 Added to the Fan Art tab!' : 'Removed from Fan Art.')).catch(oops()); }
   if (dr) {
     const [cid, rid] = dr.dataset.delReply.split('|');
@@ -4120,7 +4136,7 @@ async function claimGift(user) {
 // the creator's device finishes a claimed gift (things only the creator can give, like Creator's Friend)
 let giftsChecked = 0;
 async function finishGifts() {
-  if (!isAdmin() || Date.now() - giftsChecked < 30000) return; giftsChecked = Date.now();
+  if (!isCreator() || Date.now() - giftsChecked < 30000) return; giftsChecked = Date.now();
   try {
     const q = await db.collection('gifts').get();
     for (const d of q.docs) { const g = d.data(); if (!g.claimedBy) continue;
@@ -4169,7 +4185,7 @@ const MONTH = 30 * 24 * 3600 * 1000;
 const reqTime = r => r && r.time && r.time.toMillis ? r.time.toMillis() : 0;
 function renderNameBox() {
   const box = $('#nameBox'); if (!box || !ME) return;
-  box.hidden = ME.admin || ME.username === ALT_NAME;   // the creator's names stay the same (the site depends on them)
+  box.hidden = ME.admin || ALT_NAMES.includes((ME.username || '').toLowerCase());   // the creator's names stay the same (the site depends on them)
   if (box.hidden) return;
   const r = ME.nameRequest, next = reqTime(r) + MONTH;
   let state = '';
@@ -4261,10 +4277,10 @@ $('#switchBtn').addEventListener('click', async () => {
   if (u && u.email === emailFor(ALT_NAME)) return switchTo('alt');
   // new device: use the password saved in the creator-only part of the database
   try {
-    const d = await db.collection('secret').doc('alt').get();
+    const d = await db.collection('secret').doc(ALT_SECRET).get();
     if (d.exists && d.data().pw) { toast('Switching...'); await altAuth.signInWithEmailAndPassword(emailFor(ALT_NAME), d.data().pw); return switchTo('alt'); }
   } catch (e) { console.warn('alt auto', e); }
-  $('#altMsg').textContent = ''; $('#altCode').value = ''; $('#altDialog').showModal();
+  $('#altMsg').textContent = ''; $('#altCode').value = ''; $('#altName').textContent = ALT_NAME; $('#altLabel').textContent = 'Password for ' + ALT_NAME; $('#altDialog').showModal();
 });
 $('#altCancel').addEventListener('click', () => $('#altDialog').close());
 $('#altForm').addEventListener('submit', async e => {
@@ -4277,11 +4293,11 @@ $('#altForm').addEventListener('submit', async e => {
     try { await altAuth.createUserWithEmailAndPassword(email, pw); }   // first time: make it
     catch (err2) {
       $('#altGo').disabled = false;
-      return flash($('#altMsg'), err2.code === 'auth/email-already-in-use' ? 'Wrong password for DefinitelyNotAdmin273.' : 'Couldn\'t switch. Try again!', 'err');
+      return flash($('#altMsg'), err2.code === 'auth/email-already-in-use' ? 'Wrong password for ' + ALT_NAME + '.' : 'Couldn\'t switch. Try again!', 'err');
     }
   }
   // remember it (only the creator account can read this) so no device ever asks again
-  try { await db.collection('secret').doc('alt').set({ pw, updated: Date.now() }); } catch (e) { console.warn('alt save', e); }
+  try { await db.collection('secret').doc(ALT_SECRET).set({ pw, updated: Date.now() }); } catch (e) { console.warn('alt save', e); }
   switchTo('alt');
 });
 
@@ -4295,15 +4311,15 @@ function renderAccounts() {
     .sort((a, b) => (b.created || 0) - (a.created || 0));
   const label = { new: '⏳ waiting', approved: '✅ approved', banned: '🚫 banned' };
   $('#acctList').innerHTML = list.length ? list.map(u => {
-    const creator = u.username && u.username.toLowerCase() === CONFIG.creatorNickname.toLowerCase();
+    const creator = isAdminName(u.username), safe = PROTECTED.includes((u.username || '').toLowerCase());
     return `<div class="acct-row">
       <strong>${creator ? '⭐ ' : ''}${esc(u.username || '?')}</strong>
       <span class="muted">${label[u.status] || esc(u.status)}${u.created ? ' · joined ' + timeAgo(u.created) : ''}</span>
       ${creator ? '' : `${u.status !== 'approved' ? `<button type="button" class="btn small green" data-acct="${u.id}" data-to="approved">APPROVE</button>` : ''}
       <button type="button" class="btn small ${(DB.profiles[u.id] || {}).special ? 'yellow' : 'white'}" data-special="${u.id}">${(DB.profiles[u.id] || {}).special ? '✨ TAKE FLOATING TEXT' : '✨ GIVE FLOATING TEXT'}</button>
       <button type="button" class="btn small ${goldenLeft(u.id) ? 'yellow' : 'white'}" data-golden="${u.id}">🌟 ${goldenLeft(u.id) ? 'GOLDEN · ' + goldenTime(goldenLeft(u.id)) : 'GOLDEN CLICKER'}</button>
-      <button type="button" class="btn small ${(DB.profiles[u.id] || {}).friend ? 'yellow' : 'white'}" data-friend="${u.id}">${(DB.profiles[u.id] || {}).friend ? "★ CREATOR'S FRIEND" : "☆ MAKE FRIEND"}</button>
-      ${u.status !== 'banned' ? `<button type="button" class="btn small red" data-acct="${u.id}" data-to="banned">BAN</button>`
+      ${ME && ME.creator ? `<button type="button" class="btn small ${(DB.profiles[u.id] || {}).friend ? 'yellow' : 'white'}" data-friend="${u.id}">${(DB.profiles[u.id] || {}).friend ? "★ CREATOR'S FRIEND" : "☆ MAKE FRIEND"}</button>` : ''}
+      ${safe ? '' : u.status !== 'banned' ? `<button type="button" class="btn small red" data-acct="${u.id}" data-to="banned">BAN</button>`
                               : `<button type="button" class="btn small white" data-acct="${u.id}" data-to="new">UNBAN</button>`}`}
     </div>`;
   }).join('') : `<p class="empty">No ${acctFilter === 'all' ? '' : label[acctFilter].split(' ')[1] + ' '}accounts.</p>`;
@@ -4325,7 +4341,7 @@ $('#acctList').addEventListener('click', async e => {
     return;
   }
   const f = e.target.closest('[data-friend]');
-  if (f && isAdmin()) {
+  if (f && isCreator()) {
     const on = !(DB.profiles[f.dataset.friend] || {}).friend, u = DB.users.find(x => x.id === f.dataset.friend);
     db.collection('profiles').doc(f.dataset.friend).set({ friend: on }, { merge: true })
       .then(() => { toast(on ? `★ ${u ? u.username : 'They'} got the Creator's Friend badge!` : "Creator's Friend badge removed."); renderAccounts(); })
@@ -4334,6 +4350,7 @@ $('#acctList').addEventListener('click', async e => {
   }
   const b = e.target.closest('[data-acct]'); if (!b || !isAdmin()) return;
   const u = DB.users.find(x => x.id === b.dataset.acct);
+  if (b.dataset.to === 'banned' && u && PROTECTED.includes((u.username || '').toLowerCase())) return toast("Admins can't ban each other!");
   if (b.dataset.to === 'banned' && !(await ask(`Ban ${u ? u.username : 'this account'}? They won't be able to post, like or vote.`))) return;
   if (b.dataset.to === 'banned') db.collection('profiles').doc(b.dataset.acct).delete().catch(() => {});
   db.collection('users').doc(b.dataset.acct).update({ status: b.dataset.to })
@@ -4360,6 +4377,7 @@ const BADGES = [
   { id: 'master-finder',      name: 'Master Finder',     how: 'Find all the characters on the Home page' },
   { id: 'artist',             name: 'Artist',            how: 'Get your fan art picked for the Fan Art tab' },
   { id: 'creators-pick',      name: "Creator's Pick",    how: "Get a post picked as a Creator's Pick" },
+  { id: 'bobs-pick',          name: "Bob's Pick",        how: "Get a post picked as a Bob's Pick" },
   { id: 'powered-up',         name: 'Powered Up',        how: 'Grab 10 SUPER POWERS orbs in To The Top' },
   { id: 'pole-wrecker',       name: 'Pole Wrecker',      how: 'Knock 100 things off the pole in To The Top' },
   { id: 'perfect-climb',      name: 'Perfect Climb',     how: 'Beat HARD in To The Top without losing a single heart' },
@@ -4435,6 +4453,8 @@ const badgeSrc = id => `images/badges/${id}.png`;
 const pfpSrc = id => `images/pfp/${(PFPS.find(p => p.id === id) || PFPS.find(p => p.id === DEFAULT_PFP)).id}.jpg`;
 const isCreatorName = n => (n || '').toLowerCase() === CONFIG.creatorNickname.toLowerCase();
 const isCreatorUid = uid => !!DB.profiles[uid] && isCreatorName(DB.profiles[uid].username);
+const isAdminName = n => !!ADMINS[(n || '').toLowerCase()];
+const isAdminUid = uid => (ME && uid === ME.uid) ? !!ME.admin : !!DB.profiles[uid] && isAdminName(DB.profiles[uid].username);
 
 // my own numbers (fresh from this browser)
 function myStats() {
@@ -4446,18 +4466,19 @@ function myStats() {
 const statsOf = uid => (ME && uid === ME.uid) ? myStats() : ((DB.profiles[uid] || {}).stats || {});
 // hearts from the theories board
 function heartTotals() {
-  const total = {}, best = {}, artist = {}, picked = {};
+  const total = {}, best = {}, artist = {}, picked = {}, bobpicked = {};
   for (const c of DB.comments) {
     const n = Object.keys(c.likes || {}).length;
     total[c.uid] = (total[c.uid] || 0) + n; best[c.uid] = Math.max(best[c.uid] || 0, n);
     if (c.fanart) artist[c.uid] = true;
     if (c.starred) picked[c.uid] = true;
+    if (c.bobpick) bobpicked[c.uid] = true;
   }
-  return { total, best, artist, picked };
+  return { total, best, artist, picked, bobpicked };
 }
 // who holds each "only one person" badge right now (creator never counts; needs an approved account = a profile)
 function badgeHolders() {
-  const H = heartTotals(), people = Object.keys(DB.profiles).filter(uid => !isCreatorUid(uid));
+  const H = heartTotals(), people = Object.keys(DB.profiles).filter(uid => !isAdminUid(uid));
   if (ME && !ME.admin && ME.status === 'approved' && !people.includes(ME.uid)) people.push(ME.uid);
   const top = score => { let who = null, hi = 0; for (const uid of people) { const v = score(uid) || 0; if (v > hi) { hi = v; who = uid; } } return who; };
   return {
@@ -4468,7 +4489,7 @@ function badgeHolders() {
   };
 }
 function badgesOf(uid, holders = badgeHolders()) {
-  if ((ME && uid === ME.uid && ME.admin) || isCreatorUid(uid)) return BADGES.map(b => b.id);
+  if (isAdminUid(uid)) return BADGES.map(b => b.id);
   const mine = ME && uid === ME.uid;
   if (mine ? ME.status !== 'approved' : !DB.profiles[uid]) return [];
   const s = statsOf(uid), p = DB.profiles[uid] || {}, H = holders.H, got = [];
@@ -4485,6 +4506,7 @@ function badgesOf(uid, holders = badgeHolders()) {
   if (s.foundAll) got.push('master-finder');
   if (H.artist[uid]) got.push('artist');
   if (H.picked[uid]) got.push('creators-pick');
+  if (H.bobpicked && H.bobpicked[uid]) got.push('bobs-pick');
   if ((s.orbs || 0) >= 10) got.push('powered-up');
   if ((s.knocked || 0) >= 100) got.push('pole-wrecker');
   if (s.perfect) got.push('perfect-climb');
@@ -4557,10 +4579,11 @@ const LB = [
 ];
 let lbPick = 'hearts';
 // everyone with a public profile (approved accounts, the creator and DefinitelyNotAdmin273 included)
-function lbBoard(id) {
+function lbBoard(id, admins = false) {
   const H = heartTotals(), rows = [];
   const uids = new Set(Object.keys(DB.profiles)); if (ME && (ME.admin || ME.status === 'approved')) uids.add(ME.uid);
   for (const uid of uids) {
+    if (isAdminUid(uid) !== admins) continue;   // the admins (Eli and Bob) have their own board, so everyone else can be #1
     const prof = DB.profiles[uid] || {}, st = statsOf(uid);
     const name = ME && uid === ME.uid ? ME.username : prof.username; if (!name) continue;
     const v = id === 'hearts' ? (H.total[uid] || 0) : Math.floor(+st[id] || 0);
@@ -4580,12 +4603,17 @@ function renderLeaderboard() {
   $('#lbList').innerHTML = rows.length ? rows.map(r => `<li class="lb-row r${r.rank} ${ME && r.uid === ME.uid ? 'me' : ''}" data-profile="${esc(r.uid)}">
       <span class="lb-rank">#${r.rank}</span><img src="${pfpSrc(pfpOf(r.uid))}" alt=""><span class="lb-name">${esc(r.name)}</span><span class="lb-val">${r.v.toLocaleString()} ${L.unit}</span></li>`).join('')
     : '<p class="empty">Nobody yet. Go be first!</p>';
+  const A = lbBoard(lbPick, true);
+  $('#lbAdminBox').hidden = !A.length;
+  $('#lbAdmin').innerHTML = A.map(r => `<li class="lb-row r${r.rank} ${ME && r.uid === ME.uid ? 'me' : ''}" data-profile="${esc(r.uid)}">
+      <span class="lb-rank">#${r.rank}</span><img src="${pfpSrc(pfpOf(r.uid))}" alt=""><span class="lb-name">${esc(r.name)}</span><span class="lb-val">${r.v.toLocaleString()} ${L.unit}</span></li>`).join('');
 }
 $('#lbTabs').addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (b) { lbPick = b.dataset.lb; renderLeaderboard(); } });
 // "#3 in pokes" on someone's profile
 function renderProfileRanks(uid) {
   const out = [];
-  for (const L of LB) { const r = lbBoard(L.id).find(x => x.uid === uid); if (r) out.push(`<span>#${r.rank} ${L.name}</span>`); }
+  const adm = isAdminUid(uid);
+  for (const L of LB) { const r = lbBoard(L.id, adm).find(x => x.uid === uid); if (r) out.push(`<span>#${r.rank} ${adm ? '⭐ ADMIN ' : ''}${L.name}</span>`); }
   $('#profRanksWrap').hidden = !out.length; $('#profRanks').innerHTML = out.join('');
 }
 
@@ -4641,7 +4669,7 @@ function openProfile(uid) {
   $('#profOwn').hidden = !own;
   if (own) {
     const waiting = !ME.admin && ME.status !== 'approved';
-    $('#profStatus').innerHTML = ME.admin ? 'You are the creator! You have every badge.'
+    $('#profStatus').innerHTML = ME.creator ? 'You are the creator! You have every badge.' : ME.admin ? "⭐ You're an admin! You have every badge and picture." 
       : ME.status === 'approved' ? '✅ Approved! You can post, and earn badges.'
       : ME.status === 'banned' ? '🚫 This account can\'t post, like or vote.'
       : '⏳ Waiting for Eli to approve your account. You can still play, like and vote! Badges start once you\'re approved.';
