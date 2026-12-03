@@ -137,12 +137,18 @@ button.on{background:#e7c46a;color:#111;border-color:#e7c46a}
     <button id="bBreach">Breach mode</button>
     <button disabled>Regular mode (coming soon)</button>
   </div>
-  <p class="small">Version 1A · The Beginning</p>
+  <p class="small">Version 1B · Update</p>
   <button id="bLog">📜 Update log</button>
 </div>
 
 <div id="log" class="screen hidden"><div id="logBox">
-  <h2>1A · The Beginning</h2>
+  <h2>1B · Update</h2>
+  <ul style="margin-top:0">
+    <li><b>Emmett (E12):</b> you might meet a "survivor" who says he missed the boat too. Everyone else left... Get too close and his chest opens into teeth. Bullets only slow him down. Lead him into the wrecked base and Spikester climbs up and drops a rock on him. Watch out: halfway through the helicopter wait, the rock can explode.</li>
+    <li><b>The Scuba Diver (🫪24):</b> 30 seconds in, water leaks into his cell. Now he can come up out of any water: the sea, puddles and house sinks. If water starts bubbling, run. He chases you with his anchor for 10 seconds; 5 shots send him back early.</li>
+    <li>New sounds: Emmett talks like a normal person, then groans and gnashes his teeth. The Scuba Diver pants and drags his anchor, and water bubbles.</li>
+  </ul>
+  <h2 style="margin-top:18px">1A · The Beginning</h2>
   <p class="small" style="margin:0">The first real version of SEP Foundation 2. Updates go 1A, 1B, 1C... up to 1Z, then 2A.</p>
   <ul>
     <li>Breach mode: you overslept, the evacuation boat already left, and the SEP Foundation under Hill Park just blew open.</li>
@@ -387,7 +393,8 @@ for(let a=0;a<4;a++){ const r=new THREE.Mesh(new THREE.PlaneGeometry(4,44), road
 
 /* houses */
 const houseColors=[0x8a6d5a,0x6d7a8a,0x7a8a6d,0x8a8a6d,0x6d5a5a,0x5a6d7a,0x9a8f7a];
-const houses=[]; const itemSpots=[];
+const houses=[]; const itemSpots=[]; const waterSpots=[];
+const waterMat=new THREE.MeshStandardMaterial({color:0x1a3a55,roughness:.08,metalness:.5,transparent:true,opacity:.85});
 function rot(x,z,a){ return [x*Math.cos(a)+z*Math.sin(a), -x*Math.sin(a)+z*Math.cos(a)]; }
 function makeHouse(cx,cz,a){
   const g=new THREE.Group(); g.position.set(cx,0,cz); g.rotation.y=a; world.add(g);
@@ -402,6 +409,12 @@ function makeHouse(cx,cz,a){
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),M(0x4a3a2a)); floor.rotation.x=-Math.PI/2; floor.position.y=.03; floor.receiveShadow=true; g.add(floor);
   const table=new THREE.Mesh(new THREE.BoxGeometry(1.6,.8,1),M(0x5a4030)); table.position.set(-2,.4,-1.8); table.castShadow=true; g.add(table);
   const bed=new THREE.Mesh(new THREE.BoxGeometry(1.4,.5,2.2),M(0x6a2f2f)); bed.position.set(2.6,.25,-1.9); g.add(bed);
+  if(houses.length%3===0){ // a sink with a little water in it
+    const sk=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.55),M(0xd8d8d0)); sk.position.set(-3.2,.45,-2.95); g.add(sk);
+    const wt=new THREE.Mesh(new THREE.PlaneGeometry(.66,.36),waterMat); wt.rotation.x=-Math.PI/2; wt.position.set(-3.2,.88,-2.95); g.add(wt);
+    const tap=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.25,6),M(0xaaaaaa,{metalness:.9})); tap.position.set(-3.2,1.0,-3.15); g.add(tap);
+    const w=rot(-3.2,-2.95,a), o=rot(-3.2,-2.0,a); waterSpots.push({kind:'sink',x:cx+w[0],z:cz+w[1],y:.88,ox:cx+o[0],oz:cz+o[1]});
+  }
   for(const [lx,lz] of [[-2.8,1.5],[2.6,1.4],[0,-2.3],[-1,0.5],[1.6,0]]){ const p=rot(lx,lz,a); itemSpots.push({x:cx+p[0],z:cz+p[1],house:houses.length}); }
   houses.push({cx,cz,a,g,cols,blue,smashed:false,walls,color:hcol});
 }
@@ -422,6 +435,14 @@ for(let i=0;i<70;i++){
   addRect(x-.35,x+.35,z-.35,z+.35);
 }
 
+/* puddles around town */
+for(let i=0,tries=0;i<11&&tries<300;tries++){
+  const ang=Math.random()*Math.PI*2, r=rand(24,72), x=Math.sin(ang)*r, z=Math.cos(ang)*r;
+  if(houseSpots.some(([hx,hz])=>Math.hypot(hx-x,hz-z)<7)) continue;
+  if(Math.hypot(x-58,z+40)<14) continue;
+  const pr=rand(.9,1.6); const pd=new THREE.Mesh(new THREE.CircleGeometry(pr,20),waterMat); pd.rotation.x=-Math.PI/2; pd.position.set(x,.03,z); pd.scale.y=rand(.6,1); world.add(pd);
+  waterSpots.push({kind:'puddle',x,z,y:.03,ox:x,oz:z}); i++;
+}
 /* hill + destroyed base */
 const hill=new THREE.Mesh(new THREE.SphereGeometry(20,40,20,0,Math.PI*2,0,Math.PI/2), new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));
 hill.scale.y=.45; world.add(hill);
@@ -631,6 +652,65 @@ const boat=new THREE.Group(); scene.add(boat);
 { const hull=new THREE.Mesh(new THREE.BoxGeometry(5,1.4,14),M(0x2a2a30)); hull.position.y=.4; const cab=new THREE.Mesh(new THREE.BoxGeometry(4,2.2,5),M(0xd8d8d0)); cab.position.set(0,2.2,1.5);
   boat.add(hull,cab); for(let k=0;k<5;k++){ const w=new THREE.Mesh(new THREE.PlaneGeometry(.5,.4),new THREE.MeshBasicMaterial({color:0xffd27a,fog:false})); w.position.set(2.02,2.4,-.3+k*.8); w.rotation.y=Math.PI/2; boat.add(w); const w2=w.clone(); w2.position.x=-2.02; w2.rotation.y=-Math.PI/2; boat.add(w2); }
   const mast=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshBasicMaterial({color:0xff3030,fog:false})); mast.position.set(0,3.8,1.5); boat.add(mast); }
+/* Emmett (E12): looks like a regular person who "missed the boat too". Get too close and his chest opens into teeth */
+const em={};
+{
+  const shirts=[0x6a7a8a,0x8a5a3a,0x3a5a3a,0x7a3a4a,0x5a5a6a], pick=a=>a[Math.floor(Math.random()*a.length)];
+  const P=person(pick(shirts),0x2f3640,0xc8a07a); em.p=P; em.g=P.g; scene.add(em.g); em.g.visible=false;
+  // hide his normal chest and give him two chest halves that swing open like doors
+  em.g.children.forEach(c=>{ if(c.isMesh && Math.abs(c.position.y-1.24)<.01) { em.chest=c; } });
+  em.chestMat=em.chest.material; em.chest.visible=false;
+  em.halfL=new THREE.Group(); em.halfL.position.set(-.275,1.24,.15); const hl=new THREE.Mesh(new THREE.BoxGeometry(.275,.75,.08),em.chestMat); hl.position.set(.1375,0,0); em.halfL.add(hl);
+  em.halfR=new THREE.Group(); em.halfR.position.set(.275,1.24,.15); const hr=new THREE.Mesh(new THREE.BoxGeometry(.275,.75,.08),em.chestMat); hr.position.set(-.1375,0,0); em.halfR.add(hr);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(.55,.75,.22),em.chestMat); back.position.set(0,1.24,-.04);
+  em.mouth=new THREE.Group(); em.mouth.position.set(0,1.24,.06);
+  const gut=new THREE.Mesh(new THREE.BoxGeometry(.48,.68,.06),new THREE.MeshStandardMaterial({color:0x3a0000,emissive:0x2a0000,roughness:.6})); em.mouth.add(gut);
+  const toothM=new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.4});
+  for(let i=0;i<7;i++){ for(const side of [-1,1]){ const t=new THREE.Mesh(new THREE.ConeGeometry(.035,.13,6),toothM); t.position.set(side*.2,-.3+i*.1,.05); t.rotation.z=side*Math.PI/2; em.mouth.add(t); } }
+  for(let i=0;i<4;i++){ for(const side of [-1,1]){ const t=new THREE.Mesh(new THREE.ConeGeometry(.03,.11,6),toothM); t.position.set(-.15+i*.1,side*.3,.05); t.rotation.z=side>0?Math.PI:0; em.mouth.add(t); } }
+  em.g.add(em.halfL,em.halfR,back,em.mouth);
+  // spikes that grow out of him once he emerges
+  em.spikes=new THREE.Group(); const spM=new THREE.MeshStandardMaterial({color:0x111111,roughness:.5});
+  for(let i=0;i<9;i++){ const s=new THREE.Mesh(new THREE.ConeGeometry(.05,.3,6),spM); const a=i/9*Math.PI; s.position.set(Math.cos(a)*.3,1.45+Math.sin(a)*.25,-.12); s.rotation.set(-.6,0,(a-Math.PI/2)*.9); em.spikes.add(s); }
+  em.spikes.scale.setScalar(.01); em.g.add(em.spikes);
+  em.mats=[]; em.g.traverse(o=>{ if(o.isMesh && !em.mouth.children.includes(o) && o!==gut && !em.spikes.children.includes(o) && !em.mats.includes(o.material)) em.mats.push(o.material); });
+  em.colors=em.mats.map(m=>m.color.clone());
+  em.g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  em.rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.1),M(0x4a3f33)); em.rock.castShadow=true; em.rock.visible=false; scene.add(em.rock);
+}
+/* The Scuba Diver (🫪24): an old heavy diving suit with a green copper helmet, dark inside except two red eyes, and a rusty anchor */
+const dv={g:new THREE.Group()}; scene.add(dv.g); dv.g.visible=false;
+{
+  const suit=M(0x1f2a44,{roughness:.85}), strap=M(0x5a3a1e,{roughness:.8}), copper=new THREE.MeshStandardMaterial({color:0x5f8f78,metalness:.75,roughness:.45}), brass=new THREE.MeshStandardMaterial({color:0xa88a3c,metalness:.8,roughness:.35}), rust=new THREE.MeshStandardMaterial({color:0x6a3a1c,metalness:.6,roughness:.8}), boot=M(0x222222);
+  const add=(geo,mat,x,y,z,par=dv.g)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); par.add(m); return m; };
+  add(new THREE.CylinderGeometry(.36,.32,.85,12),suit,0,1.2,0);
+  add(new THREE.BoxGeometry(.66,.07,.4),strap,0,1.1,0); add(new THREE.BoxGeometry(.07,.8,.42),strap,-.15,1.25,0).rotation.z=.15; add(new THREE.BoxGeometry(.07,.8,.42),strap,.15,1.25,0).rotation.z=-.15;
+  add(new THREE.CylinderGeometry(.42,.42,.12,16),brass,0,1.66,0);
+  dv.legL=new THREE.Group(); dv.legL.position.set(-.15,.8,0); add(new THREE.CylinderGeometry(.13,.12,.7,10),suit,0,-.35,0,dv.legL); add(new THREE.BoxGeometry(.24,.18,.36),boot,0,-.72,.05,dv.legL);
+  dv.legR=new THREE.Group(); dv.legR.position.set(.15,.8,0); add(new THREE.CylinderGeometry(.13,.12,.7,10),suit,0,-.35,0,dv.legR); add(new THREE.BoxGeometry(.24,.18,.36),boot,0,-.72,.05,dv.legR);
+  dv.armL=new THREE.Group(); dv.armL.position.set(-.42,1.5,0); add(new THREE.CylinderGeometry(.11,.1,.7,10),suit,0,-.33,0,dv.armL); add(new THREE.SphereGeometry(.11,8,6),strap,0,-.7,0,dv.armL);
+  dv.armR=new THREE.Group(); dv.armR.position.set(.42,1.5,0); add(new THREE.CylinderGeometry(.11,.1,.7,10),suit,0,-.33,0,dv.armR); add(new THREE.SphereGeometry(.11,8,6),strap,0,-.7,0,dv.armR);
+  dv.g.add(dv.legL,dv.legR,dv.armL,dv.armR);
+  const helm=new THREE.Group(); helm.position.y=2.0; dv.g.add(helm); dv.helm=helm;
+  add(new THREE.SphereGeometry(.36,20,16),copper,0,0,0,helm);
+  const win=add(new THREE.CircleGeometry(.17,20),new THREE.MeshBasicMaterial({color:0x020202}),0,0,.345,helm);
+  add(new THREE.TorusGeometry(.18,.035,8,24),brass,0,0,.35,helm);
+  for(const x of [-.06,.06]) add(new THREE.BoxGeometry(.02,.34,.02),brass,x,0,.36,helm);
+  add(new THREE.BoxGeometry(.34,.02,.02),brass,0,0,.36,helm);
+  for(const [x,y,z,ry] of [[-.3,0,.1,-Math.PI/2],[.3,0,.1,Math.PI/2]]){ const w=add(new THREE.CircleGeometry(.08,12),new THREE.MeshBasicMaterial({color:0x020202}),x+(x<0?-.05:.05),y,z,helm); w.rotation.y=ry; add(new THREE.TorusGeometry(.09,.02,6,16),brass,x+(x<0?-.055:.055),y,z,helm).rotation.y=ry; }
+  const eyeM=new THREE.MeshBasicMaterial({color:0xff1a1a}); for(const x of [-.05,.05]) add(new THREE.SphereGeometry(.022,8,6),eyeM,x,.02,.3,helm);
+  dv.eyeLight=new THREE.PointLight(0xff2020,0,3,2); dv.eyeLight.position.set(0,0,.5); helm.add(dv.eyeLight);
+  // the rusty anchor, dragged in his right hand
+  dv.anchor=new THREE.Group(); dv.armR.add(dv.anchor); dv.anchor.position.set(0,-.75,0); dv.anchor.rotation.x=-.9;
+  add(new THREE.CylinderGeometry(.05,.05,1.1,8),rust,0,-.55,0,dv.anchor);
+  add(new THREE.TorusGeometry(.1,.03,8,16),rust,0,.03,0,dv.anchor);
+  add(new THREE.BoxGeometry(.5,.06,.06),rust,0,-.2,0,dv.anchor);
+  const arc=add(new THREE.TorusGeometry(.38,.05,8,20,Math.PI),rust,0,-1.0,0,dv.anchor); arc.rotation.z=Math.PI;
+  for(const x of [-.38,.38]){ const f=add(new THREE.ConeGeometry(.08,.2,6),rust,x,-.95,0,dv.anchor); f.rotation.z=x<0?-.4:.4; }
+  dv.g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+}
+/* bubbles that show where he's about to come up */
+const bubbles=new THREE.Group(); scene.add(bubbles); { const bm2=new THREE.MeshStandardMaterial({color:0xcfe8ff,emissive:0x6a9ac0,emissiveIntensity:.6,transparent:true,opacity:.8,roughness:.1}); const rip=new THREE.Mesh(new THREE.RingGeometry(.5,.62,28),new THREE.MeshBasicMaterial({color:0xcfe8ff,transparent:true,opacity:.5,side:THREE.DoubleSide})); rip.rotation.x=-Math.PI/2; rip.position.y=.04; bubbles.add(rip); bubbles.userData.rip=rip; for(let i=0;i<30;i++){ const b=new THREE.Mesh(new THREE.SphereGeometry(rand(.07,.17),8,6),bm2); b.userData.sp=rand(.6,1.6); bubbles.add(b); } bubbles.visible=false; }
 /* Glob: Eli's drawing as a flat cutout that always turns to face you */
 const globTex=new THREE.TextureLoader().load(GLOB_PNG); globTex.colorSpace=THREE.SRGBColorSpace;
 const globMat=new THREE.SpriteMaterial({map:globTex,color:0xb0b0b0});
@@ -703,6 +783,8 @@ function newGame(){
       os:{on:false,t:40,mode:'home',agit:0,calm:0,cool:0,seeT:0,sees:false,lost:0,wx:OSM_HOME.x,wz:OSM_HOME.z,wT:0,smashT:0,house:null,walk:0,pantT:1,pantIn:true},
       un:{on:false,active:false,phaseT:0,dist:9,side:0,stabT:0,rustleT:0,pantT:0,pantIn:true,first:true},
       ye:{revealed:false,crack:0,free:false,state:'cell',target:null,t:0,cool:0,walk:0,stun:0,pantT:1},
+      em:{state:'wait',t:rand(70,110),line:0,lineT:0,closeT:0,linger:0,slow:0,rescue:null,crushedBeforeCall:false,exploded:false,groanT:0,gnashT:0,stepT:0,openT:0,hinted:false},
+      dv:{state:'off',t:0,hits:0,cool:0,spot:null,home:null},
       phone:0, rubble:[], breads:[], drops:[], sp:{x:-30,z:20,tx:-30,tz:20,angry:0,cool:0,walk:0,talk:4,hp:300,dead:false},
       gl:{x:2,z:46,talk:6,sad:0,hunger:100,hurtT:0,newCool:0,sillyCool:40,love:60,wanderT:0,wx:0,wz:0,snug:null,snugCool:10},
       airPunch:0, airT:0, hurt:0, stepT:0, msgT:0, sayT:0, t:0, phase:'intro' };
@@ -714,6 +796,7 @@ function newGame(){
   bm.g.position.set(0,0,0); bm.g.rotation.set(0,0,0); bm.g.userData.weapon=false; debris.forEach(d=>scene.remove(d.m)); debris.length=0; bm.armR.remove(knifeMesh); bm.armR.remove(gunMesh);
   sp.g.position.set(-30,0,20); sp.g.rotation.set(0,0,0); glob.position.set(2,.58,46);
   ee6.door.visible=true; ee6.door.position.set(EE6_CELL.x,1.3,EE6_CELL.z+2.2); ee6.door.rotation.set(0,0,0);
+  emReset(); dv.g.visible=false; dv.eyeLight.intensity=0; bubbles.visible=false;
   ycell.glass.visible=true; ycell.cover.visible=true; ycell.cover.position.y=0; ycell.crackM.opacity=0; yeast.g.visible=false; yeast.g.position.set(YEAST_CELL.x,0,YEAST_CELL.z); yeast.g.rotation.set(0,0,0); yeast.face.material.map=yeast.texC;
   hemi.intensity=1; sun.intensity=1.2; scene.background=new THREE.Color(0x4a3a5a); scene.fog=new THREE.Fog(0x4a3a5a,40,260);
   hill.visible=true; base.visible=false; soft.intensity=0; hutLight.intensity=0; towerGlow.intensity=0; drawBoard(''); redLights.forEach(l=>l.intensity=0); flash.visible=false; handG.visible=false;
@@ -1021,6 +1104,8 @@ function melee(kind){
   if(!S.sp.dead && !S.onTower && facing(spg.x,spg.z,range+.3)) return hitSpk(dmg);
   if(facing(S.gl.x,S.gl.z,range+.2)){ if(S.gl.hurtT>0) globSays(GV.hurtAgain,'GLOB!'); else globSays(GV.hurt,'...glob?'); S.gl.sad=8; S.gl.hurtT=10; S.gl.love=Math.max(0,S.gl.love-20); return; }
   if(S.os.on && facing(osm.g.position.x,osm.g.position.z,range)){ msg("The Orange Stick Man doesn't even notice.",1.5); return; }
+  if(em.g.visible && S.em.state!=='crushed' && facing(em.g.position.x,em.g.position.z,range+.2)){ hitEmmett(kind); return; }
+  if(dv.g.visible && facing(dv.g.position.x,dv.g.position.z,range+.3)){ hitDiver(kind==='knife'?1:.34,kind); return; }
   if(yeast.g.visible && facing(yeast.g.position.x,yeast.g.position.z,range)){ msg('The Yeast just squishes. You can\'t hurt it.',1.5); return; }
   if(kind==='punch'){ S.airT=S.airT>0?S.airT:3; S.airPunch++; if(S.airPunch>=3){ S.airPunch=0; S.airT=0; if(Math.hypot(S.gl.x-S.pos.x,S.gl.z-S.pos.z)<10) globSays(GV.confusing,'Glob?'); } }
 }
@@ -1031,11 +1116,13 @@ function shoot(){
   const B=S.bm; if(!B.dead){ const d=Math.hypot(bm.g.position.x-S.pos.x,bm.g.position.z-S.pos.z); if(d<45){ B.hunt=Math.max(B.hunt,2.5); B.lx=S.pos.x; B.lz=S.pos.z; } }
   if(Math.hypot(S.pos.x-YEAST_CELL.x,S.pos.z-YEAST_CELL.z)<15) crackYeast(.6);
   shotRay.setFromCamera(aimPoint(),camera); shotRay.far=45;
-  const hits=shotRay.intersectObjects([bm.g,sp.g,osm.g,yeast.g,glob,ycell.glass,...blockers.filter(b=>b.visible)],true);
+  const hits=shotRay.intersectObjects([bm.g,sp.g,osm.g,yeast.g,em.g,dv.g,glob,ycell.glass,...blockers.filter(b=>b.visible)],true);
   for(const h of hits){ const o=h.object;
     if(isIn(o,bm.g)){ if(!B.dead) hitBM(34); return; }
     if(isIn(o,sp.g)){ if(!S.sp.dead) hitSpk(34); return; }
     if(isIn(o,osm.g)){ if(osm.g.visible){ msg('Bullets go right through the Orange Stick Man.',1.8); return; } continue; }
+    if(isIn(o,em.g)){ if(em.g.visible&&S.em.state!=='crushed'){ hitEmmett('gun'); return; } continue; }
+    if(isIn(o,dv.g)){ if(dv.g.visible){ hitDiver(1,'gun'); return; } continue; }
     if(isIn(o,yeast.g)){ if(yeast.g.visible){ msg('The bullet sinks into the Yeast. It just keeps going.',1.8); return; } continue; }
     if(o===glob){ globSays(GV.hurt,'...glob?!'); S.gl.sad=10; S.gl.love=Math.max(0,S.gl.love-30); msg("Don't shoot Glob!",1.5); return; }
     if(isIn(o,ycell.glass)){ if(ycell.glass.visible){ crackYeast(3,'You shot the glass!'); return; } continue; }
@@ -1087,7 +1174,7 @@ function makeHeli(){
 }
 
 /* ---------- end ---------- */
-function endGame(win,title,sub){
+function endGame(win,title,sub){ try{ speechSynthesis.cancel(); }catch(e){}
   S.over=true; playing=false; if(document.pointerLockElement) document.exitPointerLock();
   $('touch').classList.add('hidden'); $('hint').classList.add('hidden'); $('pad').classList.add('hidden');
   setTimeout(()=>{ $('hud').classList.add('hidden'); $('endT').textContent=title; $('endS').textContent=sub; $('end').classList.remove('hidden'); $('end').style.background= win?'#000a':'#300000ee'; }, win?400:700);
@@ -1292,6 +1379,7 @@ function globThreat(){
   if(!S.sp.dead && S.sp.angry>0) list.push({kind:'sp',x:sp.g.position.x,z:sp.g.position.z,name:'Spikester'});
   if(S.os.on && S.os.mode==='hunt') list.push({kind:'os',x:osm.g.position.x,z:osm.g.position.z,name:'the Orange Stick Man'});
   if(S.ye.free && S.ye.chase) list.push({kind:'ye',x:yeast.g.position.x,z:yeast.g.position.z,name:'the Yeast'});
+  if(S.dv.state==='chase') list.push({kind:'dv',x:dv.g.position.x,z:dv.g.position.z,name:'the Scuba Diver'});
   if(S.un.active && S.un.dist<5){ const p=unseenPos(); list.push({kind:'un',x:p.x,z:p.z,name:'something in the dark'}); }
   let best=null,bd=32; for(const t of list){ const d=Math.hypot(t.x-G.x,t.z-G.z); if(d<bd){ bd=d; best=t; } } return best;
 }
@@ -1301,7 +1389,155 @@ function calmThreat(kind,name){
   if(kind==='os'){ S.os.mode='home'; S.os.agit=0; S.os.calm=10; }
   if(kind==='ye'){ S.ye.state='stun'; S.ye.t=7; yeast.face.material.map=yeast.texC; }
   if(kind==='un'){ S.un.active=false; S.un.phaseT=25; }
+  if(kind==='dv'){ diverLeave(); }
   say(`Glob snuggles up to ${name}. It calms down.`,3); globSays(GV.normal,'Glob!');
+}
+
+/* ---------- 1B sounds ---------- */
+function groan(x,z){ const g=posOut(x,z,30,.55); if(!g) return; const t=AC.currentTime, d=rand(1,1.8); const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(rand(70,95),t); o.frequency.linearRampToValueAtTime(rand(55,75),t+d);
+  const v=AC.createOscillator(); v.frequency.value=rand(5,9); const vg=AC.createGain(); vg.gain.value=8; v.connect(vg); vg.connect(o.frequency);
+  const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=600; const e=AC.createGain(); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(1,t+.25); e.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(f); f.connect(e); e.connect(g); o.start(t); v.start(t); o.stop(t+d+.05); v.stop(t+d+.05); }
+function gnash(x,z){ const g=posOut(x,z,24,.5); if(!g) return; const t=AC.currentTime; for(let k=0;k<rand(3,6);k++){ const s=AC.createBufferSource(); s.buffer=noiseBuf(.04); const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=rand(2500,4200); const e=AC.createGain(); e.gain.setValueAtTime(1,t+k*.07); e.gain.exponentialRampToValueAtTime(.01,t+k*.07+.035); s.connect(f); f.connect(e); e.connect(g); s.start(t+k*.07); } }
+function bloop(x,z,vol=.3){ const g=posOut(x,z,22,vol); if(!g) return; const t=AC.currentTime, o=AC.createOscillator(); o.type='sine'; const f0=rand(250,500); o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f0*rand(2,3),t+.08); const e=AC.createGain(); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(1,t+.01); e.gain.exponentialRampToValueAtTime(.01,t+.1); o.connect(e); e.connect(g); o.start(t); o.stop(t+.12); }
+function dragSound(x,z){ const g=posOut(x,z,24,.35); if(!g) return; const t=AC.currentTime, d=.22; const s=AC.createBufferSource(); s.buffer=noiseBuf(d+.02); const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=rand(300,520); f.Q.value=2; const e=AC.createGain(); e.gain.setValueAtTime(.2,t); e.gain.linearRampToValueAtTime(1,t+.05); e.gain.linearRampToValueAtTime(0,t+d); s.connect(f); f.connect(e); e.connect(g); s.start(t); }
+function splash(x,z){ const g=posOut(x,z,30,.7); if(!g) return; const t=AC.currentTime, s=AC.createBufferSource(); s.buffer=noiseBuf(.7); const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1800; const e=AC.createGain(); e.gain.setValueAtTime(1,t); e.gain.exponentialRampToValueAtTime(.01,t+.65); s.connect(f); f.connect(e); e.connect(g); s.start(t); }
+function emSpeak(line){ say('Stranger: '+line,4.2); try{ const u=new SpeechSynthesisUtterance(line); u.rate=.98; u.pitch=1; const v=speechSynthesis.getVoices().find(v=>/en[-_]US/i.test(v.lang)); if(v) u.voice=v; const d=Math.hypot(em.g.position.x-S.pos.x,em.g.position.z-S.pos.z); u.volume=Math.max(.15,1-d/14); speechSynthesis.speak(u); }catch(e){} }
+
+/* ---------- Emmett (E12) ---------- */
+const EM_LINES=["Hey! Hey, over here! Oh, thank goodness. Another person!","I missed the boat too. I overslept, can you believe it?","Everyone else got on. I thought I was the only one left.","Do you know another way off this island?","Come a little closer. I can't hear you very well.","Why do you keep backing away? I'm just a normal person.","It's okay. You can trust me."];
+function emReset(){
+  em.g.visible=false; em.g.scale.set(1,1,1); em.g.rotation.set(0,0,0); em.halfL.rotation.set(0,0,0); em.halfR.rotation.set(0,0,0); em.spikes.scale.setScalar(.01);
+  em.p.armL.rotation.set(0,0,0); em.p.armR.rotation.set(0,0,0); em.p.head.rotation.set(0,0,0); em.mats.forEach((m,i)=>m.color.copy(em.colors[i])); em.rock.visible=false;
+}
+function emergeEmmett(why){
+  const E=S.em; if(E.state!=='disguised') return; E.state='opening'; E.openT=0; try{ speechSynthesis.cancel(); }catch(e){}
+  say(''); msg(why||"That's no person... it's EMMETT!",3); groan(em.g.position.x,em.g.position.z); gnash(em.g.position.x,em.g.position.z);
+}
+function updateEmmett(dt){
+  const E=S.em, ep=em.g.position;
+  if(E.state==='wait'){ E.t-=dt; if(E.t<=0 && !S.onTower && !S.climb){ // a "survivor" shows up somewhere near you
+      for(let k=0;k<40;k++){ const a=Math.random()*6.283, r=rand(24,34), x=S.pos.x+Math.sin(a)*r, z=S.pos.z+Math.cos(a)*r; if(Math.hypot(x,z)<ISLAND-4 && Math.hypot(x,z)>22 && okCell(x,z)){ ep.set(x,0,z); em.g.visible=true; E.state='disguised'; E.lineT=1; break; } } }
+    return; }
+  const dP=Math.hypot(S.pos.x-ep.x,S.pos.z-ep.z), reach=!S.onTower&&!S.climb;
+  if(E.state==='disguised'){
+    // a normal-looking person who walks over to talk
+    const want=3; let moved=false;
+    if(dP>want){ const st=pathStep(ep.x,ep.z,S.pos.x,S.pos.z,true); const dx=st.x-ep.x, dz=st.z-ep.z, l=Math.hypot(dx,dz)||1; const p={x:ep.x,z:ep.z}; const sp2=(dP>12?3.4:2.2)*dt; move(p,dx/l*sp2,dz/l*sp2,.35); ep.x=p.x; ep.z=p.z; moved=true; }
+    em.g.rotation.y=Math.atan2(S.pos.x-ep.x,S.pos.z-ep.z); E.walk=(E.walk||0)+(moved?dt*8:0); em.p.legL.rotation.x=Math.sin(E.walk)*.5; em.p.legR.rotation.x=-Math.sin(E.walk)*.5;
+    if(moved){ E.stepT-=dt; if(E.stepT<=0){ E.stepT=.5; sfx.step(dP); } }
+    if(dP<11){ E.lineT-=dt; if(E.lineT<=0 && E.line<EM_LINES.length){ emSpeak(EM_LINES[E.line++]); E.lineT=4.6; } }
+    if(dP<2.4){ E.closeT+=dt; if(E.closeT>1.2) emergeEmmett(); } else E.closeT=Math.max(0,E.closeT-dt*.5);
+    if(E.line>=EM_LINES.length && dP<6){ E.linger+=dt; if(E.linger>9) emergeEmmett(); }
+    return;
+  }
+  if(E.state==='opening'){ // arms to his chest, then it opens up into teeth
+    E.openT+=dt; const a=Math.min(1,E.openT/.5), b=Math.max(0,Math.min(1,(E.openT-.5)/.8));
+    em.p.armL.rotation.set(-1.3*a,0,.9*a); em.p.armR.rotation.set(-1.3*a,0,-.9*a);
+    em.halfL.rotation.y=-1.9*b; em.halfR.rotation.y=1.9*b; em.p.head.rotation.x=-.5*b;
+    em.spikes.scale.setScalar(.01+b); em.mats.forEach((m,i)=>m.color.copy(em.colors[i]).lerp(new THREE.Color(0x0a0a0a),b));
+    if(E.openT>1.4){ E.state='chase'; em.p.armL.rotation.set(-.4,0,.5); em.p.armR.rotation.set(-.4,0,-.5);
+      if(!E.hinted){ E.hinted=true; setTimeout(()=>{ if(S&&!S.over&&S.em.state==='chase') msg('Lead him into the wrecked base... maybe Spikester can help.',5); },3500); } }
+    return;
+  }
+  if(E.state==='chase'){
+    E.slow=Math.max(0,E.slow-dt);
+    const speed=(E.slow>0?1.8:5)*dt; let tx=S.pos.x, tz=S.pos.z; if(!reach){ tx=LB.x; tz=LB.z; }
+    const st=reach?pathStep(ep.x,ep.z,tx,tz,true):{x:tx,z:tz}; const dx=st.x-ep.x, dz=st.z-ep.z, l=Math.hypot(dx,dz)||1;
+    if(E.rescue&&E.rescue.phase==='throw'){} else if(dP>1.1||!reach){ const p={x:ep.x,z:ep.z}; move(p,dx/l*Math.min(l,speed),dz/l*Math.min(l,speed),.35); ep.x=p.x; ep.z=p.z; }
+    em.g.rotation.y=Math.atan2(dx,dz); E.walk=(E.walk||0)+dt*14; em.p.legL.rotation.x=Math.sin(E.walk)*.8; em.p.legR.rotation.x=-Math.sin(E.walk)*.8;
+    E.groanT-=dt; if(E.groanT<=0){ E.groanT=rand(1.8,3.4); groan(ep.x,ep.z); }
+    E.gnashT-=dt; if(E.gnashT<=0){ E.gnashT=rand(.8,1.6); gnash(ep.x,ep.z); }
+    E.stepT-=dt; if(E.stepT<=0){ E.stepT=.28; sfx.step(dP); }
+    if(dP<1.25 && reach){ hit(120,1,.9,'noise'); gnash(ep.x,ep.z); endGame(false,'Emmett ate you.','He never missed the boat. There was nobody left on the island.'); return; }
+    // in the wrecked base, Spikester climbs up and drops a rock on him
+    if(!E.rescue && Math.hypot(ep.x,ep.z)<17 && !S.sp.dead) startRescue();
+    if(E.rescue) updateRescue(dt);
+    return;
+  }
+  if(E.state==='crushed'){
+    if(E.rescue) updateRescue(dt);
+    if(E.crushedBeforeCall && S.called && !E.exploded && S.wait<=waitTime/2){ // halfway through the wait, the rock blows apart
+      E.exploded=true; em.rock.visible=false; hit(60,1.5,1,'noise'); hit(45,1.5,.7,'sine');
+      for(let i=0;i<14;i++){ const m=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(.2,.5)),M(0x4a3f33)); m.position.set(ep.x,1,ep.z); scene.add(m); debris.push({m,v:new THREE.Vector3(rand(-9,9),rand(6,14),rand(-9,9))}); }
+      em.g.scale.set(1,1,1); E.state='chase'; E.slow=1.5; $('msg').style.color='#ff6b5a'; msg('BOOM. The rock on Emmett just exploded. He is back!',4); setTimeout(()=>{ $('msg').style.color=''; },4000);
+    }
+  }
+}
+function startRescue(){
+  const E=S.em, ep=em.g.position, spg=sp.g.position;
+  if(Math.hypot(spg.x-ep.x,spg.z-ep.z)>40){ const a=Math.atan2(ep.x,ep.z); spg.set(Math.sin(a)*21,0,Math.cos(a)*21); }
+  E.rescue={phase:'run',t:0}; S.sp.angry=0; spkSays(SV.usual,{vol:1.3});
+}
+function updateRescue(dt){
+  const E=S.em, R=E.rescue, ep=em.g.position, spg=sp.g.position, P=S.sp;
+  if(R.phase==='run'){ R.t+=dt;
+    const a=Math.atan2(S.pos.x-ep.x,S.pos.z-ep.z)+Math.PI/2, px=ep.x+Math.sin(a)*3.2, pz=ep.z+Math.cos(a)*3.2;
+    const dx=px-spg.x, dz=pz-spg.z, l=Math.hypot(dx,dz)||1, s=8*dt; const p={x:spg.x,z:spg.z}; move(p,dx/l*Math.min(l,s),dz/l*Math.min(l,s),.4); spg.x=p.x; spg.z=p.z; sp.g.rotation.y=Math.atan2(dx,dz);
+    P.walk+=dt*16; sp.legL.rotation.x=Math.sin(P.walk)*.7; sp.legR.rotation.x=-Math.sin(P.walk)*.7;
+    if(l<1.2||R.t>6){ R.phase='climb'; R.t=0; R.pile=new THREE.Mesh(new THREE.DodecahedronGeometry(.9),M(0x3a2f25)); R.pile.position.set(spg.x,.3,spg.z); scene.add(R.pile); S.rubble.push(R.pile); msg('Spikester is climbing up the rubble...',2); }
+    return; }
+  if(R.phase==='climb'){ R.t+=dt; spg.y=Math.min(1.1,R.t*2.4); sp.g.rotation.y=Math.atan2(ep.x-spg.x,ep.z-spg.z); sp.armL.rotation.x=sp.armR.rotation.x=-2.6*Math.min(1,R.t*2);
+    if(R.t>.7){ R.phase='throw'; R.t=0; em.rock.visible=true; em.rock.position.set(spg.x,spg.y+2.6,spg.z); R.sx=spg.x; R.sz=spg.z; spkSays(SV.fight,{vol:1.4}); }
+    return; }
+  if(R.phase==='throw'){ R.t+=dt/.75; const k=Math.min(1,R.t);
+    em.rock.position.set(R.sx+(ep.x-R.sx)*k, (spg.y+2.6)*(1-k)+.9*k+Math.sin(k*Math.PI)*2.5, R.sz+(ep.z-R.sz)*k); em.rock.rotation.x+=dt*8; sp.armL.rotation.x=sp.armR.rotation.x=-2.6+k*2.2;
+    if(k>=1){ E.state='crushed'; E.crushedBeforeCall=!S.called; em.rock.position.set(ep.x,.85,ep.z); em.g.scale.set(1.15,.3,1.15); hit(70,1,1,'noise'); hit(1600,.2,.5,'noise');
+      msg('Spikester dropped a rock on Emmett! SQUISH.',4); setTimeout(()=>globSays(GV.extraHappy,'GLOB!!'),600); R.phase='down'; R.t=0; }
+    return; }
+  if(R.phase==='down'){ R.t+=dt; if(R.t>1.5){ spg.y=Math.max(0,spg.y-dt*3); sp.armL.rotation.x=sp.armR.rotation.x=0; if(spg.y<=0){ E.rescue=null; P.tx=spg.x+rand(-15,15); P.tz=spg.z+rand(-15,15); } } }
+}
+function hitEmmett(kind){
+  const E=S.em; if(!em.g.visible) return false;
+  if(E.state==='disguised'){ emergeEmmett(kind==='gun'?"You shot the stranger... and his chest just opened up. It's EMMETT!":"You hit the stranger... and his chest opened up. It's EMMETT!"); return true; }
+  if(E.state==='chase'||E.state==='opening'){ E.slow=kind==='gun'?2.5:1.5; gnash(em.g.position.x,em.g.position.z); msg(kind==='gun'?'The bullet only slows Emmett down!':'That barely slowed Emmett down!',1.6); return true; }
+  return false;
+}
+
+/* ---------- the Scuba Diver (🫪24) ---------- */
+function seaSpot(){ const r=Math.hypot(S.pos.x,S.pos.z)||1; return {kind:'sea',x:S.pos.x/r*84,z:S.pos.z/r*84,y:-.4,ox:S.pos.x/r*80,oz:S.pos.z/r*80}; }
+function nearestWater(x,z){ let best=null,bd=1e9; for(const w of waterSpots){ const d=Math.hypot(w.ox-x,w.oz-z); if(d<bd){ bd=d; best=w; } } const r=Math.hypot(x,z)||1; const sd=84-r; if(sd<bd){ best={kind:'sea',x:x/r*84,z:z/r*84,y:-.4,ox:x/r*82,oz:z/r*82}; } return best; }
+function updateDiver(dt){
+  const D=S.dv, dp=dv.g.position;
+  // a little bubbling whenever you're near water
+  D.ambT=(D.ambT||1)-dt; if(D.ambT<=0){ D.ambT=rand(.8,2); for(const w of waterSpots){ if(Math.hypot(w.x-S.pos.x,w.z-S.pos.z)<7){ bloop(w.x,w.z,.12); break; } } if(Math.hypot(S.pos.x,S.pos.z)>74) bloop(S.pos.x*1.12,S.pos.z*1.12,.1); }
+  if(D.state==='off'){ if(S.playT>=30){ D.state='gone'; D.t=rand(12,22); $('msg').style.color='#8fd0ff'; msg('The Scuba Diver found water leaking into his cell. Now he can pop up near ANY water. If water starts bubbling, RUN.',6); setTimeout(()=>{ $('msg').style.color=''; },6000); } return; }
+  if(D.state==='gone'){ D.t-=dt; if(D.t<=0){
+      if(S.onTower||S.climb){ D.t=4; return; }
+      const opts=waterSpots.filter(w=>{ const d=Math.hypot(w.x-S.pos.x,w.z-S.pos.z); return d>5&&d<22; });
+      const sea=seaSpot(), sd=Math.hypot(sea.x-S.pos.x,sea.z-S.pos.z); if(sd<22) opts.push(sea);
+      if(!opts.length){ D.t=4; return; }
+      D.spot=opts[Math.floor(Math.random()*opts.length)]; D.state='bubbling'; D.t=3; bubbles.visible=true;
+      bubbles.position.set(D.spot.x,D.spot.y,D.spot.z); bubbles.children.forEach(b=>{ if(b!==bubbles.userData.rip) b.position.set(rand(-.5,.5),rand(0,.8),rand(-.5,.5)); });
+    } return; }
+  if(D.state==='bubbling'){ D.t-=dt;
+    bubbles.children.forEach(b=>{ if(b===bubbles.userData.rip) return; b.position.y+=b.userData.sp*dt; if(b.position.y>.9){ b.position.y=0; b.position.x=rand(-.5,.5); b.position.z=rand(-.5,.5); } }); { const r=bubbles.userData.rip, k=(S.t*1.5)%1; r.scale.setScalar(.6+k*1.6); r.material.opacity=.6*(1-k); }
+    if(Math.random()<dt*14) bloop(D.spot.x,D.spot.z,.5);
+    if(D.t<=0){ bubbles.visible=false; D.state='rising'; D.t=0; dv.g.visible=true; dp.set(D.spot.ox,-2.2,D.spot.oz); splash(dp.x,dp.z); dv.eyeLight.intensity=2; D.hits=0; } return; }
+  const dP=Math.hypot(S.pos.x-dp.x,S.pos.z-dp.z), reach=!S.onTower&&!S.climb;
+  if(D.state==='rising'){ D.t+=dt; dp.y=-2.2+Math.min(1,D.t/.9)*2.2; dv.g.rotation.y=Math.atan2(S.pos.x-dp.x,S.pos.z-dp.z); if(D.t>=.9){ dp.y=0; D.state='chase'; D.t=10; breath(dp.x,dp.z,true,true,.6); } return; }
+  if(D.state==='chase'){ D.t-=dt; D.cool-=dt;
+    let tx=S.pos.x, tz=S.pos.z; if(!reach){ tx=LB.x; tz=LB.z; }
+    const st=reach?pathStep(dp.x,dp.z,tx,tz,true):{x:tx,z:tz}; const dx=st.x-dp.x, dz=st.z-dp.z, l=Math.hypot(dx,dz)||1;
+    if(dP>1.3||!reach){ const p={x:dp.x,z:dp.z}; const s=4.1*dt; move(p,dx/l*Math.min(l,s),dz/l*Math.min(l,s),.4); dp.x=p.x; dp.z=p.z; D.walk=(D.walk||0)+dt*7; }
+    dv.g.rotation.y=Math.atan2(dx,dz); dv.legL.rotation.x=Math.sin(D.walk||0)*.5; dv.legR.rotation.x=-Math.sin(D.walk||0)*.5;
+    D.dragT=(D.dragT||0)-dt; if(D.dragT<=0){ D.dragT=.2; dragSound(dp.x,dp.z); }
+    D.pantT=(D.pantT||0)-dt; if(D.pantT<=0){ D.pantIn=!D.pantIn; D.pantT=D.pantIn?.55:.7; breath(dp.x,dp.z,D.pantIn,true,.6); }
+    dv.armR.rotation.x=D.swing>0?-2.4+(1-D.swing/.4)*3:0; D.swing=Math.max(0,(D.swing||0)-dt);
+    if(dP<1.8 && reach && D.cool<=0){ D.cool=1.8; D.swing=.4; hit(80,.6,1,'noise'); hit(50,.5,.8,'sine'); damage(70,'The Scuba Diver smashed you with his anchor.'); msg('WHAM! The anchor!',1.5); }
+    if(D.t<=0) diverLeave(); return; }
+  if(D.state==='leaving'){ const w=D.home; const dx=w.ox-dp.x, dz=w.oz-dp.z, l=Math.hypot(dx,dz)||1;
+    if(l>.8){ const p={x:dp.x,z:dp.z}; const s=3*dt; move(p,dx/l*Math.min(l,s),dz/l*Math.min(l,s),.4); if(Math.hypot(p.x-dp.x,p.z-dp.z)<s*.2) D.stuck=(D.stuck||0)+dt; dp.x=p.x; dp.z=p.z; dv.g.rotation.y=Math.atan2(dx,dz); D.walk=(D.walk||0)+dt*6; dv.legL.rotation.x=Math.sin(D.walk)*.5; dv.legR.rotation.x=-Math.sin(D.walk)*.5; D.dragT=(D.dragT||0)-dt; if(D.dragT<=0){ D.dragT=.25; dragSound(dp.x,dp.z); } }
+    if(l<=.8||(D.stuck||0)>3){ D.state='sinking'; D.t=0; splash(dp.x,dp.z); } return; }
+  if(D.state==='sinking'){ D.t+=dt; dp.y=-Math.min(1,D.t/.9)*2.2; if(D.t>=.9){ dv.g.visible=false; dv.eyeLight.intensity=0; D.state='gone'; D.t=rand(20,40); D.stuck=0; } }
+}
+function diverLeave(){ const D=S.dv, dp=dv.g.position; D.state='leaving'; D.home=nearestWater(dp.x,dp.z); D.stuck=0; }
+function hitDiver(n,kind){
+  const D=S.dv; if(D.state!=='chase'&&D.state!=='rising') return false;
+  D.hits=(D.hits||0)+n; hit(300,.15,.5,'noise');
+  if(D.hits>=5){ diverLeave(); msg('The Scuba Diver had enough. He is walking back into the water.',2.5); }
+  else msg(kind==='gun'?`You shot the Scuba Diver (${Math.min(5,Math.floor(D.hits))}/5).`:'You hit the Scuba Diver. It barely hurts him.',1.4);
+  return true;
 }
 
 /* ---------- Blink Man ---------- */
@@ -1438,6 +1674,8 @@ function update(dt){
   updateOSM(dt);
   updateUnseen(dt);
   updateYeast(dt);
+  updateEmmett(dt); if(S.over) return;
+  updateDiver(dt); if(S.over) return;
 
   /* Banana Phone */
   if(S.phone>0){ S.phone-=dt; $('timer').classList.remove('hidden'); $('timer').textContent='🍌 '+Math.ceil(S.phone);
@@ -1449,7 +1687,7 @@ function update(dt){
   /* Spikester */
   const P=S.sp, spg=sp.g.position;
   const dS=Math.hypot(S.pos.x-spg.x,S.pos.z-spg.z);
-  if(!P.dead){
+  if(!P.dead && !S.em.rescue){
     if(P.angry>0){ P.angry-=dt; P.tx=S.pos.x; P.tz=S.pos.z; if(P.angry<=0){ say('Spikester: hmph.'); } }
     else if(Math.hypot(P.tx-spg.x,P.tz-spg.z)<1){ const a=Math.random()*6.3, r=rand(24,70); P.tx=Math.sin(a)*r; P.tz=Math.cos(a)*r; }
     { const st=P.angry>0?pathStep(spg.x,spg.z,S.pos.x,S.pos.z,true):{x:P.tx,z:P.tz}; const dx=st.x-spg.x, dz=st.z-spg.z, l=Math.hypot(dx,dz)||1, s=(P.angry>0?5.4:1.6)*dt; const p={x:spg.x,z:spg.z}; if(!(P.angry>0&&dS<1.2)) move(p,dx/l*s,dz/l*s,.4); if(Math.hypot(p.x-spg.x,p.z-spg.z)<s*.3&&P.angry<=0){ P.tx=spg.x+rand(-10,10); P.tz=spg.z+rand(-10,10);} spg.x=p.x; spg.z=p.z; sp.g.rotation.y=Math.atan2(dx,dz);
