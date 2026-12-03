@@ -175,7 +175,7 @@
 <div class="overlay" id="confirmOverlay" style="z-index:30">
   <div class="panel" style="text-align:center;max-width:360px">
     <h2>⚠️ Are you sure?</h2>
-    <p class="sub" style="margin-top:8px">This erases ALL your endings and story. You can't undo it!</p>
+    <p class="sub" style="margin-top:8px">This erases ALL your endings and story. (Don't worry: a ♻️ button in Home can bring your old progress back.)</p>
     <button class="btn" id="confirmNo">No, keep everything</button>
     <button class="btn plain" id="confirmYes" style="background:#fee2e2">Yes, erase it all</button>
   </div>
@@ -215,6 +215,7 @@
     </div>
     <div id="storyTab" style="display:none"></div>
     <button class="btn" id="resumeBtn">Back to game</button>
+    <button class="btn plain" id="restoreBtn" style="display:none;background:#dcfce7">♻️ Bring back my old progress</button>
     <button class="btn plain" id="resetBtn">Reset all endings &amp; story</button>
   </div>
 </div>
@@ -3057,6 +3058,7 @@ function openHome() {
   state = "home";
   $("endOverlay").classList.remove("show");
   $("homeSub").textContent = `You've found ${found.size} of ${ENDINGS.length} endings.`;
+  showRestore();
   $("legend").innerHTML = Object.keys(DIFFICULTY_COLORS).map(d =>
     `<div>${trophySVG(d, 36)}<span>${d}</span></div>`).join("");
   $("endingList").innerHTML = ENDINGS.map(e => {
@@ -3100,7 +3102,21 @@ $("resumeBtn").onclick = () => {
 $("againBtn").onclick = () => { closeAll(); reset(); if (window.MP) MP.send({ type: "restart" }); };
 $("resetBtn").onclick = () => $("confirmOverlay").classList.add("show");
 $("confirmNo").onclick = () => $("confirmOverlay").classList.remove("show");
-$("confirmYes").onclick = () => { $("confirmOverlay").classList.remove("show"); setWordWorld(false); cage = null; saveCage(); found.clear(); setTimeout(updateUnlock, 0); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); setBroken(false); dimSwitches = 0; saveSwitches(); brokenStage = 0; bLoops = 0; saveBrokenStage(); applyWeird(); save(); updateCount(); openHome(); };
+// backup of your progress, so a reset can be undone
+const BACKUP_KEY = "stickman_backup";
+function backupProgress() {
+  try { const b = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("stickman_") && k !== BACKUP_KEY) b[k] = localStorage.getItem(k); }
+    localStorage.setItem(BACKUP_KEY, JSON.stringify({ when: Date.now(), count: found.size, data: b })); } catch (e) {}
+}
+function getBackup() { try { return JSON.parse(localStorage.getItem(BACKUP_KEY) || "null"); } catch (e) { return null; } }
+function showRestore() { const b = getBackup(); $("restoreBtn").style.display = b ? "" : "none"; if (b) $("restoreBtn").textContent = `♻️ Bring back my old progress (${b.count} endings)`; }
+$("restoreBtn").onclick = () => {
+  const b = getBackup(); if (!b) return;
+  try { Object.keys(localStorage).filter(k => k.startsWith("stickman_")).forEach(k => localStorage.removeItem(k));
+    for (const k in b.data) localStorage.setItem(k, b.data[k]); } catch (e) {}
+  location.reload();
+};
+$("confirmYes").onclick = () => { backupProgress(); $("confirmOverlay").classList.remove("show"); setWordWorld(false); cage = null; saveCage(); found.clear(); setTimeout(updateUnlock, 0); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); setBroken(false); dimSwitches = 0; saveSwitches(); brokenStage = 0; bLoops = 0; saveBrokenStage(); applyWeird(); save(); updateCount(); openHome(); };
 
 // ============ LOOP ============
 let last = performance.now();
