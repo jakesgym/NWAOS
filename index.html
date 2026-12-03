@@ -269,6 +269,7 @@ html{touch-action:manipulation}
 .like-btn img{width:24px;height:24px;object-fit:contain;transition:transform .15s}
 .like-btn:not(.liked) img{filter:grayscale(1) opacity(.6)}
 .like-btn.own:not(.liked){cursor:default;opacity:.7}
+.liked-by{margin:6px 0 0;font-size:.85rem}.liked-by .linkish{font-weight:800}
 .like-btn.liked img{transform:scale(1.15) rotate(-8deg)}
 .badge.creator{background:var(--yellow);margin-left:2px}
 .emo{height:1.6em;width:auto;vertical-align:middle;margin:0 1px}
@@ -2103,6 +2104,7 @@ $('#resetPollBtn').addEventListener('click', async () => {
    ========================================================= */
 let commentFilter = 'all';
 // Theories from the database, shaped for the page. Pictures are kept separately until Eli approves them.
+const WHO_LIKED = new Set();   // posts whose "who hearted it" list is open
 function getComments() {
   return DB.comments.map(c => {
     const pic = DB.picsMine[c.id] || DB.picsApproved[c.id];
@@ -2138,11 +2140,15 @@ function renderComments() {
       ${commentImage(c)}
       <div class="comment-actions">
         <button class="like-btn ${liked ? 'liked' : ''} ${meId && c.uid === meId ? 'own' : ''}" data-like="${c.id}" aria-pressed="${liked}" aria-label="Like" ${meId && c.uid === meId ? 'title="You can\'t heart your own post"' : ''}><img src="images/find/heart-balloon.png" alt=""> ${c.likes}</button>
+        ${c.likes ? `<button class="reply-btn" data-who-liked="${c.id}" aria-expanded="${WHO_LIKED.has(c.id)}">👀 WHO?</button>` : ''}
         <button class="reply-btn" data-reply-open="${c.id}">↩ REPLY${c.replies.length ? ` (${c.replies.length})` : ''}</button>
         <button class="btn small admin-only" data-star="${c.id}">${ME && !ME.creator ? (c.bobpick ? "★ UN-PICK" : "☆ BOB'S PICK") : c.starred ? '★ UNSTAR' : '☆ STAR'}</button>
         ${c.image && c.imageStatus === 'approved' ? `<button class="btn small blue admin-only" data-fanart="${c.id}">${c.fanart ? 'REMOVE FROM FAN ART' : '🎨 ADD TO FAN ART'}</button>` : ''}
         <button class="btn small red admin-only" data-del-comment="${c.id}">DELETE</button>
       </div>
+      ${c.likes && WHO_LIKED.has(c.id) ? `<p class="liked-by">❤️ Hearted by: ${Object.keys(c.likesMap).map(uid => {
+        const n = ME && uid === ME.uid ? 'you' : (DB.profiles[uid] || {}).username || 'someone';
+        return `<button type="button" class="linkish" data-profile="${esc(uid)}">${esc(n)}</button>`; }).join(', ')}</p>` : ''}
       ${c.replies.length ? `<div class="replies">${c.replies.map(r => { const rp = r.pic && (DB.picsMine[r.id] || DB.picsApproved[r.id]); return `
         <div class="reply">
           <div class="comment-head">↳ ${avatarHtml(r.uid, r.pfp || '')}<span class="comment-name">${esc(r.name)}</span>${r.creator ? '<span class="badge creator">★ CREATOR</span>' : ''}${postBadgesHtml(r, holders)}<span class="comment-time">${timeAgo(r.time)}</span>
@@ -2281,6 +2287,8 @@ $('#commentList').addEventListener('click', async e => {
     return;
   }
   const comments = getComments(), find = id => comments.find(x => x.id === id);
+  const who = e.target.closest('[data-who-liked]');   // see who hearted a post
+  if (who) { const id = who.dataset.whoLiked; WHO_LIKED.has(id) ? WHO_LIKED.delete(id) : WHO_LIKED.add(id); renderComments(); return; }
   const like = e.target.closest('[data-like]');
   if (like) {
     if (!needLogin(() => like.click())) return;

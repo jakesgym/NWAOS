@@ -209,8 +209,12 @@ async function onAcct(u){
  if(NET.on&&(!u||u.uid!==NET.uid))NET.leave();
  if(!u){ACCT.state='out';ACCT.uid=null;ACCT.name='';ACCT.email='';await switchSave();menuRefresh();return;}
  ACCT.state='in';ACCT.uid=u.uid;ACCT.email=(u.email||'').toLowerCase();ACCT.name=u._name||ACCT.email.split('@')[0];
- if(!u._name&&ACCT.app)try{const d=await withTimeout(ACCT.app.firestore().collection('users').doc(u.uid).get(),8000);if(d.exists&&d.data().username)ACCT.name=d.data().username;}catch(e){}
+ if(ACCT.app)try{const d=await withTimeout(ACCT.app.firestore().collection('users').doc(u.uid).get(),8000);if(d.exists&&d.data().username&&!u._name)ACCT.name=d.data().username;if(d.exists&&d.data().status==='banned'){bannedScreen();return;}}catch(e){}
  await switchSave();menuRefresh();}
+// banned nwaos.com accounts can't play SEP Foundation (added on nwaos.com)
+function bannedScreen(){if(NET.on)try{NET.leave();}catch(e){}if(document.getElementById('bannedGate'))return;const g=document.createElement('div');g.id='bannedGate';
+ g.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;color:#eadfc8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:Inter,system-ui,sans-serif';
+ g.innerHTML='<h1 style="margin:0">SEP FOUNDATION</h1><p>🚫 This account is banned, so it can\'t play SEP Foundation.</p><a href="/" style="color:#a79d84">← Back to nwaos.com</a>';document.body.appendChild(g);}
 const SKEY=()=>ACCT.uid?'sepFoundation1:'+ACCT.uid:'sepFoundation1';
 function mergeSaves(a,b){if(!a)return b;if(!b)return a;const o=Object.assign({},a,b);for(const k in o){const x=a[k],y=b[k];if(typeof x==='number'&&typeof y==='number')o[k]=Math.max(x,y);else if(typeof x==='boolean'&&typeof y==='boolean')o[k]=x||y;}return o;}
 async function switchSave(){let loc=null;try{loc=JSON.parse(localStorage.getItem(SKEY())||'null');}catch(e){}
