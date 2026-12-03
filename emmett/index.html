@@ -56,9 +56,9 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
 #bCams{background:#1d2a20;color:#b7ffbf}#bSab{background:#8b0000;color:#fff}#bGrab{background:#2fb35a;color:#fff}#bTape,#bFix{background:#ffd23f}#bGhost{background:#cfe3ff}
 #bShop{background:#ff8a14;color:#fff}#tallyBtn[hidden]{display:none}
 .town{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top));width:min(330px,72vw);z-index:5;background:rgba(246,243,236,.95);color:#111;border:3px solid #111;border-radius:14px;padding:8px;box-shadow:4px 4px 0 #111}
-.town[hidden]{display:none}.town .chat{height:110px}.town .chars button{color:#eee}
+.town[hidden]{display:none}.town .chat{height:110px}#townPop[hidden]{display:none}#townPop{margin-top:6px}.town{padding:6px 8px}#townStatus{font-size:.85rem}.town .chars button{color:#eee}
 .top-btns{position:absolute;right:10px;top:calc(52px + env(safe-area-inset-top));z-index:8;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
-.top-btns .btn[hidden]{display:none}.top-btns .badge{background:var(--red);color:#fff;border-radius:10px;padding:0 6px;margin-left:4px;font-size:.75rem}
+.top-btns .btn[hidden]{display:none}.town .badge,.top-btns .badge{background:var(--red);color:#fff;border-radius:10px;padding:0 6px;margin-left:4px;font-size:.75rem}
 .schat{position:absolute;right:10px;top:calc(140px + env(safe-area-inset-top));width:min(330px,86vw);z-index:8;background:#f6f3ec;color:#111;border:3px solid #111;border-radius:14px;padding:8px;box-shadow:4px 4px 0 #111}
 .schat[hidden]{display:none}.schat.ghost{background:#e4f1ff}.schat.emm{background:#ffe1dc}
 .schat-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.schat .chat{height:120px}
@@ -220,9 +220,11 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
     <div class="row" style="justify-content:center;margin:10px 0"><button class="btn red" data-sab="twig">🌿 TWIG BREAKOUT</button><button class="btn yellow" data-sab="power">⚡ POWER CUT</button></div>
     <p class="note" style="color:#ddd" id="sabNote"></p><button class="btn small" id="sabClose">CANCEL</button></div></div>
   <button class="btn small" id="tallyBtn" hidden style="position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5">CONTINUE ▶</button>
-  <div class="town" id="townBox" hidden><div id="townStatus"></div><div class="chat" id="townChat"></div>
+  <div class="town" id="townBox" hidden><div id="townStatus"></div>
+    <div class="row" style="margin-top:6px;justify-content:center;gap:6px"><button class="btn small blue" id="townChatBtn">💬 CHAT</button><button class="btn small" id="townMenu">⚙️ MENU</button><button class="btn small red" id="townLeave">LEAVE</button></div>
+    <div id="townPop" hidden><div class="chat" id="townChat"></div>
     <form class="chat-row" id="townForm"><input id="townIn" maxlength="70" autocomplete="off" placeholder="Say hi! (be nice)"><button class="btn small blue">SEND</button></form>
-    <div class="quick-chat" id="townQuick"></div><div class="row" style="margin-top:6px;justify-content:center"><button class="btn small" id="townMenu">⚙️ MENU</button><button class="btn small red" id="townLeave">LEAVE</button></div></div>
+    <div class="quick-chat" id="townQuick"></div></div></div>
   <div class="overlay" id="shopBox" hidden><div class="panel"><h2>👕 CLOTHES SHOP</h2><p class="note">Pick who you want to be (and your uniform color for SEP staff).</p><div class="chars" id="shopChars"></div>
     <div id="shopColors" class="colors" style="justify-content:center;margin-top:10px"></div><button class="btn small" id="shopClose" style="margin-top:10px">DONE</button></div></div>
   <div class="overlay" id="mapBox" hidden><div class="panel map-panel"><h2 id="mapTitle">🗺️ MAP</h2><canvas id="mapCv"></canvas><p class="note" id="mapNote"></p><button class="btn small" id="mapClose">CLOSE</button></div></div>
@@ -2304,7 +2306,7 @@ function enterTown() {
   G = { lobby: true, players: [], set, mode: 'regular', phase: 'lobby', t: 0, phaseT: 0, bodies: [], fx: [], fxN: 0, meet: null, host: false, client: false, last: performance.now(),
     hearts: [], gchat: [], echat: [], deadLog: [], camOn: 0, sab: null, sabCd: 0, tv: null, attnT: 0, clogs: {}, byId: {} };
   G.me = mkPlayer({ id: ME.uid, look: myLook(), label: ME.username, ctl: 'local' }, 0); Object.assign(G.me, { x: TOWN.spawn.x + rnd(-3, 3), y: TOWN.spawn.y + rnd(0, 2) });
-  G.players.push(G.me); loadLook(G.me.look); TOWN.chat = []; TOWN.seen = {};
+  G.players.push(G.me); loadLook(G.me.look); TOWN.chat = []; TOWN.seen = {}; TOWN.read = 0; $('#townPop').hidden = true;
   $('#townQuick').innerHTML = ['Hi!', 'Ready?', 'Nice outfit!', "Let's go!", 'Who wants to be Emmett? 😈'].map(q => `<button type="button" data-tq="${esc(q)}">${esc(q)}</button>`).join('');
   openStage(); $('#townBox').hidden = false; renderTown();
 }
@@ -2333,7 +2335,10 @@ function renderTown() {
     st = m.cd ? `<b>STARTING IN ${Math.max(0, Math.ceil((m.cd - Date.now()) / 1000))}...</b>` : `<b>⚡ QUICK MATCH</b> · ${n} / ${EM.maxPlayers} here. It starts when 4 are here.` +
       (waited >= 30 ? `<br><button class="btn small ${myV ? '' : 'yellow'}" id="townBots">🤖 ${myV ? 'VOTED! (UNDO)' : 'VOTE: ADD COMPUTER PLAYERS'}</button> ${ps.filter(([, p]) => p.vote).length}/${n}` : `<br><span class="note">In ${Math.ceil(30 - waited)}s you can vote to add computer players.</span>`); }
   else st = `<b>${NET.host ? 'YOUR GAME' : 'WAITING FOR THE HOST'}</b> · code ${esc(NET.room)} · ${n} here` + (NET.host ? `<br><button class="btn small red" id="townStart">▶ START FOR EVERYONE</button>` : '');
-  if ($('#townStatus').dataset.h !== st) { $('#townStatus').dataset.h = st; $('#townStatus').innerHTML = st + '<br><span class="note">Walk to the 👕 clothes shop to change your look!</span>'; }
+  if ($('#townStatus').dataset.h !== st) { $('#townStatus').dataset.h = st; $('#townStatus').innerHTML = st; }
+  const open = !$('#townPop').hidden; if (open) TOWN.read = TOWN.chat.length; const unread = TOWN.chat.length - (TOWN.read || 0);
+  const lab = (open ? '💬 CLOSE CHAT' : '💬 CHAT') + (unread > 0 ? `<span class="badge">${unread}</span>` : '');
+  if ($('#townChatBtn').dataset.lab !== lab) { $('#townChatBtn').dataset.lab = lab; $('#townChatBtn').innerHTML = lab; }
   const sig = TOWN.chat.length + '|' + (TOWN.chat.at(-1) || {}).t; if (TOWN.chatSig !== sig) { TOWN.chatSig = sig; const c = $('#townChat'); c.innerHTML = TOWN.chat.map(x => `<p><b>${esc(x.w)}:</b> ${esc(x.t)}</p>`).join('') || '<p class="note">Say hi while you wait!</p>'; c.scrollTop = c.scrollHeight; }
 }
 setInterval(() => { if (G && G.lobby) renderTown(); }, 500);
@@ -2342,6 +2347,7 @@ function townSend(text) { const t = cleanChat(text); if (t === null) return toas
 $('#townForm').addEventListener('submit', e => { e.preventDefault(); townSend($('#townIn').value); $('#townIn').value = ''; });
 $('#townBox').addEventListener('click', e => {
   const q = e.target.closest('[data-tq]'); if (q) townSend(q.dataset.tq);
+  if (e.target.closest('#townChatBtn')) { $('#townPop').hidden = !$('#townPop').hidden; if ($('#townPop').hidden) $('#townIn').blur(); TOWN.chatSig = ''; renderTown(); }
   if (e.target.closest('#townLeave')) { netLeave(); closeStage(); }
   if (e.target.closest('#townMenu')) { closeStage(); }
   if (e.target.closest('#townStart')) netStart();
