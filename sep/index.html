@@ -201,7 +201,7 @@ async function acctInit(){
  if(fake){ACCT.be=fakeBE();await ACCT.be.ready;ACCT.dbOk=true;onAcct({uid:'u_'+fake.toLowerCase(),email:fake.toLowerCase()+'@'+ACCT_DOMAIN,_name:fake});return;}
  try{const b='https://www.gstatic.com/firebasejs/10.12.2/';await withTimeout(loadScript(b+'firebase-app-compat.js'),15000);
   await withTimeout(Promise.all([loadScript(b+'firebase-auth-compat.js'),loadScript(b+'firebase-database-compat.js'),loadScript(b+'firebase-firestore-compat.js')]),15000);}
- catch(e){ACCT.state='offline';menuRefresh();return;}
+ catch(e){ACCT.state='offline';claimGifts();menuRefresh();return;}
  try{const alt=localStorage.getItem('nwaos_mode')==='alt';const main=firebase.initializeApp(FB_CFG);ACCT.mainAuth=main.auth();ACCT.app=alt?firebase.initializeApp(FB_CFG,'alt'):main;ACCT.auth=ACCT.app.auth();ACCT.altMode=alt;if(alt)ACCT.mainAuth.onAuthStateChanged(u=>{ACCT.creatorBehind=!!u&&(u.email||'').toLowerCase()===ADMIN_EMAIL;ACCT.bobBehind=!!u&&(u.email||'').toLowerCase()===BOB_EMAIL;menuRefresh();});
   ACCT.be=rtdbBE(ACCT.app.database());ACCT.auth.onAuthStateChanged(u=>onAcct(u));}
  catch(e){console.warn(e);ACCT.state='offline';menuRefresh();}}
@@ -217,7 +217,9 @@ async function switchSave(){let loc=null;try{loc=JSON.parse(localStorage.getItem
  if(ACCT.uid&&!loc){try{const anon=JSON.parse(localStorage.getItem('sepFoundation1')||'null');if(anon&&!localStorage.getItem('sepFoundation1:claimed')){loc=anon;localStorage.setItem('sepFoundation1:claimed',ACCT.uid);}}catch(e){}}
  let cloud=null;if(ACCT.uid&&ACCT.be){try{cloud=await withTimeout(ACCT.be.ref('sep/saves/'+ACCT.uid).get(),7000);ACCT.dbOk=true;}catch(e){ACCT.dbOk=false;console.warn('cloud save',e);}}
  const fresh=JSON.parse(S_DEF);for(const k in S)delete S[k];Object.assign(S,fresh,mergeSaves(loc,cloud)||{});S.uni=Object.assign({},UNI0,S.uni||{});
- S.admin=!!ACCT.email&&(ACCT.email===ADMIN_EMAIL||ACCT.email===BOB_EMAIL);if(ACCT.uid&&!S.nameSet)S.name=ACCT.name.slice(0,16)||S.name;save();}
+ S.admin=!!ACCT.email&&(ACCT.email===ADMIN_EMAIL||ACCT.email===BOB_EMAIL);if(ACCT.uid&&!S.nameSet)S.name=ACCT.name.slice(0,16)||S.name;save();claimGifts();}
+// gifts from other nwaos.com games (like Get the Trophy's SEP Ending): they wait in localStorage until the SEP game picks them up
+function claimGifts(){let g=[];try{g=JSON.parse(localStorage.getItem('nwaos_gifts')||'[]');}catch(e){}if(!Array.isArray(g)||!g.length)return;try{localStorage.removeItem('nwaos_gifts');}catch(e){}let eb=0,pts=0;for(const x of g){eb+=Math.max(0,Math.min(1000,+x.eb||0));pts+=Math.max(0,Math.min(5,+x.pts||0));}S.eb+=eb;S.pts=(S.pts||0)+pts;save();setTimeout(()=>{msg('🏆 A gift from Get the Trophy: +'+eb+' e-bucks'+(pts?' and +'+pts+' SEP point'+(pts>1?'s':''):'')+'!','#ffe14a');if(typeof SFX!=='undefined'&&SFX.cash)SFX.cash();if(typeof menuRefresh==='function')menuRefresh();},800);}
 let cloudT=0;function cloudSave(){if(!ACCT.uid||!ACCT.be||ACCT.dbOk===false)return;clearTimeout(cloudT);const uid=ACCT.uid;cloudT=setTimeout(()=>{if(ACCT.uid===uid)ACCT.be.ref('sep/saves/'+uid).set(JSON.parse(JSON.stringify(S))).catch(e=>{ACCT.dbOk=false;});},3000);}
 const nwStore={get(k,f){try{const v=JSON.parse(localStorage.getItem('nwaos_'+k));return v==null?f:v;}catch(e){return f;}},set(k,v){try{if(v==null)localStorage.removeItem('nwaos_'+k);else localStorage.setItem('nwaos_'+k,JSON.stringify(v));}catch(e){}}};
 const quickList=()=>nwStore.get('quick',[]).filter(q=>q&&q.uid&&q.pin);
