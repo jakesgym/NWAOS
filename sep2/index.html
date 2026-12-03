@@ -96,44 +96,33 @@ button.on{background:#e7c46a;color:#111;border-color:#e7c46a}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
-<!-- admins only for now (added on nwaos.com) -->
+<!-- only approved nwaos.com accounts can play (added on nwaos.com) -->
 <div id="gate" class="screen" style="position:fixed;inset:0;z-index:99999;background:#000;color:#eadfc8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:Inter,system-ui,sans-serif">
   <h1>SEP FOUNDATION 2</h1>
-  <p class="sub">Coming soon.</p>
-  <p class="small">Only admins can play it right now.</p>
-  <form id="gateForm" class="row" autocomplete="off">
-    <input id="gateCode" type="password" placeholder="Admin code" aria-label="Admin code" style="font:16px Inter;min-height:48px;padding:8px 12px;border-radius:6px;border:1px solid #6b5f45;background:#17140f;color:#eae3cc">
-    <button class="on" type="submit">Unlock</button>
-  </form>
-  <p class="small" id="gateMsg"></p>
-  <a href="/" class="small" style="color:#a79d84">← Back to nwaos.com</a>
+  <p class="sub" id="gateSub">Checking your account...</p>
+  <p class="small" id="gateMsg">Only approved nwaos.com accounts can play.</p>
+  <a href="/" class="small" style="color:#a79d84">← Log in on nwaos.com</a>
 </div>
-<script>
-(()=>{
-  const HASH='f835c2a6393966e61c75b979794c5983921854fb1d02a3587bc7b93ada339524';
-  const gate=document.getElementById('gate');
-  try{ if(localStorage.getItem('sep2admin')===HASH){ gate.remove(); return; } }catch(e){}
-  document.getElementById('gateForm').addEventListener('submit',async e=>{
-    e.preventDefault();
-    const v=document.getElementById('gateCode').value.trim().toLowerCase();
-    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));
-    const hex=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
-    if(hex===HASH){ try{ localStorage.setItem('sep2admin',HASH); }catch(e){} gate.remove(); }
-    else document.getElementById('gateMsg').textContent='That is not the admin code.';
-  });
-})();
-</script>
-<!-- signed in on nwaos.com as an admin (NWAOSmaker372 or bob)? Then no code needed. -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (()=>{
-  if(!document.getElementById('gate')||!window.firebase) return;
-  const ADMINS=['nwaosmaker372@fans.nwaos.com','bob@fans.nwaos.com'];
+  const gate=document.getElementById('gate'), sub=document.getElementById('gateSub');
+  const say=t=>{ sub.textContent=t; };
+  if(!window.firebase){ say('Couldn\'t check your account. Try reloading.'); return; }
   try{
     const app=firebase.initializeApp({apiKey:'AIzaSyB5w-Jf6PyAUIVlRA7YrroTd3gokDiUIKE',authDomain:'nwaos-65265.firebaseapp.com',projectId:'nwaos-65265',appId:'1:479121092839:web:c5d09145b026db384db242'});
-    app.auth().onAuthStateChanged(u=>{ const g=document.getElementById('gate'); if(u&&g&&ADMINS.includes((u.email||'').toLowerCase())) g.remove(); });
-  }catch(e){}
+    app.auth().onAuthStateChanged(async u=>{
+      if(!u){ say('Log in on nwaos.com to play.'); return; }
+      if(['nwaosmaker372@fans.nwaos.com','bob@fans.nwaos.com'].includes((u.email||'').toLowerCase())){ gate.remove(); return; }
+      try{
+        const d=await app.firestore().collection('users').doc(u.uid).get(), st=d.exists?d.data().status:'new';
+        if(st==='approved') gate.remove();
+        else say(st==='banned'?'This account can\'t play.':'Your account is waiting to be approved. Eli will approve it soon!');
+      }catch(e){ say('Couldn\'t check your account. Try reloading.'); }
+    });
+  }catch(e){ say('Couldn\'t check your account. Try reloading.'); }
 })();
 </script>
 

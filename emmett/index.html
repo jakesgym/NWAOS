@@ -577,8 +577,8 @@ try {
   app.auth().onAuthStateChanged(async u => {
     if (!u) { ME = null; renderLobby(); return; }
     let name = (u.email || '').split('@')[0];
-    let acct = null; try { const d = await app.firestore().collection('users').doc(u.uid).get(); if (d.exists && d.data().username) name = d.data().username; acct = d.exists && d.data().save && d.data().save.emmett; } catch {}
-    ME = { uid: u.uid, username: name }; renderLobby(); if (acct) useAcct(acct); else if (acctLocal()) saveAcct();
+    let acct = null, status = 'new'; try { const d = await app.firestore().collection('users').doc(u.uid).get(); if (d.exists && d.data().username) name = d.data().username; if (d.exists) status = d.data().status || 'new'; acct = d.exists && d.data().save && d.data().save.emmett; } catch {}
+    ME = { uid: u.uid, username: name, status }; renderLobby(); if (acct) useAcct(acct); else if (acctLocal()) saveAcct();
   });
 } catch (e) { console.warn('offline', e); }
 
@@ -2246,10 +2246,12 @@ let lobbyList = {};
 function netOn(ref, ev, fn) { ref.on(ev, fn); NET.subs.push(() => ref.off(ev, fn)); }
 function watchLobby() { if (!rtdb || watchLobby.on) return; watchLobby.on = true; rref('lobby').on('value', s => { lobbyList = s.val() || {}; renderLobby(); }); }
 const myNetPlayer = () => ({ name: ME ? ME.username : 'Someone', who: myLook(), t: Date.now() });
+const onlineOK = () => !!ME && ME.status === 'approved';   // online games have chat, so only approved accounts can play them
 function renderLobby() {
   const box = $('#lobby'); if (!box) return;
   if (!rtdb) { box.innerHTML = '<p class="note">Online games are offline right now.</p>'; return; }
   if (!ME) { box.innerHTML = '<p class="note">Log in on <a href="/" style="color:#9fd0ff">nwaos.com</a> first to play online (same account). You can still play against computer players below.</p>'; return; }
+  if (!onlineOK()) { box.innerHTML = `<p class="note">${ME.status === 'banned' ? '🚫 This account can\'t play online.' : '⏳ Playing online (with chat) is only for approved accounts. Eli will approve yours soon! You can still play against computer players below.'}</p>`; return; }
   watchLobby(); if (G && G.lobby) renderTown();
   if (NET.room) {
     const ps = Object.entries(NET.players), n = ps.length, m = NET.meta || {};
@@ -2279,6 +2281,7 @@ $('#lobby').addEventListener('click', e => {
   if (e.target.closest('#voteBots')) { const me = NET.players[ME.uid] || myNetPlayer(); rref(`rooms/${NET.room}/players/${ME.uid}`).set({ ...me, vote: !me.vote }); }
 });
 function joinRoom(code, host, quick) {
+  if (!onlineOK()) return;
   if (!rtdb || !ME || NET.room) return;
   Object.assign(NET, { room: code, host, quick: !!quick, players: {}, inputs: {}, act: {}, myDone: [], secret: null, snap: null, vote: null });
   const me = rref(`rooms/${code}/players/${ME.uid}`); me.set(myNetPlayer()); me.onDisconnect().remove(); rref(`rooms/${code}/inputs/${ME.uid}`).onDisconnect().remove();
@@ -2373,6 +2376,7 @@ function drawShop(P, U) {   // the clothes shop in the Town
 }
 
 function hostGame(quick) {
+  if (!onlineOK()) return;
   if (!rtdb || !ME || NET.room) return;
   const code = Math.random().toString(36).slice(2, 7).toUpperCase(), now = Date.now();
   rref(`rooms/${code}/meta`).set({ host: ME.uid, started: false, round: 0, t: now, wait: now, quick: !!quick, mode: EM.pick.mode, set: EM.pick.set }).then(() => {
@@ -2382,6 +2386,7 @@ function hostGame(quick) {
   }).catch(e => { console.warn(e); toast("Couldn't start a game. Try again!"); });
 }
 function quickMatch() {
+  if (!onlineOK()) return;
   if (!rtdb || !ME || NET.room) return;
   const open = Object.entries(lobbyList).filter(([, g]) => g && g.quick && g.open && (g.count || 1) < EM.maxPlayers && Date.now() - (g.t || 0) < 3600e3).sort((a, b) => (b[1].count || 1) - (a[1].count || 1));
   if (open.length) joinRoom(open[0][0], false, true); else hostGame(true);

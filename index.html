@@ -1058,7 +1058,6 @@ body.ttt-full{overflow:hidden}
       <h3>MORE NWAOS GAMES</h3>
       <p class="form-note">Tap 📌 to put a game on your home page, so you can jump right in from there.</p>
       <div class="more-games-list" id="moreGamesList"></div>
-      <p class="admin-only" style="text-align:center;margin-top:12px"><a class="btn" href="/sep2/">🔒 SEP FOUNDATION 2 (only admins can see this)</a></p>
     </div>
 
     <!-- To The Top -->
@@ -1623,6 +1622,7 @@ const MORE_GAMES = [
   { id: 'sep', href: '/sep/', icon: '🔬', name: 'SEP FOUNDATION', cls: 'red' },
   { id: 'emmett', href: '/emmett/', icon: '🦷', name: 'EMMETT DISGUISED: THE CROSSOVER', cls: 'yellow' },
   { id: 'trophy', href: '/trophy/', icon: '🏆', name: 'GET THE TROPHY', cls: 'red' },
+  { id: 'sep2', href: '/sep2/', icon: '🧪', name: 'SEP FOUNDATION 2', cls: 'yellow', note: 'approved accounts' },
 ];
 function renderPins() {
   const pins = store.get('pins', []) || [];
