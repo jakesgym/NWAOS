@@ -1564,7 +1564,7 @@ let db = null, auth = null, rtdb = null;
 // The creator can keep two accounts signed in at once and flip between them:
 // the main one, and "DefinitelyNotAdmin273" (a normal fan account that starts approved).
 // Two admins: the creator (Eli) and Bob. Each one flips to their own normal account (never the other's).
-const ADMINS = { nwaosmaker372: { alt: 'DefinitelyNotAdmin273', secret: 'alt' }, bob: { alt: 'wimpybob', secret: 'bobalt' } };
+const ADMINS = { nwaosmaker372: { alt: 'DefinitelyNotAdmin273', secret: 'alt' }, bob: { alt: 'WimpyBob', secret: 'bobalt' } };
 const ALT_NAMES = ['definitelynotadmin273', 'wimpybob'];
 const PROTECTED = ['nwaosmaker372', 'definitelynotadmin273', 'bob', 'wimpybob'];   // the admins can't ban each other (or each other's alts)
 const loginOf = email => (email || '').split('@')[0].toLowerCase();
