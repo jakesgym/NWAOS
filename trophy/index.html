@@ -136,6 +136,9 @@
   .tbtn.tug { display: none; background: #93c5fd; font-size: 16px; }
   body.mp-on .tbtn.tug { display: flex; }
   .tbtn.tug.cool { opacity: .45; }
+  .tbtn.dash { display: none; background: #f472b6; font-size: 18px; position: absolute; right: 18px; bottom: 140px; width: 88px; height: 88px; }
+  body.dash-on .tbtn.dash { display: flex; }
+  .tbtn.dash.cool { opacity: .45; }
   @media (max-width: 560px) { .mp-btn { left: auto; right: 16px; top: 64px; font-size: 14px; padding: 6px 10px; } .mp-chip { top: 110px; } }
   .toast {
     position: fixed; left: 50%; bottom: 120px; transform: translate(-50%, 20px); z-index: 20; opacity: 0; pointer-events: none;
@@ -189,7 +192,7 @@
   <button class="btn" id="acceptBtn">✅ Accept</button>
   <button class="btn plain" id="declineBtn">❌ Decline</button>
 </div>
-<div class="help">Move: ← → or A D &nbsp;·&nbsp; Jump: Space, ↑ or W</div>
+<div class="help">Move: ← → or A D &nbsp;·&nbsp; Jump: Space, ↑ or W &nbsp;·&nbsp; Dash (in the chase): Shift, ↓ or S</div>
 
 <div class="touch left">
   <div class="tbtn" data-key="left">◀</div>
@@ -197,6 +200,7 @@
 </div>
 <div class="touch right">
   <div class="tbtn tug" id="tugBtn" data-tug="1">TUG</div>
+  <div class="tbtn dash" id="dashBtn" data-key="dash">DASH</div>
   <div class="tbtn jump" data-key="jump">JUMP</div>
 </div>
 
@@ -796,11 +800,12 @@ function reset() {
 }
 
 // ============ INPUT ============
-const keys = { left: false, right: false, jump: false };
+const keys = { left: false, right: false, jump: false, dash: false };
 const KEYMAP = {
   ArrowLeft: "left", KeyA: "left",
   ArrowRight: "right", KeyD: "right",
-  Space: "jump", ArrowUp: "jump", KeyW: "jump"
+  Space: "jump", ArrowUp: "jump", KeyW: "jump",
+  ShiftLeft: "dash", ShiftRight: "dash", KeyS: "dash", ArrowDown: "dash"
 };
 // phones: block the leftover zoom gestures some browsers (like iPhone Safari) still allow
 addEventListener("contextmenu", e => e.preventDefault());
@@ -2815,9 +2820,14 @@ function dKill() {   // the monster got you: DISTORTION
   D.dying = { t: 0 }; p.gone = true; shake = 1;
   burst(p.x, p.y - 25, "255,0,80"); burst(p.x, p.y - 25, "0,255,230"); burst(p.x, p.y - 25, "255,255,255");
 }
+const DASH_TIME = .32, DASH_SPEED = 720, DASH_COOL = 3;
 function dPhysics(dt, noInput) {
   const dir = noInput ? 0 : (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   p.vx = dir * SPEED; if (dir) p.face = dir;
+  // DASH (chase only): a fast slide, then a 3-second cooldown
+  p.dashCool = Math.max(0, (p.dashCool || 0) - dt);
+  if (!noInput && D.phase === "chase" && keys.dash && !p.dash && !p.dashCool) { p.dash = DASH_TIME; p.dashCool = DASH_COOL; burst(p.x, p.y - 10, "244,114,182"); }
+  if (p.dash > 0) { p.dash = Math.max(0, p.dash - dt); p.vx = (p.face || 1) * DASH_SPEED; if (Math.random() < .6) sparks.push({ x: p.x - p.face * 10, y: p.y - 4, vx: -p.face * 60, vy: -40, life: .35, rgb: "244,114,182" }); }
   if (!noInput && keys.jump && p.onGround) { p.vy = -JUMP; p.onGround = false; }
   const prevY = p.y, prevX = p.x;
   p.vy += GRAVITY * dt; p.x += p.vx * dt; p.y += p.vy * dt;
@@ -2945,6 +2955,7 @@ function dPhase2(dt) {
 }
 const CHASE_OBS = [["block", 700], ["hang", 1000], ["block", 1250], ["block", 1460], ["hang", 1700], ["shard", 1880], ["hang", 2150], ["block", 2360], ["hang", 2600], ["block", 2820], ["shard", 2960], ["block", 3170]];
 const CHASE_END = 3380;
+const SHARD_WARN = 1.15, SHARD_HIT = 1.5;   // warning time, then the spikes fall
 function dStartChase() {
   D.phase = "chase"; D.c = { t: 0 };
   D.plats = [{ x: -400, y: D_GROUND, w: CHASE_END + 460, h: 22, solid: true }];
@@ -2965,10 +2976,11 @@ function dChase(dt) {
   if (monFront() > p.x - 8) return dKill();
   for (const o of D.obs) {
     if (o.k === "block" && Math.abs(p.x - o.x) < 17 + 8 && p.y > D_GROUND - 34) return dKill();
-    if (o.k === "hang" && Math.abs(p.x - o.x) < 20 + 8 && p.y - 55 < D_GROUND - 62 && p.y > D_GROUND - 125) return dKill();
+    if (o.k === "hang" && !(p.dash > 0) && Math.abs(p.x - o.x) < 20 + 8 && p.y - 55 < D_GROUND - 62 && p.y > D_GROUND - 125) return dKill();   // (slide under it!)
     if (o.k === "shard") {
-      if (o.fall < 0 && p.x > o.x) { o.fall = 0; o.tx = p.x + 210; }   // a shard aims for where you're GOING
-      if (o.fall >= 0) { o.fall += dt; if (o.fall > .95 && o.fall < 1.2 && Math.abs(p.x - o.tx) < 30) return dKill(); }
+      // WARNING: SPIKES! The warning shows up a bit ahead of you... run past it fast, or wait
+      if (o.fall < 0 && p.x > o.x - 60) { o.fall = 0; o.tx = p.x + 140; }
+      if (o.fall >= 0) { o.fall += dt; if (o.fall > SHARD_HIT && o.fall < SHARD_HIT + .25 && Math.abs(p.x - o.tx) < 26) return dKill(); }
     }
   }
   if (p.x >= CHASE_END - 4) { D.phase = "end"; D.e = { t: 0, good: hasAllOtherEndings() }; }
@@ -3105,8 +3117,16 @@ function drawDistort(dt) {
       if (o.k === "block") { for (const [dx, col] of [[-3, "rgba(255,0,80,.6)"], [3, "rgba(0,255,230,.6)"], [0, "#4b5563"]]) { ctx.fillStyle = col; ctx.fillRect(o.x - 17 + dx, D_GROUND - 34, 34, 34); } ctx.strokeStyle = "#e5e7eb"; ctx.strokeRect(o.x - 17, D_GROUND - 34, 34, 34); }
       if (o.k === "hang") { ctx.strokeStyle = "#9ca3af"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(o.x, -400); ctx.lineTo(o.x, D_GROUND - 125); ctx.stroke(); ctx.save(); ctx.translate(o.x, D_GROUND - 62); ctx.scale(1.5, 1.6); drawGlitchTrophy(0, 0); ctx.restore(); }
       if (o.k === "shard" && o.fall >= 0 && o.fall < 1.5) {
-        if (o.fall < .95 && Math.floor(t * 10) % 2) { ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(o.tx, D_GROUND - 2, 30, 8, 0, 0, 7); ctx.stroke(); }
-        if (o.fall > .55) { const yy = -300 + (D_GROUND + 300) * Math.min(1, (o.fall - .55) / .4); ctx.fillStyle = "#e0f2fe"; ctx.beginPath(); ctx.moveTo(o.tx, yy); ctx.lineTo(o.tx - 14, yy - 50); ctx.lineTo(o.tx + 14, yy - 50); ctx.closePath(); ctx.fill(); }
+        if (o.fall < SHARD_HIT) {   // the warning
+          ctx.fillStyle = `rgba(239,68,68,${.25 + .2 * Math.sin(t * 14)})`; ctx.fillRect(o.tx - 28, D_GROUND - 200, 56, 200);
+          ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(o.tx, D_GROUND - 2, 30, 8, 0, 0, 7); ctx.stroke();
+          if (Math.floor(t * 6) % 2 || o.fall > SHARD_WARN) { ctx.font = "bold 22px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "#111827"; ctx.strokeText("⚠️ WARNING: SPIKES!", o.tx, D_GROUND - 215); ctx.fillStyle = "#fecaca"; ctx.fillText("⚠️ WARNING: SPIKES!", o.tx, D_GROUND - 215); }
+        }
+        if (o.fall > SHARD_WARN) {
+          const yy = -300 + (D_GROUND + 300) * Math.min(1, (o.fall - SHARD_WARN) / (SHARD_HIT - SHARD_WARN));
+          ctx.fillStyle = "#e0f2fe"; ctx.strokeStyle = "#0ea5e9"; ctx.lineWidth = 2;
+          for (const dx of [-16, 0, 16]) { ctx.beginPath(); ctx.moveTo(o.tx + dx, yy - (dx ? 8 : 0)); ctx.lineTo(o.tx + dx - 9, yy - 50); ctx.lineTo(o.tx + dx + 9, yy - 50); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        }
       }
     }
     ctx.fillStyle = "#111827"; ctx.fillRect(CHASE_END + 20, -500, 400, D_GROUND + 520);   // the dead end
@@ -3236,6 +3256,21 @@ function drawTrophy(x, y) {
 
 function drawStickman() {
   const x = p.x, y = p.y;
+  if (D && D.phase === "chase" && !p.gone) {   // dash cooldown bar
+    const r = 1 - (p.dashCool || 0) / DASH_COOL;
+    ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(x - 20, y - 78, 40, 6);
+    ctx.fillStyle = r >= 1 ? "#f472b6" : "#9ca3af"; ctx.fillRect(x - 20, y - 78, 40 * r, 6);
+  }
+  if (p.dash > 0) {   // sliding!
+    ctx.save(); ctx.strokeStyle = curDark > .3 ? "#e9d5ff" : "#1f2937"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+    const f = p.face || 1;
+    ctx.beginPath(); ctx.moveTo(x - f * 22, y - 8); ctx.lineTo(x + f * 4, y - 4);    // body, low to the ground
+    ctx.moveTo(x - f * 22, y - 8); ctx.lineTo(x - f * 34, y - 22);                    // arm back
+    ctx.moveTo(x + f * 4, y - 4); ctx.lineTo(x + f * 22, y);                           // legs forward
+    ctx.moveTo(x + f * 4, y - 4); ctx.lineTo(x + f * 18, y - 10); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - f * 30, y - 10, 9, 0, 7); ctx.stroke();
+    ctx.restore(); return;
+  }
   if (p.squashed) {   // flattened by a tentacle
     ctx.save(); ctx.translate(x, y); ctx.scale(1.8, .18); ctx.translate(-x, -y);
     ctx.strokeStyle = "#e9d5ff"; ctx.lineWidth = 3.5;
@@ -3393,6 +3428,9 @@ function loop(now) {
   last = now; t += dt;
   update(dt); draw(dt);
   if (window.MP) MP.tick(dt);
+  const dashOn = !!(D && D.phase === "chase" && state === "play");
+  document.body.classList.toggle("dash-on", dashOn);
+  if (dashOn) { const db = $("dashBtn"), cd = p.dashCool || 0; db.classList.toggle("cool", cd > 0); const tx = cd > 0 ? Math.ceil(cd) + "" : "DASH"; if (db.textContent !== tx) db.textContent = tx; }
   const cc = $("cageChip");
   cc.classList.toggle("show", !!cage && state !== "lifeform");
   if (cage) { const html = "🔒 Cage: " + CAGE_KINDS.map(([k, e]) => `<span class="${cage.t.includes(k) ? "" : "no"}">${e}</span>`).join(" "); if (cc.innerHTML !== html) cc.innerHTML = html; }
