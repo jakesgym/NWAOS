@@ -260,8 +260,8 @@ function applyEnt(e,o,prev,interp){for(const k in o){const v=o[k];if(k==='x'||k=
  if(prev)for(const k in prev)if(!(k in o)&&k!=='x'&&k!=='y'&&k!=='id'){if(k==='say')e.say=null;else e[k]=null;}
  if(interp&&e.tx!==undefined&&(e.x===undefined||Math.hypot(e.tx-e.x,e.ty-e.y)>4*T)){e.x=e.tx;e.y=e.ty;}}
 function mkFrom(o){const kind=o.kind,x=o.x||0,y=o.y||0;let e;if(kind==='a'){const t=decV(o.type);if(!AD[t])return null;e=mkAnom(t,x,y);}else{const r=decV(o.role);e=mkHuman(['dclass','janitor','scientist','guard','sticky'].includes(r)?r:'dclass',x,y);}return e;}
-const serDoor=d=>encV({dn:d.dents||0,pc:d.paint||null,o:Math.round(d.open*10)/10,b:d.broken,j:d.jelly,h:d.hold,c:d.cardT>0?Math.ceil(d.cardT):0,ra:d.repairAt,op:d.opener||null,pt:d.pendT>0?Math.ceil(d.pendT*10)/10:0,pb:d.pendBy||null});
-function applyDoor(d,s){const o=decV(s);if(!o)return;d.paint=o.pc||null;d.dents=o.dn||0;d.open=o.o;d.broken=!!o.b;d.jelly=!!o.j;d.hold=!!o.h;d.cardT=o.c||0;d.repairAt=o.ra||0;d.opener=o.op||null;d.pendT=o.pt||0;d.pendBy=o.pb||null;}
+const serDoor=d=>encV({dn:d.dents||0,pc:d.paint||null,o:Math.round(d.open*10)/10,b:d.broken,j:d.jelly,h:d.hold,c:d.cardT>0?Math.ceil(d.cardT):0,ra:d.repairAt,op:d.opener||null,pt:d.pendT>0?Math.ceil(d.pendT*10)/10:0,pb:d.pendBy||null,fs:d.forced?1:0,sl:d.slam?Math.round(d.slam*20)/20:0,pr:d.pry?Math.round(d.pry*20)/20:0});
+function applyDoor(d,s){const o=decV(s);if(!o)return;d.paint=o.pc||null;d.dents=o.dn||0;d.open=o.o;d.broken=!!o.b;d.jelly=!!o.j;d.hold=!!o.h;d.cardT=o.c||0;d.repairAt=o.ra||0;d.opener=o.op||null;d.pendT=o.pt||0;d.pendBy=o.pb||null;d.forced=!!o.fs;d.slam=o.sl||0;d.pry=o.pr||0;}
 const serThing=m=>encV(Object.assign({},m,{nid:undefined,_t:undefined,_sent:undefined}));
 const serTray=t=>encV({f:t.food||null,t:Math.ceil((t.t||0)*10)/10,b:t.by||null});
 function tilesStr(){const a=[];for(let i=0;i<grid.length;i++)if(grid[i]!==ORIG[i])a.push(i+':'+grid[i]);return a.join(',');}
@@ -283,7 +283,7 @@ async function netJoin(room){if(!ACCT.uid||!ACCT.be){NET.err='Sign in with your 
  NET.unsub.push(NET.ref('players').onValue(v=>{NET.states=v||{};if(mode==='menu')menuRefreshSoon();}));
  NET.unsub.push(NET.ref('meta').onValue(v=>{const o=JSON.stringify((NET.meta&&NET.meta.set)||null);NET.meta=v;if(NET.host&&JSON.stringify((v&&v.set)||null)!==o)applyFS();if(document.getElementById('fsetdlg').classList.contains('on'))openFset();}));
  NET.unsub.push(NET.ref('inbox/'+NET.uid).onChild((k,v)=>{NET.inQ.push(v);NET.ref('inbox/'+NET.uid+'/'+k).remove();}));
- NET.unsub.push(NET.ref('ev').onChild((k,v)=>{if(!v||v.at<NET.joinedAt-1000||v.from===NET.uid)return;if(v.fail)foundationFails(false);if(v.pw2){const pp=ents.find(e=>e.id===v.pid);if(pp){pp.pwLines=v.pw2.l;pp.pwObjs=v.pw2.o.map(o=>Object.assign({},o,{vy:0}));}}if(v.sun)sunFlip(true,v.sun===1);if(v.pw){const pp=ents.find(e=>e.id===v.pid);if(pp)pp.pwImg=v.pw;}if(v.hc)hcStart(true);if(v.hcEnd)hcEnd(true);if(v.al)alarm(v.al,true);if(v.an)announce(v.an,v.key,true);if(v.ch!=null)gotChat(v);if(v.blk)concNet(v.blk);}));
+ NET.unsub.push(NET.ref('ev').onChild((k,v)=>{if(!v||v.at<NET.joinedAt-1000||v.from===NET.uid)return;if(v.fail)foundationFails(false);if(v.pw2){const pp=ents.find(e=>e.id===v.pid);if(pp){pp.pwLines=v.pw2.l;pp.pwObjs=v.pw2.o.map(o=>Object.assign({},o,{vy:0}));}}if(v.sun)sunFlip(true,v.sun===1);if(v.pw){const pp=ents.find(e=>e.id===v.pid);if(pp)pp.pwImg=v.pw;}if(v.hc)hcStart(true);if(v.hcEnd)hcEnd(true);if(v.dsm!=null&&!NET.client){const dd=doors[v.dsm];if(dd)pwDoorApply(dd,v.k,v.st,v.nm,false);}if(v.al)alarm(v.al,true);if(v.an)announce(v.an,v.key,true);if(v.ch!=null)gotChat(v);if(v.blk)concNet(v.blk);}));
  await netClaimHost(true);menuRefresh();}
 let mrT=0;function menuRefreshSoon(){clearTimeout(mrT);mrT=setTimeout(menuRefresh,300);}
 async function netClaimHost(first){const now=Date.now(),uid=NET.uid;let r;
@@ -368,7 +368,7 @@ function hostSnap(){const S2=NET.sent,up={};const seen=new Set();
  for(const [arr,key] of [[messes,'m'],[pickups,'p']]){const seenN=new Set();for(const m of arr){if(!m.nid)m.nid=NET.nidSeq++;seenN.add(String(m.nid));const s=serThing(m);if(S2[key][m.nid]!==s){up[key+'/'+m.nid]=s;S2[key][m.nid]=s;}}for(const n in S2[key])if(!seenN.has(n)){up[key+'/'+n]=null;delete S2[key][n];}}
  TRAYS.forEach((t,i)=>{const s=serTray(t);if(S2.tr[i]!==s){up['tr/'+i]=s;S2.tr[i]=s;}});
  const tl=tilesStr();if(tl!==S2.tl){up.tl=tl||null;S2.tl=tl;}const tp=JSON.stringify(TPAINT);if(tp!==S2.tp){up.tp=tp==='{}'?null:tp;S2.tp=tp;}
- const g=encV({oa:openAll,at:Math.ceil(alarmT),ax:alarmTxt,hv:Math.round(HAVOC)});if(g!==S2.g){up.g=g;S2.g=g;}
+ const g=encV({oa:openAll,at:Math.ceil(alarmT),ax:alarmTxt,hv:Math.round(HAVOC),h9:Math.round(H96),sd:SEPDOWN?1:0,fd:F96DOWN?1:0});if(g!==S2.g){up.g=g;S2.g=g;}
  up.gt=Math.round(gameT*10)/10;if(Date.now()-(NET.evT||0)>60000){NET.evT=Date.now();NET.ref('ev').remove();}
  const sh=NET.shotsOut.filter(s=>Date.now()-s[6]<1200);NET.shotsOut=sh;const shs=sh.length?encV(sh):null;if(shs!==S2.sh){up.sh=shs;S2.sh=shs;}
  NET.ref('snap').update(up);}
@@ -389,7 +389,7 @@ function applySnap(v){const B=NET.base,now=Date.now();if(v.gt!=null&&Math.abs(ga
  const TR=v.tr||{};TRAYS.forEach((t,i)=>{if(TR[i]!==undefined&&TR[i]!==B.tr[i]){const o=decV(TR[i])||{};t.food=o.f||null;t.t=o.t||0;t.by=o.b||null;B.tr[i]=serTray(t);}});
  const tp=v.tp||'{}';if(tp!==B.tp){try{TPAINT=JSON.parse(tp);}catch(e){TPAINT={};}B.tp=tp;mapDirty=true;}
  const tl=v.tl||'';if(tl!==B.tl){grid.set(ORIG);if(tl)for(const p of tl.split(',')){const [i,g]=p.split(':');grid[+i]=+g;}B.tl=tl;B.grid=grid.slice();mapDirty=true;}
- if(v.g&&v.g!==B.gs){const g=decV(v.g)||{};openAll=!!g.oa;HAVOC=g.hv||0;if(g.at>0&&g.ax&&(alarmT<=0||alarmTxt!==g.ax)){alarmT=g.at;alarmTxt=g.ax;}B.gs=v.g;B.g=openAll;}
+ if(v.g&&v.g!==B.gs){const g=decV(v.g)||{};openAll=!!g.oa;HAVOC=g.hv||0;H96=g.h9||0;SEPDOWN=!!g.sd;F96DOWN=!!g.fd;if(g.at>0&&g.ax&&(alarmT<=0||alarmTxt!==g.ax)){alarmT=g.at;alarmTxt=g.ax;}B.gs=v.g;B.g=openAll;}
  if(v.sh){const sh=decV(v.sh)||[];for(const s of sh){const key='h:'+s[0];if(NET.seenShots[key])continue;NET.seenShots[key]=1;bullets.push({x:s[1],y:s[2],vx:s[3],vy:s[4],kind:s[5],life:s[5]==='fire'?.38:.8,fake:true,dmg:0});}}}
 
 // client: tell the host what you changed
@@ -477,7 +477,7 @@ function bindOnlineMenu(m){const $=id=>document.getElementById(id);let quid=null
 const GAME_VER='2.3';
 // Update log: new version numbers only for big stuff (new anomalies, big features); small fixes go under the current version.
 const ULOG=[
- {v:'2.3',name:'The AI\'s Ideas Update',big:['New: Ě45 Mismatched Socks (Safe, in the D-class Fun Room). They look like plain white socks, but when you put them on they turn different colors, go on the wrong feet and are different sizes. You walk all wobbly and sometimes trip. Take them off anytime','New: E59 The Unkillable Ant (Euclid, NPC, Euclid floor). A cute little ant. Try to kill it and it instantly grows super buff with exactly what beats you (bulletproof armor, spikes, fireproof skin, an acid shield, a rock shell, mirror skin or huge muscles), then squishes you and shrinks back','New: Ě46 Infinite Scoville Peppers (Safe, Safe floor). A plate of the spiciest peppers possible. Eat one and your mouth and throat burn, you cough and can not breathe, everything goes red, and a few seconds later you collapse','New: 🫪10 Gassy Can of Beans (Euclid, Euclid floor). The can rattles around its cell farting and zooming. Eat some and you are super gassy for 30 seconds: every fart launches you across the room','New: 🫪39 Tag (Euclid, playable 3 pts, Euclid floor). A noodly thing with a big creepy grinning head and tons of hands. Walk into its cell and it might yell "Let us play tag!" and sprint at you. Tagged? You slowly turn white and have 30 seconds to tag someone else, or you are out. No tag backs!','New: E17 Sponge of Doom (Safe, Safe floor, level 3). Soaks up anything: people, walls, puddles. It turns that color, and when you squeeze it, a puddle of that color comes out','New: the Euclid Annex, a new hallway off the safe side of the Euclid floor for the Ant, the Beans and Tag'],small:[]},
+ {v:'2.3',name:'The AI\'s Ideas Update',big:['New: Ě45 Mismatched Socks (Safe, in the D-class Fun Room). They look like plain white socks, but when you put them on they turn different colors, go on the wrong feet and are different sizes. You walk all wobbly and sometimes trip. Take them off anytime','New: E59 The Unkillable Ant (Euclid, NPC, Euclid floor). A cute little ant. Try to kill it and it instantly grows super buff with exactly what beats you (bulletproof armor, spikes, fireproof skin, an acid shield, a rock shell, mirror skin or huge muscles), then squishes you and shrinks back','New: Ě46 Infinite Scoville Peppers (Safe, Safe floor). A plate of the spiciest peppers possible. Eat one and your mouth and throat burn, you cough and can not breathe, everything goes red, and a few seconds later you collapse','New: 🫪10 Gassy Can of Beans (Euclid, Euclid floor). The can rattles around its cell farting and zooming. Eat some and you are super gassy for 30 seconds: every fart launches you across the room','New: 🫪39 Tag (Euclid, playable 3 pts, Euclid floor). A noodly thing with a big creepy grinning head and tons of hands. Walk into its cell and it might yell "Let us play tag!" and sprint at you. Tagged? You slowly turn white and have 30 seconds to tag someone else, or you are out. No tag backs!','New: E17 Sponge of Doom (Safe, Safe floor, level 3). Soaks up anything: people, walls, puddles. It turns that color, and when you squeeze it, a puddle of that color comes out','New: the Euclid Annex, a new hallway off the safe side of the Euclid floor for the Ant, the Beans and Tag'],small:['The 096 Foundation has its own havoc bar now. Its anomalies, staff and D-class only count toward the 096 havoc, everything else toward SEP\'s','Hardcore only starts once BOTH foundations have failed (if one fails, the other keeps going)','Hardcore = the power is OUT: it\'s dark inside, cameras, elevators, tesla gates and screens are dead, and every door jams OPEN. Smash a door shut (E, stronger with a gun, knife or broom; Doctor Steven is best), pry it back open (E), and strong anomalies bash through shut doors fast']},
  
  {v:'2.2',name:'The Fake Keter Update',big:['New: 🫪24 The Scuba Diver (Conditional, Keter floor, level 4, playable 6 pts). A heavy old diving suit with a barred window, two red eyes in the dark, and a big anchor that smashes people. ANY water is a portal for it: sinks in town houses, the Break Room and Cafeteria sinks, the aquarium, the fish tank, the water slide, puddles, even a cup of water someone is holding. Its cell is hot and bone dry; bring water near it and it gets out. Its anchor barely dents doors','New: 🫪13 The Daycare (Euclid, Keter floor). A whole daycare, contained with everyone still inside. Ms. Dottie at the check-in desk asks who you are here for. If she does not believe you, she grabs you, you lose control of your body, and she drags you to the staff room, where creepy smiling staff with guns make you drink a milk bottle. Then you are a baby in the play room until someone convinces Ms. Dottie they are picking you up','New: Ě69 The Laggy Pillow (Safe, Safe floor). Rest your head on it and it lags and ends up ON your head. Pick it up and smack someone: sometimes it works, sometimes it lags and smacks YOU, and sometimes it lags right back onto its cushion','Ě61 Toxic Skeleton: melts through walls and town houses, sprays acid way more (and much farther: tap someone far away), and tranq darts do not work on it. To stop it, jam 4 containment spikes into its heart, then cage it (do not touch it) and bring it back to its pit'],small:['The see-through-walls shadow starts past walls, doors and signs, so you always see the whole thing','Ě89 Bubble Burster: a pop wipes out EVERYTHING in the blast: walls, furniture, houses, and people (no bodies left)','Hardcore: no new NPCs spawn, and there is no havoc bar (the Foundation already failed and is shutting down)','Houses that burn down turn into a pile of ashes','DefinitelyNotAdmin273 is only for Eli now. Bob gets his own secret account, Wimpy Bob (one tap, no password)']},
  
@@ -1343,7 +1343,7 @@ function havocTick(dt){npcDoorCare(dt);if(failing){failing-=dt;if(failing<=0)fin
  if(HAVOC>=havocNext&&before<havocNext){announce('Warning. Havoc on the surface has reached '+havocNext+' percent. Recontain the escaped anomalies.','hv'+havocNext);havocNext+=25;}
  if(HAVOC<havocNext-25)havocNext=Math.max(25,havocNext-25);
  if(HAVOC>=100)foundationFails(true);}
-function foundationFails(fromHere){if(failing||HC())return;failing=12;announce('The S E P Foundation has failed. Too many people have died on the surface. The facility is shutting down.',null,true);
+function foundationFails(fromHere){if(failing||HC())return;failing=12;announce(failMsg(),null,true);
  if(NET.on&&fromHere)NET.ref('ev').push({fail:1,at:Date.now(),from:NET.uid});let o=document.getElementById('failOv');if(!o){o=document.createElement('div');o.id='failOv';document.body.appendChild(o);}
  o.innerHTML='<div><h1>THE FOUNDATION HAS FAILED</h1><p>Too many people were hurt on the surface.<br>The facility is shutting down and starting over...</p><div style="display:flex;gap:10px;justify-content:center;margin-top:14px"><button class="btn sec" id="hcNo">↺ Start over</button><button class="btn" id="hcYes" style="background:#b3261e">💀 Keep going: HARDCORE</button></div><p style="font-size:13px;opacity:.8">Hardcore: every anomaly is in its cell, you only get one life, and when everyone is dead the facility goes bye-bye.</p></div>';o.style.display='flex';o.style.pointerEvents='auto';document.getElementById('hcYes').onclick=()=>hcStart(false);document.getElementById('hcNo').onclick=()=>finishFail();SFX.boom();}
 function finishFail(){SUNOFF=false;ERASER.where='room';if(typeof PIE!=='undefined'){PIE.amt=100;FIGS.length=0;BLANKET.where='cell';}HCL=false;hcOn=false;if(NET.meta)NET.meta.hc=false;failing=0;HAVOC=0;havocNext=25;const o=document.getElementById('failOv');if(o)o.style.display='none';if(P){P.dead=true;P=null;}if(!NET.client){resetWorld();initWorld();}mode='menu';showMenu();}
@@ -3629,6 +3629,94 @@ function draw23(c,inView){drawPeppers(c,inView);drawSpongeRoom(c,inView);}
  Object.assign(RP('ee146',3.5,1.4),{lab:'Take a pepper (do NOT eat it)',ic:'✋',noBox:1,room:'ee146',cond:()=>P&&P.kind==='h',act:()=>{if(give(P,'pepper146'))msg('🌶️ You took one of the Infinite Scoville Peppers. Careful.','#ff9a9a');}}),
  Object.assign(RP('ee17',3.5,5.8),{lab:'Pick up E17 the Sponge of Doom',ic:'🧽',noBox:1,room:'ee17',cond:()=>P&&P.kind==='h'&&!SPONGE.held,act:()=>{if(give(P,'sponge17')){SPONGE.held=P.id;msg('🧽 You picked up E17. Use it on anything (a person, a wall, a puddle) to soak it up. Use it again to squeeze it out.','#cfe');}}}));}
 
+// ===================== 2.3 small: separate 096 havoc, hardcore only when BOTH fail, power outage in hardcore =====================
+var H96=0,h96Next=25,SEPDOWN=false,F96DOWN=false;
+const by96=s=>!!s&&((s.kind==='a'&&isAA(s.type))||(s.kind==='h'&&!!s.f96));
+function bothDown(){return SEPDOWN&&(F96DOWN||!F96ON());}
+function failMsg(){return F96ON()?'Both foundations have failed. The S E P Foundation and the 0 9 6 Foundation are shutting down.':'The S E P Foundation has failed. Too many people have died on the surface. The facility is shutting down.';}
+function resetHavoc2(){H96=0;h96Next=25;SEPDOWN=false;F96DOWN=false;}
+// a death in town counts for whoever's fault it was: 096 anomalies/staff -> 096 havoc
+{const _k=kill;kill=function(t,src,cause){const b=HAVOC;let d=0;HAVOC=0;try{_k(t,src,cause);}finally{d=HAVOC;HAVOC=b;}if(d>0){if(by96(src)){if(!F96DOWN&&F96ON())H96=Math.min(100,H96+d);}else if(!SEPDOWN)HAVOC=Math.min(100,b+d);}};}
+function havocTick(dt){npcDoorCare(dt);if(failing){failing-=dt;if(failing<=0)finishFail();return;}if(NET.client||HC())return;let add=0,add96=0;
+ for(const a of ents){if(a.kind!=='a'||a.dead||a.type==='ee58'||a.type==='ee8')continue;const inTown=roomOf(a)===R.town;const is96=isAA(a.type);
+  if(inTown&&!a.inTown){a.inTown=true;if(!is96){const op=R.exit.door.opener;if(op&&op.isPlayer&&op!==a)earnTo(op,-3,'You let '+AD[a.type].name+' escape to the surface!');}announce('Alert. Anomaly '+spokenId(a.type)+', has escaped to the surface. Containment teams, deploy to the town.','esc'+a.type);}
+  if(!inTown&&a.inTown&&!isOut(a))a.inTown=false;
+  if(inTown){const v=(['ee88','ee1','ee2'].includes(a.type)?.12:.06);if(is96)add96+=v;else add+=v;}}
+ for(const h of ents){if(h.kind!=='h'||h.dead||h.role!=='dclass')continue;const inTown=roomOf(h)===R.town;
+  if(inTown&&!h.inTown){h.inTown=true;if(h.f96){if(!F96DOWN)H96=Math.min(100,H96+5);announce('Alert. A 0 9 6 Foundation D-class has escaped to the surface. Security, bring them back.','escd96');}else{if(!SEPDOWN)HAVOC=Math.min(100,HAVOC+5);announce('Alert. A D-class has escaped to the surface. Security, bring them back.','escd');}}
+  if(inTown){if(h.f96)add96+=.02;else add+=.02;}else h.inTown=false;}
+ // SEP
+ if(SEPDOWN)HAVOC=100;else if(HAVOC>=100)oneFails('sep');else{const before=HAVOC;if(add>0){if(HAVOC<30)HAVOC=Math.min(30,HAVOC+add*dt);}else HAVOC=Math.max(0,HAVOC-dt*.5);
+  if(HAVOC>=havocNext&&before<havocNext){announce('Warning. S E P havoc on the surface has reached '+havocNext+' percent. Recontain the escaped anomalies.','hv'+havocNext);havocNext+=25;}
+  if(HAVOC<havocNext-25)havocNext=Math.max(25,havocNext-25);
+  if(HAVOC>=100)oneFails('sep');}
+ // 096
+ if(F96ON()){if(F96DOWN)H96=100;else if(H96>=100)oneFails('f96');else{const b9=H96;if(add96>0){if(H96<30)H96=Math.min(30,H96+add96*dt);}else H96=Math.max(0,H96-dt*.5);
+  if(H96>=h96Next&&b9<h96Next){announce('Warning. 0 9 6 Foundation havoc on the surface has reached '+h96Next+' percent.','h9'+h96Next);h96Next+=25;}
+  if(H96<h96Next-25)h96Next=Math.max(25,h96Next-25);
+  if(H96>=100)oneFails('f96');}}
+ if(bothDown()&&!failing)foundationFails(true);}
+function oneFails(which){if(which==='sep'){if(SEPDOWN)return;SEPDOWN=true;HAVOC=100;}else{if(F96DOWN)return;F96DOWN=true;H96=100;}
+ if(bothDown()){foundationFails(true);return;}
+ const other=which==='sep'?'0 9 6 Foundation':'S E P Foundation';
+ announce('The '+(which==='sep'?'S E P Foundation':'0 9 6 Foundation')+' has failed. Too many people have died on the surface. The '+other+' is still running. If it fails too, it is over.','fail1'+which,true);
+ alarm((which==='sep'?'THE SEP FOUNDATION':'THE 096 FOUNDATION')+' HAS FAILED! The '+(which==='sep'?'096':'SEP')+' Foundation is still going...');SFX.boom();}
+{const _ff=foundationFails;foundationFails=function(f){if(!failing&&!HC()){SEPDOWN=true;if(F96ON())F96DOWN=true;}_ff(f);const o=document.getElementById('failOv');if(o&&F96ON()){const h=o.querySelector('h1');if(h)h.textContent='BOTH FOUNDATIONS HAVE FAILED';const p=o.querySelector('p');if(p)p.innerHTML='The SEP Foundation AND the 096 Foundation are done for.<br>Start over, or keep going in the dark...';}};}
+{const _fin=finishFail;finishFail=function(){resetHavoc2();_fin();resetHavoc2();};}
+{const _rw=resetWorld;resetWorld=function(){resetHavoc2();return _rw.apply(this,arguments);};}
+// second havoc bar (096) under the SEP one
+function drawHavoc96(){if(!P||mode!=='play'||HC()||!F96ON()||H96<=0.5)return;const c=ctx;const w=280,x=VW/2-w/2,y=HAVOC>0.5?38:8;
+ c.fillStyle='rgba(12,16,21,.85)';rrect(c,x,y,w,26,8);c.fill();c.fillStyle='#000';c.fillRect(x+110,y+9,w-122,8);
+ c.fillStyle=H96>75?(Math.sin(gameT*8)>0?'#ff3b30':'#8a1010'):H96>50?'#ff8a14':'#c9a0ff';c.fillRect(x+110,y+9,(w-122)*H96/100,8);
+ c.fillStyle='#e8ecf1';c.font='bold 12px system-ui';c.textAlign='left';c.fillText(F96DOWN?'💀 096: FAILED':'🏚️ 096 havoc',x+10,y+17);}
+
+// ---------- POWER OUTAGE (hardcore = both foundations failed) ----------
+const PWROUT=()=>HC();
+{const _hs=hcStart;hcStart=function(f){_hs(f);setTimeout(()=>{announce('Power failure. All facility systems are offline. Doors, cameras, lights and elevators are down.','pwr',true);},2500);for(const d of doors){d.forced=false;d.slam=0;d.pry=0;d.push=0;d.hold=false;d.cardT=0;}if(P)P.camView=null;};}
+const PW_STR={Keter:3,Euclid:1.8,Conditional:1.5,Scaper:1,Safe:.6};
+{const _ud=updDoors;updDoors=function(dt){if(!PWROUT())return _ud(dt);
+ for(const d of doors){if(d.broken){d.open=1;d.forced=false;continue;}
+  if(!d.forced){d.open=Math.min(1,d.open+dt*2);d.slam=Math.max(0,(d.slam||0)-dt*.03);continue;}
+  d.open=Math.max(0,d.open-dt*3);
+  if(NET.client)continue;
+  let pu=null;for(const e of ents){if(canPush(e)&&Math.hypot(e.x-d.cx,e.y-d.cy)<T*1.25){pu=e;break;}}
+  if(pu){d.push=(d.push||0)+dt*(PW_STR[CLS[pu.type]]||1)*(pu.type==='ee20'?2:1);if(Math.random()<dt*4)puff(d.cx,d.cy,'#c9ced6',2,60,.3,2);if(d.push>=3)pwSmashOpen(d,AD[pu.type].name);}
+  else d.push=Math.max(0,(d.push||0)-dt*.4);
+  for(const h of ents){if(h.kind!=='h'||h.dead||h.isPlayer||h.remote||h.carried)continue;if(Math.hypot(h.x-d.cx,h.y-d.cy)<T*1.3&&(h.stuck||0)>.2&&h.path){d.pry=(d.pry||0)+dt/4;if(Math.random()<dt)say(h,pick(['Ugh, no power...','Come ON, door!','Help me pry this open!']),1.5);if(d.pry>=1)pwSmashOpen(d,h.name);break;}}}};}
+function pwSmashOpen(d,who){d.forced=false;d.push=0;d.pry=0;d.slam=0;puff(d.cx,d.cy,'#ff9a3c',12,150,.5,3);SFX.boom();if(P&&Math.hypot(P.x-d.cx,P.y-d.cy)<12*T)msg('🚪 '+who+' forced a door back open!','#ffb36b');}
+function slamPower(e){const it=e.items&&e.items[e.sel];const k=it&&ITEMS[it]&&ITEMS[it].kind;return e.steven?.5:(e.type==='ee140'||e.sword)?.35:['gun','melee','flame','clean'].includes(k)?.15:.07;}
+function pwDoorAct(d,e,kind){if(NET.client){NET.ref('ev').push({dsm:d.i,k:kind,st:kind==='slam'?slamPower(e):e.steven?1:.25,nm:e.name,at:Date.now(),from:NET.uid});tone(140,.1,'square',.06,-30);return;}
+ pwDoorApply(d,kind,kind==='slam'?slamPower(e):e.steven?1:.25,e.name,e===P);}
+function pwDoorApply(d,kind,st,nm,me){if(!PWROUT())return;
+ if(kind==='slam'){if(d.forced||d.broken)return;for(const o of ents)if(!o.dead&&Math.hypot(o.x-d.cx,o.y-d.cy)<T*.75){if(me)msg('Something is in the doorway!','#ffcf7a');return;}
+  d.slam=Math.min(1,(d.slam||0)+st);puff(d.cx,d.cy,'#c9ced6',6,110,.3,2);tone(110+d.slam*80,.12,'square',.07,-40);
+  if(d.slam>=1){d.forced=true;d.slam=0;d.push=0;d.pry=0;SFX.boom();if(me)msg('🚪💥 You smashed the door SHUT! (Strong anomalies can still bash through.)','#7dff9b');}
+  else if(me)msg('💥 BANG! The jammed door budges... '+Math.round(d.slam*100)+'%'+(st<.1?' (something stronger would help: a gun, a broom, a knife...)':''),'#ffcf7a');}
+ else{if(!d.forced)return;d.pry=Math.min(1,(d.pry||0)+st);tone(200,.08,'sawtooth',.04);if(d.pry>=1)pwSmashOpen(d,nm);else if(me)msg('🚪 Prying it open... '+Math.round(d.pry*100)+'%','#ffcf7a');}}
+// with no power the card readers are dead: open (jammed) doors let anyone through, forced-shut ones only people who pry
+{const _co=canOpen;canOpen=function(e,d){if(PWROUT())return d.broken||!d.forced||(e&&e.kind==='h');return _co(e,d);};}
+{const _gi=getInteract;getInteract=function(e){let r=_gi(e);if(!PWROUT()||!e||e.kind!=='h'||e.in193)return r;
+ const bad=/^(Needs a level|Let the door close|Keep this door open|Open this L|Ask .* to open the door)/;let all=(r&&r.all?r.all:r?[{d:0,label:r.label,fn:r.fn}]:[]).filter(x=>!bad.test(x.label));
+ let bd=1.6*T,best=null;for(const d of doors){if(d.broken)continue;const dd=Math.hypot(d.cx-e.x,d.cy-e.y);if(dd<bd){bd=dd;best=d;}}
+ if(best){const d=best;if(d.forced)all.unshift({d:bd,label:'🚪 Pry this door open (no power)',fn:()=>pwDoorAct(d,e,'pry')});else all.unshift({d:bd,label:'💥 Smash this jammed door shut (no power)',fn:()=>{if(gameT-(e.slamT||0)<.3)return;e.slamT=gameT;pwDoorAct(d,e,'slam');}});}
+ if(!all.length)return null;all=all.slice(0,5);return{label:all[0].label,fn:all[0].fn,all};};}
+// cameras, elevators, tesla gates, screen hacks: all need power
+{const _sc=startCams;startCams=function(){if(PWROUT()){msg('📹 No power. Every camera screen is black.','#9aa4ae');return;}_sc();};}
+{const _ol=openLift;openLift=function(free){if(PWROUT()&&!free){msg('🛗 No power. The elevator is dead. Take the stairs.','#9aa4ae');return;}_ol(free);};}
+{const _lt=liftTo;liftTo=function(e,f,stairs){if(PWROUT()&&!stairs&&!(e&&e.type==='ee58'))return;_lt(e,f,stairs);};}
+{const _gf=goFloor;goFloor=function(e,f,dt,spd){if(PWROUT()&&e&&!e.isPlayer&&e.kind==='h'&&e.stTripF!==f){e.stTripF=f;e.stTrip=true;}return _gf(e,f,dt,spd);};}
+{const _gt=gateTick;gateTick=function(dt){if(PWROUT()){gatesOff=Math.max(gatesOff,1.5);return;}_gt(dt);};}
+{const _hk=hackScreens;hackScreens=function(w){if(PWROUT()){msg('🖥️ No power. The screens are all dead.','#9aa4ae');return;}_hk(w);};}
+function pwTick(dt){if(!PWROUT())return;if(P&&P.camView)P.camView=null;}
+// the dark: indoors you can only see a little bit around you
+function drawPowerDark(){if(!P||mode!=='play'||!PWROUT()||P.dead||P.in193)return;const rr=roomOf(P);if(rr===R.town||(rr&&/^zb|^town/.test(rr.id)))return;
+ const c=ctx,px=VW/2,py=VH/2,rad=4.2*T*ZOOM;const g=c.createRadialGradient(px,py,rad*.35,px,py,rad);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(2,2,6,.93)');
+ c.fillStyle=g;c.fillRect(0,0,VW,VH);const pulse=.06+.05*Math.sin(gameT*2.2);c.fillStyle=`rgba(160,0,0,${pulse})`;c.fillRect(0,0,VW,VH);
+ c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='rgba(255,120,110,.85)';c.fillText('⚡ NO POWER',VW/2,VH-118);c.textAlign='left';}
+function drawPowerDoors(c,inView){if(!PWROUT())return;for(const d of doors){if(!inView(d.cx,d.cy,80))continue;
+ if(d.forced){c.strokeStyle='rgba(30,30,30,.8)';c.lineWidth=2;c.beginPath();c.moveTo(d.cx-8,d.cy-6);c.lineTo(d.cx-2,d.cy+2);c.lineTo(d.cx+7,d.cy-4);c.stroke();}
+ const m=d.forced?Math.max(d.pry||0,(d.push||0)/3):(d.slam||0);if(m>.01){c.fillStyle='rgba(0,0,0,.7)';c.fillRect(d.cx-16,d.cy-24,32,6);c.fillStyle=d.forced?'#ff8a14':'#7dff9b';c.fillRect(d.cx-15,d.cy-23,30*m,4);}}}
+
 const ROAMR=['hall','hall','cafe','fun','break','dblock','med'];
 // ===== Ě90 .-.. .. - - .-.. . (the Morse dot) =====
 const MORSE={a:'.-',b:'-...',c:'-.-.',d:'-..',e:'.',f:'..-.',g:'--.',h:'....',i:'..',j:'.---',k:'-.-',l:'.-..',m:'--',n:'-.',o:'---',p:'.--.',q:'--.-',r:'.-.',s:'...',t:'-',u:'..-',v:'...-',w:'.--',x:'-..-',y:'-.--',z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.','?':'..--..','!':'-.-.--','.':'.-.-.-',',':'--..--'};
@@ -4492,7 +4580,7 @@ function update(dt){gameT+=dt;
  // camera
  if(P&&!P.dead&&mode==='play'&&P.camView&&R[P.camView]){const r=R[P.camView],cc=r.id==='ee1'?MAYO_C:roomCenter(r);cam.x=cc.x;cam.y=cc.y;if(pressed.has('a')||pressed.has('arrowleft'))camStep(-1);if(pressed.has('d')||pressed.has('arrowright'))camStep(1);if(pressed.has('w')||pressed.has('s'))P.camView=null;}
  else if(P&&!P.dead&&mode==='play'){if(floorAtY(P.y)!==floorAtY(cam.y)){cam.x=P.x;cam.y=P.y;}cam.x+=(P.x-cam.x)*Math.min(1,dt*8);cam.y+=(P.y-cam.y)*Math.min(1,dt*8);}else if(mode==='menu'){cam.x=60*T+Math.sin(gameT*.05)*48*T;cam.y=(29+OY)*T+Math.sin(gameT*.11)*6*T;}
- floorsTick(dt);littleTick();krakenTick(dt);blinkTick();skelTick(dt);b13Tick(dt);b15Tick(dt);b16Tick(dt);b17Tick(dt);b18Tick(dt);f96Tick(dt);x38Tick(dt);tick22(dt);tick23(dt);globLetTick(dt);stairsWalkTick();b14Tick(dt);gateTick(dt);twigLampTick();strugTick(dt);g096Tick(dt);townTick(dt);if(Math.floor(gameT*2)!==Math.floor((gameT-dt)*2)){yeastPileTick();if(!NET.client&&Math.floor(gameT)%20===0)suction(false);}spikeRoomTick();e96Tick(dt);e6Tick(dt);lurkerTick(dt);havocTick(dt);annScan(dt);netPost(dt);
+ floorsTick(dt);littleTick();krakenTick(dt);blinkTick();skelTick(dt);b13Tick(dt);b15Tick(dt);b16Tick(dt);b17Tick(dt);b18Tick(dt);f96Tick(dt);x38Tick(dt);tick22(dt);tick23(dt);pwTick(dt);globLetTick(dt);stairsWalkTick();b14Tick(dt);gateTick(dt);twigLampTick();strugTick(dt);g096Tick(dt);townTick(dt);if(Math.floor(gameT*2)!==Math.floor((gameT-dt)*2)){yeastPileTick();if(!NET.client&&Math.floor(gameT)%20===0)suction(false);}spikeRoomTick();e96Tick(dt);e6Tick(dt);lurkerTick(dt);havocTick(dt);annScan(dt);netPost(dt);
  pressed.clear();M.click=false;M.rclick=false;}
 
 // ================= rendering =================
@@ -4768,7 +4856,7 @@ function render(){const vf=VFL();if(mapDirty||mapF!==vf)renderMap(vf);const FY=F
  c.beginPath();c.rect(0,FY,W*T,FH);c.clip();const sx=clamp(vx0,0,W*T),sy=clamp(vy0,FY,FY+FH),sw=clamp(vx0+vw,0,W*T)-sx,sh=clamp(vy0+vh,FY,FY+FH)-sy;if(sw>0&&sh>0)c.drawImage(mapC,sx,sy-FY,sw,sh,sx,sy,sw,sh);
  const inView=(x,y,m)=>x>vx0-m&&x<vx0+vw+m&&y>vy0-m&&y<vy0+vh+m;
  for(const m of messes)if(inView(m.x,m.y,30))drawMess(m);
- drawFX(c,inView);drawTrio(c,inView);drawConc(c,inView);drawGong(c,inView);drawCells15(c,inView);drawStairZones(c,inView);drawHotspots(c,inView);drawRubberDucky19(c,inView);drawF96(c,inView);draw22(c,inView);draw23(c,inView);drawEraserRoom(c,inView);drawBreakExtras(c,inView);drawSunSwitch(c,inView);drawBlinkBtn(c,inView);drawScreens(c,inView);drawTurboBeams(c);drawThrown(c);
+ drawFX(c,inView);drawTrio(c,inView);drawConc(c,inView);drawGong(c,inView);drawCells15(c,inView);drawStairZones(c,inView);drawHotspots(c,inView);drawRubberDucky19(c,inView);drawF96(c,inView);draw22(c,inView);draw23(c,inView);drawPowerDoors(c,inView);drawEraserRoom(c,inView);drawBreakExtras(c,inView);drawSunSwitch(c,inView);drawBlinkBtn(c,inView);drawScreens(c,inView);drawTurboBeams(c);drawThrown(c);
  const dark6=!(P&&IN6(P)&&P.dead);
  {const r=R.ee6,u=ents.find(a=>a.type==='ee6'&&!a.dead);if(dark6&&!(u&&u.state==='rage')){}}
  for(const L of ents){if(L.type!=='ee103'||L.dead)continue;if(L!==P){const w=(gameT*3)%1;c.strokeStyle=`rgba(120,100,70,${.22*(1-w)})`;c.lineWidth=1.2;c.beginPath();c.ellipse(L.x,L.y+6,6+w*8,2+w*3,0,0,7);c.stroke();}
@@ -4798,7 +4886,7 @@ function render(){const vf=VFL();if(mapDirty||mapF!==vf)renderMap(vf);const FY=F
  if(P&&mode==='play'){const g=ents.find(a=>a.type==='ee8'&&!a.dead);if(g&&dist(g,P)<5*T){const k=1-dist(g,P)/(5*T);const gr=c.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.3,VW/2,VH/2,Math.max(VW,VH)*.7);const h=(gameT*40)%360;gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.6,`hsla(${h},90%,65%,${.18*k})`);gr.addColorStop(1,`hsla(${(h+90)%360},90%,60%,${.45*k})`);c.fillStyle=gr;c.fillRect(0,0,VW,VH);}
   {const m=P.e96||0;if(m>5&&!P.steven){const k=m/100;const gr=c.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*(.45-.3*k),VW/2,VH/2,Math.max(VW,VH)*.7);gr.addColorStop(0,`rgba(255,0,0,${.05*k})`);gr.addColorStop(1,`rgba(170,0,0,${.06+.3*k})`);c.fillStyle=gr;c.fillRect(0,0,VW,VH);}const bl=0;const want=bl?`blur(${bl.toFixed(1)}px)`:'';if(cv.style.filter!==want)cv.style.filter=want;}
   if(P.suckT>0&&imgOK('soulface')){const k=1-P.suckT/1.5,im=IMG.soulface,hh=VH*(.55+.45*k),ww=hh*im.naturalWidth/im.naturalHeight;c.fillStyle=`rgba(40,0,60,${.35+.4*k})`;c.fillRect(0,0,VW,VH);c.globalAlpha=Math.min(1,.4+k);c.drawImage(im,VW/2-ww/2+Math.sin(gameT*40)*4*k,VH-hh*.92,ww,hh);c.globalAlpha=1;}
-  if(HAVOC>0.5&&!HC()){const w=280,x=VW/2-w/2,y=8;c.fillStyle='rgba(12,16,21,.85)';rrect(c,x,y,w,26,8);c.fill();c.fillStyle='#000';c.fillRect(x+110,y+9,w-122,8);c.fillStyle=HAVOC>75?(Math.sin(gameT*8)>0?'#ff3b30':'#8a1010'):HAVOC>50?'#ff8a14':'#f2d14b';c.fillRect(x+110,y+9,(w-122)*HAVOC/100,8);c.fillStyle='#e8ecf1';c.font='bold 12px system-ui';c.textAlign='left';c.fillText('🌍 Surface havoc',x+10,y+17);}
+  if(HAVOC>0.5&&!HC()){const w=280,x=VW/2-w/2,y=8;c.fillStyle='rgba(12,16,21,.85)';rrect(c,x,y,w,26,8);c.fill();c.fillStyle='#000';c.fillRect(x+110,y+9,w-122,8);c.fillStyle=HAVOC>75?(Math.sin(gameT*8)>0?'#ff3b30':'#8a1010'):HAVOC>50?'#ff8a14':'#f2d14b';c.fillRect(x+110,y+9,(w-122)*HAVOC/100,8);c.fillStyle='#e8ecf1';c.font='bold 12px system-ui';c.textAlign='left';c.fillText(F96ON()?(SEPDOWN?'💀 SEP: FAILED':'🌍 SEP havoc'):'🌍 Surface havoc',x+10,y+17);}
   if(P.camView&&R[P.camView]){c.fillStyle='rgba(40,255,120,.13)';c.fillRect(0,0,VW,VH);c.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<VH;y+=4)c.fillRect(0,y,VW,1.5);c.fillStyle='#e8ffe8';c.font='bold 16px ui-monospace,monospace';c.textAlign='left';c.fillText('📹 CAM · '+R[P.camView].name.toUpperCase(),20,VH-60);c.fillStyle=Math.sin(gameT*4)>0?'#ff3b30':'transparent';c.beginPath();c.arc(VW-40,40,7,0,7);c.fill();c.fillStyle='#e8ffe8';c.font='12px system-ui';c.fillText('◀ A · D ▶ switch camera · W/S or Esc: stop',20,VH-38);}
   if(P.sad){const gr=c.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.3,VW/2,VH/2,Math.max(VW,VH)*.7);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(40,90,255,.55)');c.fillStyle=gr;c.fillRect(0,0,VW,VH);}
   if(P.stam!==undefined&&P.stam<9){c.fillStyle='#000a';c.fillRect(VW/2-50,VH-(P.kind==='h'?130:150),100,5);c.fillStyle='#7fd0ff';c.fillRect(VW/2-50,VH-(P.kind==='h'?130:150),100*P.stam/9,5);}
@@ -4826,7 +4914,7 @@ function drawSlide(){const c=ctx,s=P.inSlide;const TH=slideTH(),cy=VH/2,lvl=s.lv
  c.fillStyle='#ffe0e0';c.fillText('WASD: swim · Knife: click above/below you to cut through (into another slide) · R twice: respawn',VW/2,112);}
 function drawBanana(){const c=ctx,b=P.banana;c.fillStyle='rgba(10,8,0,.88)';c.fillRect(0,0,VW,VH);c.textAlign='center';c.font='120px system-ui';c.fillText('🍌',VW/2,VH/2-20);c.fillStyle='#ffe14a';c.font='bold 22px system-ui';
  if(b.t<1.5)c.fillText('*click* ...hello?',VW/2,VH/2+70);else{const syl=['blorb','grnn','mmf','vvsh','krr','oolo','zzt','hnnngh','wub','fff'];let s='';const n=Math.floor(b.t*7);for(let k=0;k<5;k++)s+=syl[(n+k*3)%syl.length]+' ';c.fillText('"'+s.trim()+'..."',VW/2,VH/2+70);c.font='15px system-ui';c.fillStyle='#bba';c.fillText('You can\'t put it down. ('+Math.max(0,Math.ceil(11.5-b.t))+')',VW/2,VH/2+104);}}
-function drawHUD(){const c=ctx;if(!P)return;drawStairFade();drawF96HUD();x38HUD();hud22();hud23();drawStairsOV();drawSkyRide();drawGongHUD();HUDR=[[0,0,300,P.kind==='h'?166:152],[VW-232,0,VW,128]];if(P.test){const w=Math.min(520,VW-340);HUDR.push([VW/2-w/2,0,VW/2+w/2,66]);}c.textAlign='left';c.textBaseline='alphabetic';
+function drawHUD(){const c=ctx;if(!P)return;drawPowerDark();drawStairFade();drawF96HUD();x38HUD();hud22();hud23();drawHavoc96();drawStairsOV();drawSkyRide();drawGongHUD();HUDR=[[0,0,300,P.kind==='h'?166:152],[VW-232,0,VW,128]];if(P.test){const w=Math.min(520,VW-340);HUDR.push([VW/2-w/2,0,VW/2+w/2,66]);}c.textAlign='left';c.textBaseline='alphabetic';
  const hy=P.kind==='h'&&!P.sticky?10:0,pw=270,ph=(P.kind==='h'?118:100)+hy;c.fillStyle='rgba(12,16,21,.82)';rrect(c,14,14,pw,ph,12);c.fill();c.strokeStyle='#2b3440';c.lineWidth=1;c.stroke();
  c.fillStyle='#ffe14a';c.font='bold 16px system-ui';c.fillText(P.kind==='h'?P.name:AD[P.type].name,26,38);c.fillStyle='#9fb0c2';c.font='12px system-ui';
  c.fillText(P.kind==='h'?((P.steven?'Doctor Steven · ':'')+{dclass:'D-Class',janitor:'Janitor',scientist:'Scientist',guard:'Guard',sticky:'E22 Sticky Notes'}[P.role]+(P.rogue?' · ROGUE':'')+' · '+(P.f96?'096 ':'')+'Keycard L'+P.card):(CLS[P.type]||'Apollyon')+' class'+(P.disguised?' · disguised':''),26,56);
