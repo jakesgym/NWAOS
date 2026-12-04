@@ -25,11 +25,36 @@ input,textarea{user-select:text;-webkit-user-select:text}
   grid-template-areas:"top top" "tools stage" "time time";
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .top,.tools,.timeline,.stage{min-width:0}
+.hid{display:none!important}
+.tb.lb{flex-direction:column;gap:0;padding:2px 8px;min-width:46px;justify-content:center;line-height:1}
+.tb.lb b{font-size:17px;line-height:1.1}
+.tb.lb small{font-size:7.5px;letter-spacing:.02em;margin-top:2px}
+.side{grid-area:side;display:none;flex-direction:column;background:#fff;border-left:3px solid var(--ink);overflow:hidden;min-width:0}
+.sideh{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-bottom:3px solid var(--ink);background:var(--yellow)}
+.sideh b{font-family:var(--title);font-size:12px}
+#sideList{overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px}
+.sl{border:3px solid var(--ink);border-radius:10px;background:#fff;padding:4px;cursor:pointer;position:relative}
+.sl.on{background:var(--yellow)}
+.sl canvas{width:100%;display:block;border:2px solid var(--ink);border-radius:6px;background:#fff}
+.sl .sn{display:flex;align-items:center;gap:4px;margin-top:3px}
+.sl .sn b{flex:1;font-family:var(--title);font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl .sn button{border:2px solid var(--ink);border-radius:6px;background:#fff;font-size:11px;padding:0 3px;cursor:pointer}
+.sl.all{background:#e6f0ff}.sl.all.on{background:var(--yellow)}
+@media (min-aspect-ratio:1/1){
+  body.sideOn #app{grid-template-columns:76px minmax(0,1fr) 150px;grid-template-areas:"top top top" "tools stage side" "time time time"}
+  body.sideOn .side{display:flex}
+  body.sideOn #layerBtn{display:none}
+}
+.pastebtn{position:absolute;right:10px;top:46px;z-index:4}
+.countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--title);font-weight:900;font-size:160px;color:#fff;text-shadow:0 0 0 #000,6px 6px 0 #111;background:rgba(0,0,0,.35);z-index:7;pointer-events:none}
 @media (max-aspect-ratio:1/1){
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"top" "stage" "tools" "time"}
   .tools{flex-direction:row!important;overflow-x:auto;overflow-y:hidden!important;border-right:0!important;border-top:3px solid var(--ink);padding:6px!important}
   .tools .sep{width:3px!important;height:auto!important;margin:0 4px!important}
   .tool{flex:0 0 54px}
+  .timeline{flex-direction:column;gap:6px}
+  .tl-btns{grid-template-rows:auto!important;overflow-x:auto;justify-content:start;padding-bottom:2px}
+  .frames{max-height:34vh}
 }
 @media (max-width:760px){.logo{display:none}.tb{padding:5px 8px;font-size:12px}}
 
@@ -79,20 +104,34 @@ input,textarea{user-select:text;-webkit-user-select:text}
 
 /* timeline */
 .timeline{grid-area:time;display:flex;align-items:stretch;gap:8px;padding:8px;background:var(--paper);border-top:3px solid var(--ink)}
-.tl-btns{display:grid;grid-template-columns:repeat(3,auto);gap:5px;align-content:center}
-.tl-btns .tb{min-height:34px;padding:3px 8px;font-size:14px;justify-content:center}
-.frames{flex:1;overflow-x:auto;overflow-y:hidden;padding:4px 4px 2px}
-.tl-in{display:inline-flex;flex-direction:column;gap:4px;min-width:100%}
-.tl-row{display:flex;gap:8px;align-items:center}
-.tl-snd{position:relative;height:17px}
-.tl-snd div{position:absolute;top:0;height:14px;border:2px solid var(--ink);border-radius:6px;background:var(--pink);font-family:var(--title);font-size:8px;font-weight:700;line-height:10px;padding:0 4px;overflow:hidden;white-space:nowrap;cursor:pointer}
+.tl-btns{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;gap:5px;align-content:center}
+.tl-btns .tb{min-height:38px;padding:2px 4px;min-width:44px;justify-content:center}
+.frames{flex:1;overflow:auto;padding:4px 4px 2px;max-height:42vh}
+.tl-in{display:inline-flex;flex-direction:column;gap:4px;min-width:100%;--hw:0px}
+.tlr{display:flex;align-items:center}
+.tlh{position:sticky;left:0;z-index:3;flex:0 0 var(--hw);width:var(--hw);background:var(--paper);display:flex;align-items:center;gap:3px;padding-right:6px;overflow:hidden}
+.tl-in:not(.big) .tlh{display:none}
+.tlh b{flex:1;font-family:var(--title);font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.tlh button{border:2px solid var(--ink);border-radius:6px;background:#fff;font-size:11px;padding:0 3px;cursor:pointer}
+.frow .tlh{font-family:var(--title);font-weight:900;font-size:10px}
+.tlc{display:flex;gap:8px;align-items:center}
+.tlc.rel{position:relative;display:block}
+.lrow.sel .tlh{background:var(--yellow);border-radius:6px}
+.lc{flex:0 0 auto;width:var(--fw,112px);height:20px;border:2px solid #bbb;border-radius:6px;background:#fff;font-size:11px;line-height:1;padding:0;cursor:pointer;color:var(--ink)}
+.lc.cur{border-color:var(--red)}
+.lrow.sel .lc{background:#fff7c2}
+.sb{position:absolute;height:18px;border:2px solid var(--ink);border-radius:6px;background:var(--pink);font-family:var(--title);font-size:8px;font-weight:700;line-height:14px;overflow:hidden;white-space:nowrap;cursor:grab;touch-action:none;display:flex}
+.sb span{flex:1;padding:0 4px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.sb i{flex:0 0 12px;background:rgba(0,0,0,.25);cursor:ew-resize}
+.sb.mute{background:#ddd;color:#777}.sb.lock{cursor:not-allowed;background:#ffc4dc}
+.fr.ghost{border-style:dashed;background:transparent!important;opacity:.7}
 .fr{flex:0 0 auto;width:var(--fw,112px);height:var(--fh,63px);border:3px solid var(--ink);border-radius:8px;background:#fff;position:relative;cursor:pointer;padding:0;overflow:hidden}
 .fr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .fr i{position:absolute;left:3px;bottom:2px;font-style:normal;font-family:var(--title);font-weight:900;font-size:10px;background:#fff;border:2px solid var(--ink);border-radius:6px;padding:0 4px}
 .fr u{position:absolute;right:3px;top:2px;text-decoration:none;font-family:var(--title);font-weight:900;font-size:10px;background:var(--yellow);border:2px solid var(--ink);border-radius:6px;padding:0 4px}
 .fr.on{outline:4px solid var(--red);outline-offset:1px}
-.fr.add{background:var(--yellow);font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;width:63px}
-.fr.add small{position:absolute;bottom:1px;font-size:7px;font-family:var(--title)}
+.fr.add{background:var(--yellow)!important;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.fr.add small{position:absolute;bottom:1px;font-size:7px;font-family:var(--title);white-space:nowrap}
 
 /* sheets (pop-up panels) */
 .back{position:fixed;inset:0;background:rgba(17,17,17,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
@@ -150,61 +189,75 @@ input[type=range]{accent-color:var(--red)}
 </head>
 <body>
 <div id="app">
-  <header class="top">
-    <a class="tb" href="/" title="Back to the NWAOS site">← NWAOS</a>
+  <header class="top" id="topBar">
+    <a class="tb" href="/" data-cid="home" title="Back to the NWAOS site">← NWAOS</a>
     <div class="logo">MAKE YOUR OWN NWAOS EPISODE<small>animation studio</small></div>
-    <button class="tb pname" id="projBtn" title="Your animations">📁 <span id="projName">…</span></button>
+    <button class="tb pname" id="projBtn" data-cid="proj" title="Your animations">📁 <span id="projName">…</span></button>
     <div class="spacer"></div>
-    <button class="tb big" id="undoBtn" title="Undo (or tap with 2 fingers)">↶</button>
-    <button class="tb big" id="redoBtn" title="Redo">↷</button>
-    <button class="tb green big" id="playBtn" title="Play (space)">▶</button>
-    <button class="tb" id="fpsBtn" title="Speed">12 FPS</button>
-    <button class="tb" id="soundBtn" title="Sounds and voices">🔊 SOUND</button>
-    <button class="tb" id="bgBtn" title="Background">🖼️ BG</button>
-    <button class="tb" id="setBtn" title="Settings">⚙️</button>
-    <button class="tb red" id="exportBtn">⬇ SAVE VIDEO</button>
+    <button class="tb lb" id="undoBtn" data-cid="undo" title="Undo (or tap with 2 fingers)"><b>↶</b><small>UNDO</small></button>
+    <button class="tb lb" id="redoBtn" data-cid="redo" title="Redo"><b>↷</b><small>REDO</small></button>
+    <button class="tb lb green" id="playBtn" data-cid="play" title="Play (space)"><b id="playIc">▶</b><small id="playLbl">PLAY</small></button>
+    <button class="tb lb" id="fpsBtn" data-cid="fps" title="Speed"><b id="fpsNum">12</b><small>SPEED (FPS)</small></button>
+    <button class="tb lb" id="soundBtn" data-cid="sound" title="Sounds and voices"><b>🔊</b><small>SOUND</small></button>
+    <button class="tb lb" id="bgBtn" data-cid="bg" title="Background"><b>🖼️</b><small>BACKGROUND</small></button>
+    <button class="tb lb" id="setBtn" data-cid="settings" title="Settings"><b>⚙️</b><small>SETTINGS</small></button>
+    <button class="tb lb" id="moreTop" title="Buttons you hid"><b>⋯</b><small>MORE</small></button>
+    <button class="tb lb red" id="exportBtn" data-cid="save" title="Save a video or GIF"><b>⬇</b><small>SAVE VIDEO</small></button>
   </header>
 
   <aside class="tools" id="tools">
-    <button class="tool on" data-tool="brush" title="Brush (B). Tap again for brushes.">🖌️<span id="brushLbl">PEN</span><i class="more">▾</i></button>
-    <button class="tool" data-tool="eraser" title="Eraser (E). Tap again for eraser types.">🧽<span>ERASER</span><i class="more">▾</i></button>
-    <button class="tool" data-tool="fill" title="Fill (F). Tap again for fill settings.">🪣<span>FILL</span><i class="more">▾</i></button>
-    <button class="tool" data-tool="shape" title="Shapes (S). Tap again to pick a shape.">╱<span id="shapeLbl">LINE</span><i class="more">▾</i></button>
-    <button class="tool" data-tool="lasso" title="Lasso (L): circle part of a drawing to move, copy or delete it">➰<span>LASSO</span></button>
-    <button class="tool" data-tool="magic" title="Magic cut (C): tap a background to cut it away. Tap again for settings.">✂️<span>MAGIC CUT</span><i class="more">▾</i></button>
-    <button class="tool" data-tool="move" title="Move this layer (M)">✋<span>MOVE</span></button>
-    <button class="tool" data-tool="camera" title="Camera (K): move what the video shows. Tap again for settings.">🎥<span>CAMERA</span><i class="more">▾</i></button>
-    <button class="tool" data-tool="picker" title="Pick a color (I)">💧<span>PICK</span></button>
-    <div class="sep"></div>
-    <button class="tool" id="colorBtn" title="Color"><div class="dot" id="colorDot"></div><span>COLOR</span></button>
-    <button class="tool" id="sizeBtn" title="Size"><div class="sz" id="sizeDot"></div><span id="sizeLbl">SIZE</span></button>
-    <button class="tool" id="rulerBtn" title="Ruler and mirror">📏<span id="rulerLbl">RULER</span></button>
-    <div class="sep"></div>
-    <button class="tool" id="stickerBtn" title="NWAOS characters">🐌<span>CHARS</span></button>
-    <button class="tool" id="textBtn" title="Text">🔤<span>TEXT</span></button>
-    <button class="tool" id="layerBtn" title="Layers">📚<span id="layerLbl">LAYER 1</span></button>
-    <button class="tool" id="onionBtn" title="Onion skin. Hold for settings.">🧅<span>ONION</span><i class="more">▾</i></button>
+    <button class="tool on" data-cid="brush" data-tool="brush" title="Brush (B). Tap again for brushes.">🖌️<span id="brushLbl">PEN</span><i class="more">▾</i></button>
+    <button class="tool" data-cid="eraser" data-tool="eraser" title="Eraser (E). Tap again for eraser types.">🧽<span>ERASER</span><i class="more">▾</i></button>
+    <button class="tool" data-cid="lasso" data-tool="lasso" title="Lasso (L): circle part of a drawing to move, copy, fill or delete it">➰<span>LASSO</span></button>
+    <button class="tool" data-cid="fill" data-tool="fill" title="Fill (F). Tap again for fill settings.">🪣<span>FILL</span><i class="more">▾</i></button>
+    <button class="tool" data-cid="shape" data-tool="shape" title="Shapes (S). Tap again to pick a shape.">╱<span id="shapeLbl">LINE</span><i class="more">▾</i></button>
+    <button class="tool" data-cid="text" id="textBtn" title="Text">🔤<span>TEXT</span></button>
+    <button class="tool" data-cid="magic" data-tool="magic" title="Magic cut (C): tap a background to cut it away. Tap again for settings.">✂️<span>MAGIC CUT</span><i class="more">▾</i></button>
+    <button class="tool" data-cid="move" data-tool="move" title="Move this layer (M)">✋<span>MOVE</span></button>
+    <button class="tool" data-cid="camera" data-tool="camera" title="Camera (K): move it, or drag a corner to grow/shrink it. Tap again for settings.">🎥<span>CAMERA</span><i class="more">▾</i></button>
+    <button class="tool" data-cid="picker" data-tool="picker" title="Pick a color (I)">💧<span>PICK COLOR</span></button>
+    <div class="sep" data-cid="sep1"></div>
+    <button class="tool" data-cid="color" id="colorBtn" title="Color"><div class="dot" id="colorDot"></div><span>COLOR</span></button>
+    <button class="tool" data-cid="size" id="sizeBtn" title="Size"><div class="sz" id="sizeDot"></div><span id="sizeLbl">SIZE</span></button>
+    <button class="tool" data-cid="ruler" id="rulerBtn" title="Ruler and mirror">📏<span id="rulerLbl">RULER</span></button>
+    <div class="sep" data-cid="sep2"></div>
+    <button class="tool" data-cid="chars" id="stickerBtn" title="NWAOS characters, pictures, videos">🐌<span>ADD STUFF</span></button>
+    <button class="tool" data-cid="layers" id="layerBtn" title="Layers">📚<span id="layerLbl">LAYER 1</span></button>
+    <button class="tool" data-cid="onion" id="onionBtn" title="Onion skin. Hold for settings.">🧅<span>ONION</span><i class="more">▾</i></button>
+    <button class="tool" id="moreTools" title="Buttons you hid">⋯<span>MORE</span></button>
   </aside>
 
   <div class="stage" id="stage">
     <canvas id="view"></canvas>
     <div class="tag" id="frameTag">FRAME 1 / 1</div>
     <div class="tag" id="layerTag">LAYER 1</div>
-    <button class="tag" id="zoomTag" title="Fit to screen">100%</button>
+    <button class="tag" id="zoomTag" title="Back to the camera">100%</button>
+    <button class="tb blue pastebtn" id="pasteBtn" hidden>📋 PASTE</button>
     <button class="tb red recbar" id="recBar" hidden>■ STOP RECORDING</button>
+    <div class="countdown" id="countdown" hidden></div>
     <div class="placebar" id="placeBar" hidden></div>
   </div>
 
-  <footer class="timeline">
-    <div class="tl-btns">
-      <button class="tb" id="prevBtn" title="Previous frame (←)">◀</button>
-      <button class="tb" id="nextBtn" title="Next frame (→)">▶</button>
-      <button class="tb" id="dupBtn" title="Copy this frame into a new frame (D)">⧉</button>
-      <button class="tb" id="moveLBtn" title="Move frame left">⇤</button>
-      <button class="tb" id="moveRBtn" title="Move frame right">⇥</button>
-      <button class="tb" id="delBtn" title="Delete this frame">🗑</button>
+  <aside class="side" id="side">
+    <div class="sideh"><b>LAYERS</b><button class="tb sm" id="sideAdd" title="New layer">＋</button></div>
+    <div id="sideList"></div>
+  </aside>
+
+  <footer class="timeline" id="timeline">
+    <div class="tl-btns" id="tlBtns">
+      <button class="tb lb" id="firstBtn" data-cid="first" title="Go to the first frame"><b>⏮</b><small>FIRST</small></button>
+      <button class="tb lb" id="prevBtn" data-cid="prev" title="Previous frame (←)"><b>◀</b><small>BACK</small></button>
+      <button class="tb lb" id="nextBtn" data-cid="next" title="Next frame (→)"><b>▶</b><small>NEXT</small></button>
+      <button class="tb lb" id="lastBtn" data-cid="last" title="Go to the last frame"><b>⏭</b><small>LAST</small></button>
+      <button class="tb lb" id="dupBtn" data-cid="dup" title="Copy this frame into a new frame (D)"><b>⧉</b><small>COPY</small></button>
+      <button class="tb lb" id="delBtn" data-cid="del" title="Delete this frame"><b>🗑</b><small>DELETE</small></button>
+      <button class="tb lb" id="moveLBtn" data-cid="moveL" title="Move this frame left"><b>⇤</b><small>MOVE ◀</small></button>
+      <button class="tb lb" id="moveRBtn" data-cid="moveR" title="Move this frame right"><b>⇥</b><small>MOVE ▶</small></button>
+      <button class="tb lb" id="toStartBtn" data-cid="toStart" title="Move this frame to the very start"><b>⏪</b><small>TO START</small></button>
+      <button class="tb lb" id="toEndBtn" data-cid="toEnd" title="Move this frame to the very end"><b>⏩</b><small>TO END</small></button>
+      <button class="tb lb" id="tlBigBtn" data-cid="tlbig" title="Show each layer and sound as its own row"><b>⬆</b><small>ROWS</small></button>
     </div>
-    <div class="frames" id="frames"><div class="tl-in"><div class="tl-row" id="frameRow"></div><div class="tl-snd" id="sndRow"></div></div></div>
+    <div class="frames" id="frames"><div class="tl-in" id="tlIn"></div></div>
   </footer>
 </div>
 <div class="toast" id="toast"></div>
@@ -273,20 +326,69 @@ function onHold(el, fn, ms = 480) {
   return () => { const f = fired; fired = false; return f; };
 }
 
-/* ---------- saving on this device (IndexedDB) ---------- */
+/* ---------- saving on this device (IndexedDB) ----------
+   Pictures and sounds are kept as raw bytes in their own store ("blobs"),
+   one entry each, so a save only writes what's new. (iPads sometimes can't
+   open pictures that were saved the old way, which showed up as "?".) */
 const DB = (() => {
   let dbp = null;
   const open = () => dbp || (dbp = new Promise((res, rej) => {
-    const r = indexedDB.open('nwaos-animate', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('projects', { keyPath: 'id' });
+    const r = indexedDB.open('nwaos-animate', 2);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' }); if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs', { keyPath: 'id' }); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   }));
-  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => {
-    const t = db.transaction('projects', mode), s = t.objectStore('projects'); const out = fn(s);
+  const tx = async (store, mode, fn) => { const db = await open(); return new Promise((res, rej) => {
+    const t = db.transaction(store, mode), st2 = t.objectStore(store); const out = fn(st2);
     t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
   }); };
-  return { put: p => tx('readwrite', s => s.put(p)), get: id => tx('readonly', s => s.get(id)), all: () => tx('readonly', s => s.getAll()), del: id => tx('readwrite', s => s.delete(id)) };
+  const range = pid => IDBKeyRange.bound(pid + ':', pid + ':￿');
+  return { put: p => tx('projects', 'readwrite', s => s.put(p)), get: id => tx('projects', 'readonly', s => s.get(id)), all: () => tx('projects', 'readonly', s => s.getAll()),
+    del: id => tx('projects', 'readwrite', s => s.delete(id)),
+    putBlobs: items => tx('blobs', 'readwrite', s => { items.forEach(it => s.put(it)); }),
+    blobsOf: pid => tx('blobs', 'readonly', s => s.getAll(range(pid))), blobKeys: pid => tx('blobs', 'readonly', s => s.getAllKeys(range(pid))),
+    getBlob: k => tx('blobs', 'readonly', s => s.get(k)), delBlobs: keys => tx('blobs', 'readwrite', s => { keys.forEach(k => s.delete(k)); }) };
 })();
+// go through a saved record, swapping things out (f returns undefined to keep going)
+function walk(o, f) {
+  const r = f(o); if (r !== undefined) return r;
+  if (Array.isArray(o)) return o.map(x => walk(x, f));
+  if (o && typeof o === 'object' && Object.getPrototypeOf(o) === Object.prototype) { const n = {}; for (const k in o) n[k] = walk(o[k], f); return n; }
+  return o;
+}
+const blobKeys = new WeakMap(), savedKeys = new Set();
+const isRef = o => o && typeof o === 'object' && Object.getPrototypeOf(o) === Object.prototype && typeof o.__k === 'string';
+async function saveRecord(rec) {
+  const used = new Set(), todo = [];
+  const packed = walk(rec, o => {
+    if (!(o instanceof Blob)) return undefined;
+    const m = blobKeys.get(o) || {}; let k = m[rec.id];
+    if (!k || !savedKeys.has(k)) { k = k || rec.id + ':' + uid(); if (!todo.some(t => t[0] === k)) todo.push([k, o]); m[rec.id] = k; blobKeys.set(o, m); }
+    used.add(k); return { __k: k };
+  });
+  const items = [];
+  for (const [k, b] of todo) { try { items.push({ id: k, ab: await b.arrayBuffer(), t: b.type }); } catch (e) { console.warn('could not read', k, e); } }
+  if (items.length) { await DB.putBlobs(items); items.forEach(it => savedKeys.add(it.id)); }
+  await DB.put(packed);
+  try { const gone = (await DB.blobKeys(rec.id)).filter(k => !used.has(k)); if (gone.length) { await DB.delBlobs(gone); gone.forEach(k => savedKeys.delete(k)); } } catch {}
+}
+// turn a saved record back into one with real pictures in it
+async function hydrate(rec) {
+  const byKey = new Map(), old = [];
+  walk(rec, o => { if (isRef(o)) { byKey.set(o.__k, null); return o; } if (o instanceof Blob) { old.push(o); return o; } return undefined; });
+  if (byKey.size) for (const it of await DB.blobsOf(rec.id)) { const b = new Blob([it.ab], { type: it.t }); blobKeys.set(b, { [rec.id]: it.id }); savedKeys.add(it.id); byKey.set(it.id, b); }
+  const fresh = new Map();   // pictures saved the old way: copy them into memory
+  for (const b of old) { try { fresh.set(b, new Blob([await b.arrayBuffer()], { type: b.type })); } catch { fresh.set(b, null); } }
+  return walk(rec, o => isRef(o) ? (byKey.get(o.__k) || null) : o instanceof Blob ? fresh.get(o) : undefined);
+}
+async function coverUrl(rec) {
+  try {
+    if (isRef(rec.cover)) { const it = await DB.getBlob(rec.cover.__k); if (it) return URL.createObjectURL(new Blob([it.ab], { type: it.t })); }
+    const fr = (rec.frames || []).find(f => f.thumb || f.comp), b = fr && (fr.thumb || fr.comp);
+    if (b instanceof Blob) return URL.createObjectURL(new Blob([await b.arrayBuffer()], { type: b.type }));
+  } catch {}
+  return '';
+}
+async function deleteProject(id) { await DB.del(id); try { const k = await DB.blobKeys(id); if (k.length) await DB.delBlobs(k); } catch {} }
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 
 /* ---------- settings (remembered on this device) ---------- */
@@ -306,6 +408,7 @@ let sel = null;                    // the layer you're on (its id), or 'ALL'
 let bgImg = null;
 const undoS = [], redoS = [];
 let frameClip = null;              // a copied frame
+let selClip = null;                // a copied lasso selection
 
 const mkLayer = (name, type = 'draw') => ({ id: uid(), name, type, vis: true, opacity: 1, blend: 'source-over',
   lock: { mode: 'none', to: 'self' }, clip: { mode: 'none', to: 'below' }, glow: { on: false, own: true, color: '#ffd400', size: 16, strength: 2, opacity: .9 } });
@@ -340,6 +443,8 @@ const BLENDS = [['source-over', 'Normal'], ['multiply', 'Multiply'], ['screen', 
   ['hue', 'Hue'], ['saturation', 'Saturation'], ['color', 'Color'], ['luminosity', 'Luminosity']];
 const pool = {};
 function scratch(name, w = SW, h = SH) { let c = pool[name]; if (!c || c.width !== w || c.height !== h) { c = pool[name] = newCv(w, h); } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); return c; }
+// let go of big scratch pictures we don't need right now (tablets have limited memory)
+function freeScratch(...names) { for (const n of names) { const c = pool[n]; if (c) { c.width = c.height = 0; delete pool[n]; } } }
 function mergeRaw(getC, name = 'all') {
   const c = scratch(name), g = c.getContext('2d');
   for (const L of P.layers) if (L.vis) { const s = getC(L.id); if (s) g.drawImage(s, 0, 0); }
@@ -391,7 +496,7 @@ function drawBg(g) {
 }
 // what the camera sees (with the background)
 function viewOf(comp, cam, w = CW, h = CH) {
-  const c = newCv(w, h), g = c.getContext('2d'); g.scale(w / CW, h / CH); g.translate(-cam.x, -cam.y); drawBg(g); if (comp) g.drawImage(comp, 0, 0); return c;
+  const z = cam.z || 1, c = newCv(w, h), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(w / (CW * z), h / (CH * z)); g.translate(-cam.x, -cam.y); drawBg(g); if (comp) g.drawImage(comp, 0, 0); return c;
 }
 async function makeViews(f, compCanvas) {
   const v = viewOf(compCanvas, f.cam); f.view = await toBlob(v, 'image/jpeg', .92);
@@ -414,7 +519,7 @@ function textCanvas(o) {
 }
 function drawTextObj(g, o) {
   const c = textCanvas(o);
-  g.save(); g.translate(o.x, o.y); g.rotate((o.rot || 0) * Math.PI / 180); g.scale(o.scale * (o.flip ? -1 : 1), o.scale); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore();
+  g.save(); g.translate(o.x, o.y); g.rotate((o.rot || 0) * Math.PI / 180); g.scale(o.scale * (o.sx || 1) * (o.flip ? -1 : 1), o.scale * (o.sy || 1)); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore();
 }
 function renderText(id, o) { const c = lcv(id), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, SW, SH); if (o) drawTextObj(g, o); }
 function textHit(o, p) {
@@ -432,8 +537,8 @@ async function commit() {
   cur.dirty.clear();
   const comp = composeTo(scratch('commit'), id => cur.cv.get(id) || null);
   f.comp = await blobOf(comp); f.stale = false;
-  await makeViews(f, comp);
-  updateThumb(cur.i); saveSoon();
+  await makeViews(f, comp); freeScratch('commit');
+  updateThumb(cur.i); renderSide(); saveSoon();
 }
 let commitT = 0;
 function commitSoon() { clearTimeout(commitT); commitT = setTimeout(() => run(commit), 500); }
@@ -451,7 +556,7 @@ async function loadFrame(i) {
   cur.i = clamp(i, 0, P.frames.length - 1);
   await decodeFrame(P.frames[cur.i], lcv);
   cur.dirty.clear();
-  await buildOnion(); markTimeline(); draw();
+  await buildOnion(); markTimeline(); draw(); renderSide();
 }
 async function goTo(i) { if (!P) return; clearTimeout(commitT); await commit(); await loadFrame(i); }
 
@@ -470,7 +575,7 @@ async function ensureComps(prog) {
     } else {
       const im = await decode(f.comp); await makeViews(f, im); im && im.close && im.close();
     }
-    updateThumb(P.frames.indexOf(f)); prog && prog(++n / todo.length);
+    freeScratch('ens', 'clip', 'cAll'); updateThumb(P.frames.indexOf(f)); prog && prog(++n / todo.length);
     if (n % 4 === 0) await wait(0);
   }
 }
@@ -479,23 +584,33 @@ function staleAll(viewOnly) { for (const f of P.frames) { if (viewOnly) f.vstale
 
 /* onion skin */
 const onionCv = newCv(); let onionOK = false;
-const ON_DEF = { on: true, back: 1, ahead: 1, alpha: .35, tint: true, cBack: '#ff3b30', cAhead: '#18b84a' };
-const onion = () => (P.onion && typeof P.onion === 'object') ? P.onion : (P.onion = { ...ON_DEF, on: P.onion !== false });
+// onion skin: every frame behind / in front gets its own color and darkness (100% = not see-through at all)
+const ON_DEF = { on: true, tint: true, back: [{ c: '#ff3b30', a: .35 }], ahead: [{ c: '#18b84a', a: .22 }] };
+const cloneOn = o => JSON.parse(JSON.stringify(o));
+function onion() {
+  let O = P.onion;
+  if (!O || typeof O !== 'object') O = P.onion = { ...cloneOn(ON_DEF), on: O !== false };
+  if (typeof O.back === 'number' || typeof O.ahead === 'number') {   // older settings: one color, one darkness
+    const mk = (n, c, a) => Array.from({ length: n }, (_, k) => ({ c, a: Math.round(a * (1 - k / (n + 1)) * 100) / 100 }));
+    O = P.onion = { on: O.on !== false, tint: O.tint !== false, back: mk(O.back || 0, O.cBack || '#ff3b30', O.alpha || .35), ahead: mk(O.ahead || 0, O.cAhead || '#18b84a', (O.alpha || .35) * .65) };
+  }
+  return O;
+}
 async function buildOnion() {
   if (onionCv.width !== SW || onionCv.height !== SH) { onionCv.width = SW; onionCv.height = SH; }
   const g = onionCv.getContext('2d'); g.clearRect(0, 0, SW, SH); onionOK = false;
   const O = onion(); if (!P || !O.on || playing) return;
-  const layersFor = [];
-  for (let d = O.ahead; d >= 1; d--) layersFor.push([cur.i + d, O.cAhead, d, O.ahead]);
-  for (let d = O.back; d >= 1; d--) layersFor.push([cur.i - d, O.cBack, d, O.back]);
-  for (const [i, col, d, n] of layersFor) {
-    const f = P.frames[i]; if (!f || !f.comp) continue;
+  const list = [];
+  O.ahead.forEach((r, k) => list.push([cur.i + k + 1, r])); O.back.forEach((r, k) => list.push([cur.i - k - 1, r]));
+  list.sort((x, y) => Math.abs(y[0] - cur.i) - Math.abs(x[0] - cur.i));      // farthest first, closest on top
+  for (const [i, r] of list) {
+    const f = P.frames[i]; if (!f || !f.comp || r.a <= 0) continue;
     const im = await decode(f.comp); if (!im) continue;
-    const a = O.alpha * (1 - (d - 1) / (n + 1));
-    if (O.tint) { const t = scratch('onT'), tg = t.getContext('2d'); tg.drawImage(im, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = .7; tg.fillStyle = col; tg.fillRect(0, 0, SW, SH); g.globalAlpha = a; g.drawImage(t, 0, 0); }
-    else { g.globalAlpha = a; g.drawImage(im, 0, 0); }
+    if (O.tint) { const t = scratch('onT'), tg = t.getContext('2d'); tg.drawImage(im, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = r.a >= 1 ? 1 : .75; tg.fillStyle = r.c; tg.fillRect(0, 0, SW, SH); g.globalAlpha = r.a; g.drawImage(t, 0, 0); }
+    else { g.globalAlpha = r.a; g.drawImage(im, 0, 0); }
     g.globalAlpha = 1; im.close && im.close(); onionOK = true;
   }
+  freeScratch('onT');
 }
 
 /* ---------- autosave ---------- */
@@ -504,8 +619,9 @@ function saveSoon() { clearTimeout(saveT); saveT = setTimeout(() => run(saveNow)
 async function saveNow() {
   if (!P) return;
   P.updated = Date.now();
-  await DB.put({ id: P.id, v: 2, name: P.name, fps: P.fps, cw: CW, ch: CH, sw: SW, sh: SH, bg: { color: P.bg.color, img: P.bg.img || null, src: P.bg.src || null },
-    layers: P.layers, sel, onion: onion(), sounds: P.sounds.map(x => ({ id: x.id, name: x.name, blob: x.blob, frame: x.frame, vol: x.vol, dur: x.dur })), created: P.created, updated: P.updated,
+  const cover = (P.frames.find(f => f.comp && f.thumb) || P.frames[0]).thumb || null;
+  await saveRecord({ id: P.id, v: 2, cover, name: P.name, fps: P.fps, cw: CW, ch: CH, sw: SW, sh: SH, bg: { color: P.bg.color, img: P.bg.img || null, src: P.bg.src || null },
+    layers: P.layers, sel, onion: onion(), sounds: P.sounds.map(x => ({ id: x.id, name: x.name, blob: x.blob, frame: x.frame, vol: x.vol, dur: x.dur, ofs: x.ofs || 0, len: x.len, mute: !!x.mute, lock: !!x.lock })), created: P.created, updated: P.updated,
     frames: P.frames.map(f => ({ id: f.id, hold: f.hold, cam: f.cam, data: f.data, comp: f.comp, view: f.view, thumb: f.thumb, stale: f.stale, vstale: f.vstale })) });
 }
 
@@ -524,12 +640,13 @@ async function upgrade(d, prog) {
     frames.push({ id: fd.id, hold: 1, cam: { x: ox, y: oy }, data, comp: null, view: null, thumb: null, stale: true });
     prog && prog((i + 1) / d.frames.length);
   }
-  return { id: d.id, v: 2, name: d.name, fps: d.fps || 12, cw, ch, sw, sh, bg: d.bg || { color: '#fff' }, layers, sel: 'L1', onion: { ...ON_DEF, on: d.onion !== false },
+  return { id: d.id, v: 2, name: d.name, fps: d.fps || 12, cw, ch, sw, sh, bg: d.bg || { color: '#fff' }, layers, sel: 'L1', onion: { ...cloneOn(ON_DEF), on: d.onion !== false },
     sounds: [], created: d.created || Date.now(), updated: Date.now(), frames };
 }
 
 async function openProject(data) {
   if (P) { clearTimeout(commitT); await commit(); clearTimeout(saveT); await saveNow(); for (const f of P.frames) setThumb(f, null); }
+  data = await hydrate(data);
   if (!data.v) { toast('Updating your animation for the new studio…', 8000); data = await upgrade(data); }
   CW = data.cw; CH = data.ch; SW = data.sw; SH = data.sh;
   for (const k in pool) delete pool[k];
@@ -545,17 +662,39 @@ async function openProject(data) {
   undoS.length = 0; redoS.length = 0; sndBufs.clear();
   await loadBg();
   try { localStorage.setItem('nwaos_anim_last', P.id); } catch {}
-  $('#projName').textContent = P.name; $('#fpsBtn').textContent = P.fps + ' FPS';
+  $('#projName').textContent = P.name; $('#fpsNum').textContent = P.fps;
   V.z = 1; V.px = 0; V.py = 0; fit();
   renderTimeline(); await loadFrame(0); updateUI(); centerOnCam();
   if (P.frames.some(f => f.stale || !f.view)) { await ensureComps(); await saveNow(); }
 }
 function blankProject(name, size = '16:9') {
-  const [cw, ch] = SIZES[size] || SIZES['16:9'], L = mkLayer('Layer 1'), sw = Math.round(cw * 1.6), sh = Math.round(ch * 1.6);
+  const [cw, ch] = SIZES[size] || SIZES['16:9'], L = mkLayer('Layer 1'), sw = Math.round(cw * STAGE_MUL), sh = Math.round(ch * STAGE_MUL);
   return { id: uid(), v: 2, name: name || 'My NWAOS Episode', fps: 12, cw, ch, sw, sh, bg: { color: '#ffffff', img: null, src: null }, layers: [L], sel: L.id,
-    onion: { ...ON_DEF }, sounds: [], created: Date.now(), updated: Date.now(), frames: [{ id: uid(), hold: 1, cam: { x: (sw - cw) / 2, y: (sh - ch) / 2 }, data: {}, comp: null }] };
+    onion: cloneOn(ON_DEF), sounds: [], created: Date.now(), updated: Date.now(), frames: [{ id: uid(), hold: 1, cam: { x: (sw - cw) / 2, y: (sh - ch) / 2 }, data: {}, comp: null }] };
 }
 const SIZES = { '16:9': [960, 540], '4:3': [960, 720], '1:1': [720, 720], '9:16': [540, 960] };
+const STAGE_MUL = 2.6;   // the drawing area is this many times the camera
+// make the drawing area bigger (keeps everything where it is, in the middle)
+function stageSheet() {
+  const now = SW / CW, opts = [[2.6, 'BIG'], [3.4, 'HUGE'], [4.2, 'GIANT']].filter(o => o[0] > now + .05);
+  const b = sheet(`${X}<h2>⤢ DRAWING AREA</h2><p class="note">Right now it's ${now.toFixed(1)}× the camera (${SW}×${SH}). A bigger area gives you more room outside the camera, but tablets can get slower (and very big ones can run out of memory).</p>
+    <div class="row">${opts.length ? opts.map(([m, n]) => `<button class="tb" data-m="${m}">⤢ ${n} (${m}×)</button>`).join('') : '<p class="note">It\'s already as big as it goes.</p>'}</div>`);
+  b.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { b.close(); run(() => growStage(+x.dataset.m)); });
+}
+async function growStage(mul) {
+  await commit(); toast('Making room…', 8000);
+  const nw = Math.round(CW * mul), nh = Math.round(CH * mul), ox = Math.round((nw - SW) / 2), oy = Math.round((nh - SH) / 2), c = newCv(nw, nh), g = c.getContext('2d');
+  for (const f of P.frames) {
+    for (const L of P.layers) {
+      const d = f.data[L.id]; if (!d) continue;
+      if (L.type === 'text') { f.data[L.id] = { ...d, x: d.x + ox, y: d.y + oy }; continue; }
+      const im = await decode(d); g.clearRect(0, 0, nw, nh); if (im) { g.drawImage(im, ox, oy); im.close && im.close(); } f.data[L.id] = await toBlob(c);
+    }
+    f.cam = { ...f.cam, x: f.cam.x + ox, y: f.cam.y + oy }; f.stale = true;
+  }
+  SW = nw; SH = nh; for (const k in pool) delete pool[k]; cur.cv.clear(); undoS.length = 0; redoS.length = 0; frameClip = null;
+  await loadFrame(cur.i); await ensureComps(); centerOnCam(); updateUI(); await saveNow(); toast('⤢ More room to draw!');
+}
 async function loadBg() {
   bgImg = null;
   try { if (P.bg.img) bgImg = await loadImg(P.bg.img); else if (P.bg.src) bgImg = await cachedImg(P.bg.src); } catch {}
@@ -579,16 +718,17 @@ function layout() {     // the camera box fills the screen; the stage stays cent
 }
 const viewComp = newCv(), mixes = new Map();
 function camOf() { return P.frames[cur.i].cam; }
+function camBox(f = P.frames[cur.i]) { const c = f.cam, z = c.z || 1; return { x: c.x, y: c.y, w: CW * z, h: CH * z, z }; }
 function paint() {
   drawQ = false; if (!P) return;
   if (viewComp.width !== SW || viewComp.height !== SH) { viewComp.width = SW; viewComp.height = SH; }
   const g = vg; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, view.width, view.height);
   g.setTransform(V.dpr * V.s, 0, 0, V.dpr * V.s, V.dpr * V.ox, V.dpr * V.oy);
   if (playing) {
-    const f = P.frames[playing.fi], cam = f.cam;
+    const cb = camBox(P.frames[playing.fi]);
     g.fillStyle = '#1b1b1b'; g.fillRect(0, 0, SW, SH);
-    if (playing.img) g.drawImage(playing.img, cam.x, cam.y, CW, CH); else { g.save(); g.beginPath(); g.rect(cam.x, cam.y, CW, CH); g.clip(); drawBg(g); g.restore(); }
-    g.lineWidth = 3 / V.s; g.strokeStyle = '#111'; g.strokeRect(cam.x, cam.y, CW, CH);
+    if (playing.img) g.drawImage(playing.img, cb.x, cb.y, cb.w, cb.h); else { g.save(); g.beginPath(); g.rect(cb.x, cb.y, cb.w, cb.h); g.clip(); drawBg(g); g.restore(); }
+    g.lineWidth = 3 / V.s; g.strokeStyle = '#111'; g.strokeRect(cb.x, cb.y, cb.w, cb.h);
     return;
   }
   g.save(); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowOffsetX = 6 / V.s; g.shadowOffsetY = 6 / V.s; g.fillStyle = '#111'; g.fillRect(0, 0, SW, SH); g.restore();
@@ -610,15 +750,18 @@ function paint() {
   g.drawImage(viewComp, 0, 0);
   if (place) drawPlace(g);
   // darken what's outside the camera
-  const cam = camOf();
-  g.save(); g.fillStyle = 'rgba(20,20,20,.38)'; g.beginPath(); g.rect(0, 0, SW, SH); g.rect(cam.x, cam.y, CW, CH); g.fill('evenodd'); g.restore();
+  const cam = camBox();
+  g.save(); g.fillStyle = 'rgba(20,20,20,.38)'; g.beginPath(); g.rect(0, 0, SW, SH); g.rect(cam.x, cam.y, cam.w, cam.h); g.fill('evenodd'); g.restore();
   g.lineWidth = 2 / V.s; g.strokeStyle = '#111'; g.strokeRect(0, 0, SW, SH);
-  g.save(); g.lineWidth = 4 / V.s; g.strokeStyle = st.tool === 'camera' ? '#ff3b30' : '#111'; g.strokeRect(cam.x, cam.y, CW, CH);
-  if (st.tool === 'camera') { g.fillStyle = '#ff3b30'; g.font = `900 ${16 / V.s}px Orbitron, sans-serif`; g.fillText('🎥 CAMERA', cam.x + 8 / V.s, cam.y - 8 / V.s); }
+  g.save(); g.lineWidth = 4 / V.s; g.strokeStyle = st.tool === 'camera' ? '#ff3b30' : '#111'; g.strokeRect(cam.x, cam.y, cam.w, cam.h);
+  if (st.tool === 'camera') {
+    g.fillStyle = '#ff3b30'; g.font = `900 ${16 / V.s}px Orbitron, sans-serif`; g.fillText(`🎥 CAMERA${cam.z !== 1 ? ' · ZOOM ' + Math.round(100 / cam.z) + '%' : ''}`, cam.x + 8 / V.s, cam.y - 8 / V.s);
+    for (const [hx, hy] of camCorners(cam)) { g.fillStyle = '#fff'; g.strokeStyle = '#ff3b30'; g.lineWidth = 3 / V.s; g.beginPath(); g.arc(hx, hy, 11 / V.s, 0, 7); g.fill(); g.stroke(); }
+  }
   g.restore();
   // ruler guides
   if (st.ruler.startsWith('mirror')) {
-    const cx = cam.x + CW / 2, cy = cam.y + CH / 2; g.save(); g.setLineDash([10 / V.s, 8 / V.s]); g.strokeStyle = '#2f6bff'; g.lineWidth = 2 / V.s; g.beginPath();
+    const cx = cam.x + cam.w / 2, cy = cam.y + cam.h / 2; g.save(); g.setLineDash([10 / V.s, 8 / V.s]); g.strokeStyle = '#2f6bff'; g.lineWidth = 2 / V.s; g.beginPath();
     if (st.ruler !== 'mirrorY') { g.moveTo(cx, 0); g.lineTo(cx, SH); } if (st.ruler !== 'mirrorX') { g.moveTo(0, cy); g.lineTo(SW, cy); } g.stroke(); g.restore();
   }
   if (stroke && stroke.tool === 'lasso' && stroke.pts.length > 1) {
@@ -630,38 +773,109 @@ function paint() {
 function toDoc(e) { const r = view.getBoundingClientRect(); return { x: (e.clientX - r.left - V.ox) / V.s, y: (e.clientY - r.top - V.oy) / V.s }; }
 
 /* ---------- timeline ---------- */
+// frame i sits at slot i; the ＋ button takes slot n; dashed "not made yet" frames come after it
 function frameSize() { const h = 63, w = Math.round(clamp(h * CW / CH, 40, 120)); $('#frames').style.setProperty('--fw', w + 'px'); return w; }
+const TLH = 118;
+const ticksAt = i => { const n = P.frames.length; return i <= n ? ticksBefore(i) : totalTicks() + (i - n); };
+function frameAtTickF(t) { const total = totalTicks(); if (t >= total) return P.frames.length + (t - total); let a = 0; for (let k = 0; k < P.frames.length; k++) { const h = P.frames[k].hold || 1; if (t < a + h) return k + (t - a) / h; a += h; } return P.frames.length; }
+const sndNorm = s => { if (s.ofs == null) s.ofs = 0; if (s.len == null) s.len = Math.max(.05, (s.dur || 1) - s.ofs); return s; };
+const sndEndF = s => frameAtTickF(ticksAt(s.frame) + sndNorm(s).len * P.fps);
+function slotX(f, step) { const n = P.frames.length, i = Math.floor(f), fr = f - i; return (i < n ? i : i + 1) * step + fr * step; }
 let addHold = null;
 function renderTimeline() {
-  frameSize();
-  const row = $('#frameRow');
-  row.innerHTML = P.frames.map((f, i) => `<button class="fr${i === cur.i ? ' on' : ''}" data-fr="${i}">${f.url ? `<img src="${f.url}" alt="">` : ''}<i>${i + 1}</i>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
-    `<button class="fr add" id="addFrame" title="New frame (N). Hold for more.">＋<small>HOLD</small></button>`;
-  row.querySelectorAll('.fr:not(.add)').forEach(el => { el.style.background = P.bg.color || '#fff'; });
+  if (!P) return;
+  const fw = frameSize(), step = fw + 8, n = P.frames.length, big = !!st.tlBig;
+  P.sounds.forEach(sndNorm);
+  const soundEnd = P.sounds.reduce((m, s) => Math.max(m, sndEndF(s)), 0), ghosts = Math.max(0, Math.ceil(soundEnd - n - 1e-6));
+  const width = (n + 1 + ghosts) * step;
+  const tl = $('#tlIn'); tl.style.setProperty('--hw', (big ? TLH : 0) + 'px'); tl.classList.toggle('big', big);
+  const addLbl = { empty: 'EMPTY', dup: 'COPY', last: 'LAST', paste: 'PASTE', empty5: '×5' }[st.addMode || 'empty'];
+  let h = `<div class="tlr frow"><div class="tlh">FRAMES</div><div class="tlc">` +
+    P.frames.map((f, i) => `<button class="fr${i === cur.i ? ' on' : ''}" data-fr="${i}">${f.url ? `<img src="${f.url}" alt="">` : ''}<i>${i + 1}</i>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
+    `<button class="fr add" id="addFrame" title="New frame (N). Hold for more.">＋<small>${addLbl} · HOLD</small></button>` +
+    Array.from({ length: ghosts }, (_, k) => `<button class="fr ghost" data-g="${n + k}" title="Not made yet. Tap to make frames up to here."><i>${n + k + 1}</i></button>`).join('') + `</div></div>`;
+  if (big) {
+    h += P.layers.slice().reverse().map(L => `<div class="tlr lrow${L.id === sel ? ' sel' : ''}"><div class="tlh"><b>${esc(L.name)}</b><button data-lvis="${L.id}" title="Show / hide">${L.vis ? '👁' : '🚫'}</button></div><div class="tlc">` +
+      P.frames.map((f, i) => `<button class="lc${i === cur.i ? ' cur' : ''}" data-c="${i}|${L.id}">${f.data[L.id] ? (L.type === 'text' ? 'T' : '●') : ''}</button>`).join('') + `</div></div>`).join('');
+    h += P.sounds.map(s => `<div class="tlr srow"><div class="tlh"><b data-sname="${s.id}">🔊 ${esc(s.name)}</b><button data-smute="${s.id}" title="Mute">${s.mute ? '🔇' : '🔈'}</button><button data-slock="${s.id}" title="Lock">${s.lock ? '🔒' : '🔓'}</button></div>
+      <div class="tlc rel" style="width:${width}px;height:22px">${barHtml(s, step, 2)}</div></div>`).join('');
+    h += `<div class="tlr"><div class="tlh"><button class="tb sm" data-addsnd>＋ SOUND</button></div><div class="tlc"></div></div>`;
+  } else if (P.sounds.length) {
+    const lanes = []; let bars = '';
+    for (const s of P.sounds.slice().sort((a, b) => a.frame - b.frame)) {
+      const x = slotX(s.frame, step), w = Math.max(40, slotX(sndEndF(s), step) - x);
+      let lane = lanes.findIndex(e => e <= x); if (lane < 0) { lane = lanes.length; lanes.push(0); } lanes[lane] = x + w + 4;
+      bars += barHtml(s, step, lane * 19);
+    }
+    h += `<div class="tlr"><div class="tlh"></div><div class="tlc rel" style="width:${width}px;height:${lanes.length * 19}px">${bars}</div></div>`;
+  }
+  tl.innerHTML = h;
   const add = $('#addFrame'); addHold = onHold(add, () => addMenu(add));
-  row.querySelectorAll('[data-fr]').forEach(el => { el._held = onHold(el, () => frameMenu(+el.dataset.fr, el)); });
-  renderSoundRow(); markTimeline();
+  tl.querySelectorAll('[data-fr]').forEach(el => { el._held = onHold(el, () => frameMenu(+el.dataset.fr, el)); });
+  tl.querySelectorAll('.sb').forEach(wireBar);
+  markTimeline();
+}
+const renderSoundRow = renderTimeline;
+function barHtml(s, step, top) {
+  const x = slotX(s.frame, step), w = Math.max(40, slotX(sndEndF(s), step) - x);
+  return `<div class="sb${s.mute ? ' mute' : ''}${s.lock ? ' lock' : ''}" data-snd="${s.id}" style="left:${x}px;width:${w}px;top:${top}px"><i class="hl"></i><span>${s.lock ? '🔒' : s.mute ? '🔇' : '🔊'} ${esc(s.name)}</span><i class="hr"></i></div>`;
+}
+// drag a sound bar to move it; drag its ends to trim it
+function wireBar(el) {
+  el.addEventListener('pointerdown', e => {
+    const s = P.sounds.find(x => x.id === el.dataset.snd); if (!s) return;
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const mode = e.target.classList.contains('hl') ? 'l' : e.target.classList.contains('hr') ? 'r' : 'm', step = frameSize() + 8, x0 = e.clientX;
+    const o = { frame: s.frame, ofs: s.ofs, len: s.len, end: Math.round(sndEndF(s)) }; let moved = false;
+    const mv = ev => {
+      const d = Math.round((ev.clientX - x0) / step); if (Math.abs(ev.clientX - x0) > 6) moved = true; if (!moved) return;
+      if (s.lock) return;
+      const n = P.frames.length;
+      if (mode === 'm') s.frame = clamp(o.frame + d, 0, n - 1);
+      else if (mode === 'l') { const nf = clamp(o.frame + d, 0, Math.max(0, o.end - 1)), ofs = clamp(o.ofs + (ticksAt(nf) - ticksAt(o.frame)) / P.fps, 0, o.ofs + o.len - .05); s.frame = nf; s.ofs = ofs; s.len = o.len - (ofs - o.ofs); }
+      else { const ne = Math.max(s.frame + 1, o.end + d); s.len = clamp((ticksAt(ne) - ticksAt(s.frame)) / P.fps, .05, (s.dur || 1) - s.ofs); }
+      const x = slotX(s.frame, step); el.style.left = x + 'px'; el.style.width = Math.max(40, slotX(sndEndF(s), step) - x) + 'px';
+    };
+    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      if (!moved) { soundSheet(); return; }
+      if (s.lock) { toast('🔒 This sound is locked. Unlock it to move it.'); return; }
+      renderTimeline(); saveSoon(); };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
 }
 function updateThumb(i) {
   const el = document.querySelector(`.fr[data-fr="${i}"]`); if (!el) return;
   const f = P.frames[i]; el.innerHTML = (f.url ? `<img src="${f.url}" alt="">` : '') + `<i>${i + 1}</i>` + (f.hold > 1 ? `<u>×${f.hold}</u>` : '');
+  document.querySelectorAll(`.lc[data-c^="${i}|"]`).forEach(c => { const L = layerById(c.dataset.c.split('|')[1]); c.textContent = L && f.data[L.id] ? (L.type === 'text' ? 'T' : '●') : ''; });
 }
 function markTimeline() {
   document.querySelectorAll('.fr.on').forEach(e => e.classList.remove('on'));
+  document.querySelectorAll('.lc.cur').forEach(e => e.classList.remove('cur'));
+  document.querySelectorAll(`.lc[data-c^="${cur.i}|"]`).forEach(e => e.classList.add('cur'));
+  document.querySelectorAll('.lrow').forEach(r => r.classList.toggle('sel', !!r.querySelector(`[data-lvis="${sel}"]`)));
   const el = document.querySelector(`.fr[data-fr="${cur.i}"]`);
-  if (el) { el.classList.add('on'); const b = $('#frames'), l = el.offsetLeft - b.offsetLeft; if (l < b.scrollLeft || l + el.offsetWidth > b.scrollLeft + b.clientWidth) b.scrollLeft = l - b.clientWidth / 2 + el.offsetWidth / 2; }
+  if (el) { el.classList.add('on'); const b = $('#frames'), hw = st.tlBig ? TLH : 0, l = el.offsetLeft - b.offsetLeft; if (l - hw < b.scrollLeft || l + el.offsetWidth > b.scrollLeft + b.clientWidth) b.scrollLeft = l - hw - (b.clientWidth - hw) / 2 + el.offsetWidth / 2; }
   $('#frameTag').textContent = `FRAME ${cur.i + 1} / ${P.frames.length}`;
 }
-$('#frameRow').addEventListener('click', e => {
-  const a = e.target.closest('#addFrame'); if (a) { if (addHold && addHold()) return; return addFrame('empty'); }
-  const b = e.target.closest('[data-fr]'); if (!b || playing) return;
+$('#tlIn').addEventListener('click', e => {
+  const t = e.target;
+  const a = t.closest('#addFrame'); if (a) { if (addHold && addHold()) return; return addFrame(st.addMode || 'empty'); }
+  if (playing) return;
+  const g = t.closest('[data-g]'); if (g) return addFrame('empty', +g.dataset.g - P.frames.length + 1, true);
+  const lv = t.closest('[data-lvis]'); if (lv) { const L = layerById(lv.dataset.lvis); L.vis = !L.vis; staleAll(); draw(); renderTimeline(); renderSide(); saveSoon(); return; }
+  const sm = t.closest('[data-smute]'); if (sm) { const s = P.sounds.find(x => x.id === sm.dataset.smute); s.mute = !s.mute; renderTimeline(); saveSoon(); toast(s.mute ? '🔇 Muted' : '🔈 Sound on'); return; }
+  const sl = t.closest('[data-slock]'); if (sl) { const s = P.sounds.find(x => x.id === sl.dataset.slock); s.lock = !s.lock; renderTimeline(); saveSoon(); toast(s.lock ? '🔒 Locked: it can\'t be moved' : '🔓 Unlocked'); return; }
+  if (t.closest('[data-sname],[data-addsnd]')) return soundSheet();
+  const c = t.closest('[data-c]'); if (c) { const [i, lid] = c.dataset.c.split('|'); sel = lid; updateUI(); if (+i !== cur.i) run(() => goTo(+i)); else markTimeline(); return; }
+  const b = t.closest('[data-fr]'); if (!b) return;
   if (b._held && b._held()) return;
   const i = +b.dataset.fr; if (i !== cur.i) run(() => goTo(i));
 });
+$('#tlBigBtn').onclick = () => { st.tlBig = !st.tlBig; saveSt(); $('#tlBigBtn').classList.toggle('on', st.tlBig); renderTimeline(); requestAnimationFrame(fit); };
 function popMenu(anchor, items) {
   document.querySelectorAll('.menu').forEach(m => m.remove());
   const m = document.createElement('div'); m.className = 'menu';
-  m.innerHTML = items.map((it, k) => it ? `<button class="tb" data-k="${k}" ${it.off ? 'disabled' : ''}>${it.t}</button>` : '').join('');
+  m.innerHTML = items.map((it, k) => it ? `<button class="tb${it.on ? ' on' : ''}" data-k="${k}" ${it.off ? 'disabled' : ''}>${it.t}</button>` : '').join('');
   document.body.appendChild(m);
   const r = anchor.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth;
   m.style.left = clamp(r.left, 6, innerWidth - mw - 6) + 'px'; m.style.top = clamp(r.top - mh - 8, 6, innerHeight - mh - 6) + 'px';
@@ -669,12 +883,14 @@ function popMenu(anchor, items) {
   setTimeout(() => addEventListener('pointerdown', function off(e) { if (!m.contains(e.target)) { m.remove(); removeEventListener('pointerdown', off, true); } }, true), 0);
 }
 function addMenu(el) {
+  const pick = mode => () => { st.addMode = mode; saveSt(); addFrame(mode); toast('＋ will do this every time now (hold ＋ to change it).'); };
+  const m = st.addMode || 'empty';
   popMenu(el, [
-    { t: '⬜ ADD EMPTY FRAME', fn: () => addFrame('empty') },
-    { t: '⧉ COPY THIS FRAME', fn: () => addFrame('dup') },
-    { t: '⏭ COPY THE LAST FRAME (AT THE END)', fn: () => addFrame('last') },
-    { t: '📋 PASTE INTO NEW FRAME', off: !frameClip, fn: () => addFrame('paste') },
-    { t: '➕ ADD 5 EMPTY FRAMES', fn: () => addFrame('empty', 5) },
+    { t: '⬜ ADD EMPTY FRAME', on: m === 'empty', fn: pick('empty') },
+    { t: '⧉ COPY THIS FRAME', on: m === 'dup', fn: pick('dup') },
+    { t: '⏭ COPY THE LAST FRAME (AT THE END)', on: m === 'last', fn: pick('last') },
+    { t: '📋 PASTE INTO NEW FRAME', on: m === 'paste', off: !frameClip, fn: pick('paste') },
+    { t: '➕ ADD 5 EMPTY FRAMES', on: m === 'empty5', fn: pick('empty5') },
   ]);
 }
 function frameMenu(i, el) {
@@ -686,6 +902,8 @@ function frameMenu(i, el) {
       { t: '📋 PASTE AFTER THIS', off: !frameClip, fn: () => addFrame('paste') },
       { t: '⧉ DUPLICATE', fn: () => addFrame('dup') },
       { t: `⏱ HOLD LONGER (now ×${f.hold})`, fn: () => holdSheet(i) },
+      { t: '⏪ MOVE TO THE VERY START', off: i === 0, fn: () => moveFrameTo(0) },
+      { t: '⏩ MOVE TO THE VERY END', off: i === P.frames.length - 1, fn: () => moveFrameTo(P.frames.length - 1) },
       { t: '🗑 DELETE', fn: delFrame },
     ]);
   });
@@ -702,9 +920,12 @@ function holdSheet(i) {
 }
 
 /* ---------- frames: add / copy / delete / move ---------- */
-function addFrame(kind = 'empty', count = 1) {
+function addFrame(kind = 'empty', count = 1, atEnd) {
   if (playing) return;
+  if (kind === 'empty5') { kind = 'empty'; count = 5; }
+  if (kind === 'paste' && !frameClip) kind = 'empty';
   run(async () => {
+    if (atEnd) await goTo(P.frames.length - 1);
     if (P.frames.length + count > MAXF) return toast(`That's the most frames (${MAXF})!`);
     await commit();
     const src = kind === 'last' ? P.frames[P.frames.length - 1] : P.frames[cur.i];
@@ -739,10 +960,11 @@ function delFrame() {
     toast('Frame deleted (↶ brings it back)');
   });
 }
-function moveFrame(d) {
+function moveFrame(d) { moveFrameTo(cur.i + d); }
+function moveFrameTo(j) {
   if (playing) return;
   run(async () => {
-    const j = cur.i + d; if (j < 0 || j >= P.frames.length) return;
+    if (j < 0 || j >= P.frames.length || j === cur.i) return;
     await commit();
     const [f] = P.frames.splice(cur.i, 1); P.frames.splice(j, 0, f);
     pushUndo({ type: 'move', from: cur.i, to: j });
@@ -753,6 +975,10 @@ $('#dupBtn').onclick = () => addFrame('dup');
 $('#delBtn').onclick = delFrame;
 $('#moveLBtn').onclick = () => moveFrame(-1);
 $('#moveRBtn').onclick = () => moveFrame(1);
+$('#toStartBtn').onclick = () => moveFrameTo(0);
+$('#toEndBtn').onclick = () => moveFrameTo(P.frames.length - 1);
+$('#firstBtn').onclick = () => { if (!playing && cur.i > 0) run(() => goTo(0)); };
+$('#lastBtn').onclick = () => { if (!playing && cur.i < P.frames.length - 1) run(() => goTo(P.frames.length - 1)); };
 $('#prevBtn').onclick = () => { if (!playing && cur.i > 0) run(() => goTo(cur.i - 1)); };
 $('#nextBtn').onclick = () => { if (!playing) { if (cur.i < P.frames.length - 1) run(() => goTo(cur.i + 1)); else addFrame('empty'); } };
 
@@ -871,6 +1097,8 @@ function updateUI() {
   $('#onionBtn').classList.toggle('on', !!onion().on);
   $('#undoBtn').disabled = !undoS.length; $('#redoBtn').disabled = !redoS.length;
   view.style.cursor = st.tool === 'move' || st.tool === 'camera' ? 'move' : 'crosshair';
+  $('#pasteBtn').hidden = !(selClip && st.tool === 'lasso' && !place);
+  renderSide();
 }
 
 /* ---------- pointers: draw with one finger / pen, pinch with two ---------- */
@@ -920,7 +1148,7 @@ view.addEventListener('wheel', e => {
 }, { passive: false });
 function zoomAt(mx, my, k) {
   const dx = (mx - V.ox) / V.s, dy = (my - V.oy) / V.s;
-  V.z = clamp(V.z * k, .2, 10); layout();
+  V.z = clamp(V.z * k, .05, 40); layout();
   V.px += mx - (dx * V.s + V.ox); V.py += my - (dy * V.s + V.oy); layout();
 }
 function startGesture() {
@@ -936,11 +1164,12 @@ function moveGesture() {
   V.z = g.z0; V.px = g.px0; V.py = g.py0; layout();
   if (ps.length >= 2 && g.d0 > 0) {
     const k = dist(ps) / g.d0, dx = (g.c0.x - V.ox) / V.s, dy = (g.c0.y - V.oy) / V.s;
-    V.z = clamp(g.z0 * k, .2, 10); layout(); V.px += g.c0.x - (dx * V.s + V.ox); V.py += g.c0.y - (dy * V.s + V.oy);
+    V.z = clamp(g.z0 * k, .05, 40); layout(); V.px += g.c0.x - (dx * V.s + V.ox); V.py += g.c0.y - (dy * V.s + V.oy);
   }
   V.px += c.x - g.c0.x; V.py += c.y - g.c0.y; layout();
 }
-function centerOnCam() { V.z = 1; V.px = 0; V.py = 0; layout(); const c = camOf(); V.px = (SW / 2 - (c.x + CW / 2)) * V.s; V.py = (SH / 2 - (c.y + CH / 2)) * V.s; layout(); }
+function centerOnCam() { const c = camBox(); V.z = c.z; V.px = 0; V.py = 0; layout(); V.px = (SW / 2 - (c.x + c.w / 2)) * V.s; V.py = (SH / 2 - (c.y + c.h / 2)) * V.s; layout(); }
+const camCorners = c => [[c.x, c.y], [c.x + c.w, c.y], [c.x, c.y + c.h], [c.x + c.w, c.y + c.h]];
 $('#zoomTag').onclick = centerOnCam;
 
 /* ---------- the drawing engine ---------- */
@@ -951,7 +1180,10 @@ function startStroke(e) {
   sizeScratch();
   const p = toDoc(e), t = st.tool, f = P.frames[cur.i];
   if (t === 'picker') return pickColor(p);
-  if (t === 'camera') { stroke = { tool: 'camera', start: p, cams: (st.camAll ? P.frames : [f]).map(fr => ({ fr, x: fr.cam.x, y: fr.cam.y })) }; return; }
+  if (t === 'camera') {
+    const cb = camBox(), k = camCorners(cb).findIndex(([hx, hy]) => Math.hypot(p.x - hx, p.y - hy) < 26 / V.s);
+    stroke = { tool: 'camera', start: p, corner: k, anchor: k >= 0 ? camCorners(cb)[3 - k] : null, cams: (st.camAll ? P.frames : [f]).map(fr => ({ fr, x: fr.cam.x, y: fr.cam.y, z: fr.cam.z || 1 })) }; return;
+  }
   if (t === 'lasso') { if (!lassoTargets().length) return; stroke = { tool: 'lasso', start: p, pts: [p] }; return; }
   if (t === 'magic') return doMagic(p);
   if (t === 'fill') return doFill(p);
@@ -1035,8 +1267,15 @@ function moveStroke(e) {
   const S = stroke, p = toDoc(e);
   if (Math.hypot(p.x - S.start.x, p.y - S.start.y) > 1.5) S.moved = true;
   if (S.tool === 'camera') {
+    if (S.corner >= 0) {   // grow / shrink from the opposite corner (keeps the shape)
+      const [ax, ay] = S.anchor, z = clamp(Math.max(Math.abs(p.x - ax) / CW, Math.abs(p.y - ay) / CH), .1, Math.min(SW / CW, SH / CH));
+      const x = S.corner === 1 || S.corner === 3 ? ax : ax - CW * z, y = S.corner >= 2 ? ay : ay - CH * z;
+      const mine = S.cams.find(c => c.fr === P.frames[cur.i]) || S.cams[0], dx = x - mine.x, dy = y - mine.y, dz = z / mine.z;
+      S.cams.forEach(c => { c.fr.cam.z = Math.round(c.z * dz * 1000) / 1000; c.fr.cam.x = Math.round(c.x + (c === mine ? dx : dx)); c.fr.cam.y = Math.round(c.y + dy); });
+      return;
+    }
     const dx = p.x - S.start.x, dy = p.y - S.start.y;
-    S.cams.forEach(c => { c.fr.cam.x = clamp(Math.round(c.x + dx), -CW / 2, SW - CW / 2); c.fr.cam.y = clamp(Math.round(c.y + dy), -CH / 2, SH - CH / 2); });
+    S.cams.forEach(c => { const w = CW * (c.z || 1), h = CH * (c.z || 1); c.fr.cam.x = clamp(Math.round(c.x + dx), -w / 2, SW - w / 2); c.fr.cam.y = clamp(Math.round(c.y + dy), -h / 2, SH - h / 2); });
     return;
   }
   if (S.tool === 'lasso') { S.pts.push(p); return; }
@@ -1078,7 +1317,7 @@ function finalStroke(S) {
   if (!mir && !lock) return strokeCv;
   const g = symCv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, SW, SH); g.drawImage(strokeCv, 0, 0);
   if (mir) {
-    const cam = camOf(), cx = cam.x + CW / 2, cy = cam.y + CH / 2, flips = [];
+    const cam = camBox(), cx = cam.x + cam.w / 2, cy = cam.y + cam.h / 2, flips = [];
     if (st.ruler !== 'mirrorY') flips.push([-1, 1]); if (st.ruler !== 'mirrorX') flips.push([1, -1]); if (st.ruler === 'mirrorXY') flips.push([-1, -1]);
     for (const [fx, fy] of flips) { g.setTransform(fx, 0, 0, fy, fx < 0 ? 2 * cx : 0, fy < 0 ? 2 * cy : 0); g.drawImage(strokeCv, 0, 0); }
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -1107,14 +1346,14 @@ function endStroke() {
     g.drawImage(fin, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     cur.dirty.add(id);
   }
-  stroke = null; sg().clearRect(0, 0, SW, SH);
+  stroke = null; sg().clearRect(0, 0, SW, SH); freeScratch('lockAll'); mixes.clear();
   if (items.length) pushUndo({ type: 'px', id: P.frames[cur.i].id, items });
   draw(); commitSoon();
 }
 function cancelStroke() {
   const S = stroke; stroke = null; if (!S) return;
   if (S.tool === 'move') S.before.forEach(b => b && ctx2(lcv(b.lid)).putImageData(b.img, b.x, b.y));
-  if (S.tool === 'camera') S.cams.forEach(c => { c.fr.cam.x = c.x; c.fr.cam.y = c.y; });
+  if (S.tool === 'camera') S.cams.forEach(c => { c.fr.cam.x = c.x; c.fr.cam.y = c.y; c.fr.cam.z = c.z; });
   if (S.tool === 'movetext') { P.frames[cur.i].data[S.lid] = S.o0; renderText(S.lid, S.o0); }
   sg().clearRect(0, 0, SW, SH); draw();
 }
@@ -1169,7 +1408,7 @@ function doFill(p) {
   if (ref !== 'all') { g.globalCompositeOperation = 'source-over'; const core = maskCanvas(mask, st.color, false); g.drawImage(core, 0, 0); }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   if (before) pushUndo({ type: 'px', id: P.frames[cur.i].id, items: [before] });
-  markDirty(T.id); draw();
+  freeScratch('mask', 'refAll', 'lockAll'); markDirty(T.id); draw();
 }
 function doMagic(p) {
   const x0 = Math.floor(p.x), y0 = Math.floor(p.y); if (x0 < 0 || y0 < 0 || x0 >= SW || y0 >= SH) return;
@@ -1180,7 +1419,7 @@ function doMagic(p) {
   const { mask, box } = floodMask(d, x0, y0, st.magicTol), cut = maskCanvas(growMask(mask, box), '#000', true), items = [];
   for (const id of lids) { const b = snapRect(id, box); if (b) items.push(b); const g = lcv(id).getContext('2d'); g.globalCompositeOperation = 'destination-out'; g.drawImage(cut, 0, 0); g.globalCompositeOperation = 'source-over'; cur.dirty.add(id); }
   if (items.length) pushUndo({ type: 'px', id: P.frames[cur.i].id, items });
-  commitSoon(); draw(); toast('✂️ Cut!');
+  freeScratch('mask', 'refAll'); commitSoon(); draw(); toast('✂️ Cut!');
 }
 function pickColor(p) {
   const x = clamp(Math.floor(p.x), 0, SW - 1), y = clamp(Math.floor(p.y), 0, SH - 1), c = newCv(1, 1), g = c.getContext('2d', { willReadFrequently: true });
@@ -1206,7 +1445,7 @@ function cutLasso(pts) {
     const lg = lcv(id).getContext('2d'); lg.save(); lg.globalCompositeOperation = 'destination-out'; path(lg); lg.fill(); lg.restore();
   }
   if (!any) { before.forEach(b => ctx2(lcv(b.lid)).putImageData(b.img, b.x, b.y)); toast('Nothing in there to move.'); return; }
-  startPlace({ kind: 'float', parts, w, h, x: x0 + w / 2, y: y0 + h / 2, before, fixedScale: 1 });
+  startPlace({ kind: 'float', parts, w, h, x: x0 + w / 2, y: y0 + h / 2, before, fixedScale: 1, path: pts });
 }
 
 /* ---------- pop-up sheets ---------- */
@@ -1333,9 +1572,12 @@ function cameraSheet() {
   const b = sheet(`${X}<h2>🎥 CAMERA</h2><p class="note">The box is what shows up in your video. Everything outside it is still there (you can draw outside!), it just isn't filmed. Drag with the camera tool to move it.</p>
     <label class="check"><input type="checkbox" id="camAll" ${st.camAll ? 'checked' : ''}> MOVE THE CAMERA ON EVERY FRAME AT ONCE</label>
     <p class="note">Off: only this frame moves, so you can make the camera pan across a scene, one frame at a time. New frames start where the last one was.</p>
+    <h3>CAMERA SIZE: <span id="czV">${Math.round(100 * (camOf().z || 1))}%</span> (smaller = zoomed in)</h3><input type="range" id="camZ" min="10" max="${Math.round(100 * Math.min(SW / CW, SH / CH))}" value="${Math.round(100 * (camOf().z || 1))}" style="width:100%">
+    <p class="note">You can also drag a corner of the camera box with 🎥.</p>
     <div class="row"><button class="tb" id="camC">⊕ CENTER IT ON THIS FRAME</button><button class="tb" id="camE">⇉ USE THIS FRAME'S CAMERA ON ALL FRAMES</button></div>`);
   b.querySelector('#camAll').onchange = e => { st.camAll = e.target.checked; saveSt(); };
-  b.querySelector('#camC').onclick = () => { const f = P.frames[cur.i]; f.cam = { x: (SW - CW) / 2, y: (SH - CH) / 2 }; f.vstale = true; staleAll(true); draw(); b.close(); };
+  b.querySelector('#camZ').oninput = e => { const z = e.target.value / 100; (st.camAll ? P.frames : [P.frames[cur.i]]).forEach(f => { const c = f.cam, oz = c.z || 1; c.x += CW * (oz - z) / 2; c.y += CH * (oz - z) / 2; c.z = z; }); b.querySelector('#czV').textContent = e.target.value + '%'; staleAll(true); draw(); };
+  b.querySelector('#camC').onclick = () => { const f = P.frames[cur.i], z = f.cam.z || 1; f.cam = { x: (SW - CW * z) / 2, y: (SH - CH * z) / 2, z }; f.vstale = true; staleAll(true); draw(); b.close(); };
   b.querySelector('#camE').onclick = () => { const c = P.frames[cur.i].cam; P.frames.forEach(f => f.cam = { ...c }); staleAll(true); draw(); b.close(); toast('Every frame uses this camera now.'); };
 }
 $('#rulerBtn').onclick = () => {
@@ -1345,6 +1587,91 @@ $('#rulerBtn').onclick = () => {
     <p class="note">STRAIGHT LINES: every brush stroke goes straight from where you start to where you are. MIRROR: what you draw on one side shows up on the other side too (the middle of the camera).</p>`, updateUI);
   b.querySelectorAll('[data-ru]').forEach(x => x.onclick = () => { st.ruler = x.dataset.ru; saveSt(); updateUI(); draw(); b.close(); });
 };
+
+
+/* ---------- your screen: which buttons show, and where ---------- */
+const UI_GROUPS = { tools: ['#tools', 'TOOLS (SIDE)'], top: ['#topBar', 'TOP BAR'], tl: ['#tlBtns', 'TIMELINE BUTTONS'] };
+const UI_PRESETS = {
+  flip: { hidden: ['magic', 'move', 'camera', 'picker', 'ruler', 'sep1', 'fps', 'bg', 'moveL', 'moveR', 'toStart', 'toEnd'], side: true },
+  full: { hidden: [], side: false },
+};
+const UI_DEFAULT_ORDER = {};
+for (const [g, [q]] of Object.entries(UI_GROUPS)) UI_DEFAULT_ORDER[g] = [...$(q).querySelectorAll(':scope > [data-cid]')].map(e => e.dataset.cid);
+function uiCfg() { if (!st.ui) st.ui = { preset: 'flip', hidden: UI_PRESETS.flip.hidden.slice(), order: {}, side: true }; return st.ui; }
+const cidEl = id => document.querySelector(`[data-cid="${id}"]`);
+function cidName(el) {
+  const ic = el.querySelector('b') ? el.querySelector('b').textContent : (el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.textContent : el.dataset.cid === 'color' ? '🎨' : el.dataset.cid === 'size' ? '⚫' : '');
+  const t = el.classList.contains('sep') ? '──── (line)' : (el.querySelector('span,small') ? el.querySelector('span,small').textContent : el.textContent).trim();
+  return { ic: ic.trim(), t: t || el.title };
+}
+function applyUI() {
+  const U = uiCfg();
+  for (const [g, [q]] of Object.entries(UI_GROUPS)) {
+    const box = $(q), els = [...box.querySelectorAll(':scope > [data-cid]')], marks = els.map(e => { const m = document.createComment('slot'); box.insertBefore(m, e); return m; });
+    const want = [...(U.order[g] || []).filter(id => els.some(e => e.dataset.cid === id)), ...UI_DEFAULT_ORDER[g].filter(id => !(U.order[g] || []).includes(id))];
+    els.forEach(e => e.remove());
+    want.forEach((id, k) => { const e = els.find(x => x.dataset.cid === id); if (e && marks[k]) box.insertBefore(e, marks[k]); });
+    marks.forEach(m => m.remove());
+    els.forEach(e => e.classList.toggle('hid', U.hidden.includes(e.dataset.cid)));
+  }
+  const anyHidden = U.hidden.some(id => cidEl(id));
+  $('#moreTools').classList.toggle('hid', !anyHidden); $('#moreTop').classList.toggle('hid', !anyHidden);
+  document.body.classList.toggle('sideOn', !!U.side);
+  requestAnimationFrame(() => { fit(); renderSide(); });
+}
+function moreMenu(anchor) {
+  const U = uiCfg();
+  popMenu(anchor, [...U.hidden.map(id => cidEl(id)).filter(e => e && !e.classList.contains('sep')).map(e => { const n = cidName(e); return { t: `${n.ic} ${n.t}`, fn: () => e.click() }; }),
+    { t: '🧩 CUSTOMIZE MY SCREEN', fn: customizeSheet }]);
+}
+$('#moreTools').onclick = e => moreMenu(e.currentTarget);
+$('#moreTop').onclick = e => moreMenu(e.currentTarget);
+function customizeSheet() {
+  const U = uiCfg();
+  const b = sheet(`${X}<h2>🧩 CUSTOMIZE MY SCREEN</h2><p class="note">Hide buttons you don't use (they go in ⋯ MORE), and move them up or down. Tap a tool twice to see its options.</p>
+    <div class="row"><button class="tb${U.preset === 'flip' ? ' on' : ''}" data-pre="flip">📱 FLIPACLIP STYLE (simple)</button><button class="tb${U.preset === 'full' ? ' on' : ''}" data-pre="full">🧰 EVERYTHING</button></div>
+    <label class="check"><input type="checkbox" id="uSide" ${U.side ? 'checked' : ''}> LAYERS PANEL ON THE RIGHT SIDE (when the screen is sideways)</label>
+    <div id="czList"></div>`, applyUI);
+  const paint = () => {
+    b.querySelector('#czList').innerHTML = Object.entries(UI_GROUPS).map(([g, [q, title]]) => `<h3>${title}</h3>` +
+      [...$(q).querySelectorAll(':scope > [data-cid]')].map(e => { const n = cidName(e), id = e.dataset.cid;
+        return `<div class="layer" style="cursor:default"><span style="font-size:20px;width:28px;text-align:center">${esc(n.ic)}</span><b>${esc(n.t)}</b>
+        <button class="tb sm" data-up="${g}|${id}">↑</button><button class="tb sm" data-dn="${g}|${id}">↓</button>
+        <button class="tb sm${U.hidden.includes(id) ? '' : ' on'}" data-show="${id}">${U.hidden.includes(id) ? '🚫 HIDDEN' : '👁 SHOWN'}</button></div>`; }).join('')).join('');
+    b.querySelectorAll('[data-show]').forEach(x => x.onclick = () => { const id = x.dataset.show, k = U.hidden.indexOf(id); if (k >= 0) U.hidden.splice(k, 1); else U.hidden.push(id); U.preset = 'custom'; saveSt(); applyUI(); paint(); });
+    const mv = (x, d) => { const [g, id] = x.split('|'); const ord = [...$(UI_GROUPS[g][0]).querySelectorAll(':scope > [data-cid]')].map(e => e.dataset.cid), i = ord.indexOf(id), j = i + d;
+      if (j < 0 || j >= ord.length) return; ord.splice(i, 1); ord.splice(j, 0, id); U.order[g] = ord; U.preset = 'custom'; saveSt(); applyUI(); paint(); };
+    b.querySelectorAll('[data-up]').forEach(x => x.onclick = () => mv(x.dataset.up, -1));
+    b.querySelectorAll('[data-dn]').forEach(x => x.onclick = () => mv(x.dataset.dn, 1));
+    b.querySelectorAll('[data-pre]').forEach(x => x.classList.toggle('on', x.dataset.pre === U.preset));
+  };
+  b.querySelectorAll('[data-pre]').forEach(x => x.onclick = () => { const pr = UI_PRESETS[x.dataset.pre]; st.ui = { preset: x.dataset.pre, hidden: pr.hidden.slice(), order: {}, side: pr.side }; saveSt(); Object.assign(U, st.ui); b.querySelector('#uSide').checked = pr.side; applyUI(); paint(); });
+  b.querySelector('#uSide').onchange = e => { U.side = e.target.checked; saveSt(); applyUI(); };
+  paint();
+}
+
+/* layers panel on the right (FlipaClip style) */
+let sideQ = false;
+function renderSide() {
+  if (!P || !document.body.classList.contains('sideOn') || getComputedStyle($('#side')).display === 'none') return;
+  if (sideQ) return; sideQ = true;
+  requestAnimationFrame(() => {
+    sideQ = false; const cb = camBox(), th = Math.round(clamp(120 * CH / CW, 40, 160));
+    $('#sideList').innerHTML = P.layers.slice().reverse().map(L => `<div class="sl${L.id === sel ? ' on' : ''}" data-sl="${L.id}"><canvas width="120" height="${th}" data-sth="${L.id}"></canvas>
+      <div class="sn"><b>${esc(L.name)}${L.type === 'text' ? ' (T)' : ''}${L.lock.mode !== 'none' ? ' 🔒' : ''}${L.clip.mode !== 'none' ? ' ✂' : ''}${L.glow.on ? ' ✨' : ''}</b><button data-sv="${L.id}" title="Show / hide">${L.vis ? '👁' : '🚫'}</button><button data-ss="${L.id}" title="Layer settings">⚙</button></div></div>`).join('') +
+      `<div class="sl all${sel === 'ALL' ? ' on' : ''}" data-sl="ALL"><canvas width="120" height="${th}" data-sth="ALL"></canvas><div class="sn"><b>ALL LAYERS</b></div></div>`;
+    $('#sideList').querySelectorAll('[data-sth]').forEach(c => { const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      const src = c.dataset.sth === 'ALL' ? viewComp : cur.cv.get(c.dataset.sth); if (src) g.drawImage(src, cb.x, cb.y, cb.w, cb.h, 0, 0, c.width, c.height); });
+  });
+}
+$('#sideList').addEventListener('click', e => {
+  const v = e.target.closest('[data-sv]'); if (v) { const L = layerById(v.dataset.sv); L.vis = !L.vis; staleAll(); draw(); renderSide(); if (st.tlBig) renderTimeline(); saveSoon(); return; }
+  const g = e.target.closest('[data-ss]'); if (g) return layerSettings(g.dataset.ss);
+  const r = e.target.closest('[data-sl]'); if (!r) return;
+  sel = r.dataset.sl; updateUI(); saveSoon(); if (st.tlBig) markTimeline();
+  if (sel === 'ALL') toast('ALL LAYERS: erase, move, lasso and magic cut change everything. Drawing goes on the top layer.', 4000);
+});
+$('#sideAdd').onclick = () => { addLayer(); if (st.tlBig) renderTimeline(); };
 
 /* layers */
 $('#layerBtn').onclick = openLayers;
@@ -1363,8 +1690,8 @@ function openLayers() {
     <div class="row" style="margin-bottom:10px"><button class="tb green" id="lAdd">＋ NEW LAYER</button><button class="tb" id="lClr">🧹 CLEAR THIS LAYER ON THIS FRAME</button></div>
     ${rows}
     <div class="layer all${sel === 'ALL' ? ' on' : ''}" data-l="ALL"><canvas class="lt" width="144" height="82" data-lt="ALL"></canvas><b>ALL LAYERS<em>everything together: erase, move, lasso or magic cut the whole picture at once</em></b></div>`, updateUI);
-  b.querySelectorAll('[data-lt]').forEach(c => { const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 144, 82); const cam = camOf();
-    const src = c.dataset.lt === 'ALL' ? viewComp : cur.cv.get(c.dataset.lt); if (src) g.drawImage(src, cam.x, cam.y, CW, CH, 0, 0, 144, 82); });
+  b.querySelectorAll('[data-lt]').forEach(c => { const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 144, 82); const cam = camBox();
+    const src = c.dataset.lt === 'ALL' ? viewComp : cur.cv.get(c.dataset.lt); if (src) g.drawImage(src, cam.x, cam.y, cam.w, cam.h, 0, 0, 144, 82); });
   b.querySelectorAll('[data-l]').forEach(r => r.onclick = e => {
     if (e.target.closest('[data-vis],[data-set]')) return;
     sel = r.dataset.l; updateUI(); saveSoon(); b.close();
@@ -1479,25 +1806,27 @@ const holdOnion = onHold($('#onionBtn'), onionSheet);
 $('#onionBtn').onclick = () => { if (holdOnion()) return; const O = onion(); O.on = !O.on; run(buildOnion).then(draw); updateUI(); saveSoon(); toast(O.on ? '🧅 Onion skin ON (hold 🧅 for settings)' : 'Onion skin off'); };
 function onionSheet() {
   const O = onion();
-  const b = sheet(`${X}<h2>🧅 ONION SKIN</h2><p class="note">See the frames next to this one, faded, so you know where to draw.</p>
+  const b = sheet(`${X}<h2>🧅 ONION SKIN</h2><p class="note">See the frames next to this one so you know where to draw. Every frame behind and in front can have its own color and darkness. 100% = not see-through at all.</p>
     <label class="check"><input type="checkbox" id="oOn" ${O.on ? 'checked' : ''}> ONION SKIN ON</label>
-    <div class="kv">
-      <label>FRAMES BEHIND</label><div class="stepper"><button class="tb sm" data-o="back|-1">−</button><b id="oBack">${O.back}</b><button class="tb sm" data-o="back|1">＋</button></div>
-      <label>FRAMES IN FRONT</label><div class="stepper"><button class="tb sm" data-o="ahead|-1">−</button><b id="oAhead">${O.ahead}</b><button class="tb sm" data-o="ahead|1">＋</button></div>
-      <label>HOW DARK</label><input type="range" id="oA" min="5" max="90" value="${Math.round(O.alpha * 100)}">
-      <label>COLOR BEHIND</label><input type="color" id="oCB" value="${O.cBack}" style="width:70px;height:40px;border:3px solid #111;border-radius:10px;padding:2px;background:#fff">
-      <label>COLOR IN FRONT</label><input type="color" id="oCA" value="${O.cAhead}" style="width:70px;height:40px;border:3px solid #111;border-radius:10px;padding:2px;background:#fff">
-    </div>
     <label class="check"><input type="checkbox" id="oT" ${O.tint ? 'checked' : ''}> COLOR THEM IN (off = just faded)</label>
-    <div class="row"><button class="tb sm" id="oReset">↺ RED AND GREEN AGAIN</button></div>`, () => { updateUI(); saveSoon(); });
+    <div id="oRows"></div>
+    <div class="row" style="margin-top:8px"><button class="tb sm" id="oReset">↺ BACK TO 1 RED + 1 GREEN</button></div>`, () => { updateUI(); saveSoon(); });
   let t = 0; const ch = () => { clearTimeout(t); t = setTimeout(() => run(buildOnion).then(draw), 60); saveSoon(); };
+  const paint = () => {
+    const sec = (k, title) => `<h3>${title} (${O[k].length})</h3>` + O[k].map((r, i) => `<div class="layer" style="cursor:default"><b>${i + 1} ${k === 'back' ? 'BEHIND' : 'IN FRONT'}</b>
+      <input type="color" data-oc="${k}|${i}" value="${r.c}" style="width:52px;height:36px;border:3px solid #111;border-radius:8px;padding:2px;background:#fff">
+      <input type="range" data-oa="${k}|${i}" min="0" max="100" value="${Math.round(r.a * 100)}" style="width:110px"><span style="font-family:var(--title);font-size:10px;width:36px">${Math.round(r.a * 100)}%</span></div>`).join('') +
+      `<div class="row"><button class="tb sm" data-oadd="${k}">＋ ONE MORE</button><button class="tb sm" data-orem="${k}" ${O[k].length ? '' : 'disabled'}>− ONE LESS</button></div>`;
+    b.querySelector('#oRows').innerHTML = sec('back', '⏪ FRAMES BEHIND') + sec('ahead', '⏩ FRAMES IN FRONT');
+    b.querySelectorAll('[data-oc]').forEach(x => x.oninput = () => { const [k, i] = x.dataset.oc.split('|'); O[k][+i].c = x.value; ch(); });
+    b.querySelectorAll('[data-oa]').forEach(x => x.oninput = () => { const [k, i] = x.dataset.oa.split('|'); O[k][+i].a = x.value / 100; x.nextElementSibling.textContent = x.value + '%'; ch(); });
+    b.querySelectorAll('[data-oadd]').forEach(x => x.onclick = () => { const L = O[x.dataset.oadd]; if (L.length >= 12) return; const last = L[L.length - 1] || { c: x.dataset.oadd === 'back' ? '#ff3b30' : '#18b84a', a: .4 }; L.push({ c: last.c, a: Math.max(.05, Math.round(last.a * 70) / 100) }); paint(); ch(); });
+    b.querySelectorAll('[data-orem]').forEach(x => x.onclick = () => { O[x.dataset.orem].pop(); paint(); ch(); });
+  };
+  paint();
   b.querySelector('#oOn').onchange = e => { O.on = e.target.checked; ch(); };
-  b.querySelectorAll('[data-o]').forEach(x => x.onclick = () => { const [k, d] = x.dataset.o.split('|'); O[k] = clamp(O[k] + +d, 0, 10); b.querySelector(k === 'back' ? '#oBack' : '#oAhead').textContent = O[k]; ch(); });
-  b.querySelector('#oA').oninput = e => { O.alpha = e.target.value / 100; ch(); };
-  b.querySelector('#oCB').oninput = e => { O.cBack = e.target.value; ch(); };
-  b.querySelector('#oCA').oninput = e => { O.cAhead = e.target.value; ch(); };
   b.querySelector('#oT').onchange = e => { O.tint = e.target.checked; ch(); };
-  b.querySelector('#oReset').onclick = () => { O.cBack = ON_DEF.cBack; O.cAhead = ON_DEF.cAhead; b.querySelector('#oCB').value = O.cBack; b.querySelector('#oCA').value = O.cAhead; ch(); };
+  b.querySelector('#oReset').onclick = () => { Object.assign(O, cloneOn(ON_DEF), { on: true }); b.querySelector('#oT').checked = true; paint(); ch(); };
 }
 
 /* speed */
@@ -1505,7 +1834,7 @@ $('#fpsBtn').onclick = () => {
   const b = sheet(`${X}<h2>SPEED</h2><p class="note">How many frames play every second. 12 is a good start. To keep one frame up longer, hold it down in the timeline → HOLD LONGER.</p>
     <h3 id="fpsV">${P.fps} FRAMES PER SECOND</h3><input type="range" id="fps" min="1" max="60" value="${P.fps}" style="width:100%">
     <div class="row" style="margin-top:8px">${[4, 6, 8, 12, 15, 24, 30, 60].map(n => `<button class="tb sm" data-f="${n}">${n}</button>`).join('')}</div>`, renderSoundRow);
-  const set = n => { P.fps = +n; b.querySelector('#fps').value = n; b.querySelector('#fpsV').textContent = n + ' FRAMES PER SECOND'; $('#fpsBtn').textContent = n + ' FPS'; saveSoon(); };
+  const set = n => { P.fps = +n; b.querySelector('#fps').value = n; b.querySelector('#fpsV').textContent = n + ' FRAMES PER SECOND'; $('#fpsNum').textContent = n; saveSoon(); };
   b.querySelector('#fps').oninput = e => set(e.target.value);
   b.querySelectorAll('[data-f]').forEach(x => x.onclick = () => set(x.dataset.f));
 };
@@ -1535,13 +1864,18 @@ $('#bgBtn').onclick = () => {
 /* settings */
 $('#setBtn').onclick = () => {
   const b = sheet(`${X}<h2>⚙️ SETTINGS</h2>
+    <div class="row" style="margin-bottom:8px"><button class="tb blue" id="sCz">🧩 CUSTOMIZE MY SCREEN</button><button class="tb" id="sFps">⏱ SPEED (${P.fps} FPS)</button><button class="tb" id="sBg">🖼️ BACKGROUND</button><button class="tb" id="sStage">⤢ DRAWING AREA</button></div>
     <label class="check"><input type="checkbox" id="sTxt" ${st.textEdit ? 'checked' : ''}> TEXT STAYS EDITABLE (each text gets its own layer you can retype)</label>
     <label class="check"><input type="checkbox" id="sPr" ${st.pressure ? 'checked' : ''}> PRESS HARDER = THICKER (Apple Pencil / pen)</label>
     <h3>STABILIZER: <span id="stV">${st.stab}</span></h3><input type="range" id="stab" min="0" max="10" value="${st.stab}" style="width:100%">
     <h3>TIPS</h3><p class="note">✌️ Pinch to zoom, two-finger drag to move around, two-finger tap = undo.<br>Hold ＋ for more ways to add frames. Hold a frame for copy / paste / hold longer.<br>
-    Hold 🧅 for onion settings. Tap a tool again for its options (▾).<br>With an Apple Pencil, your finger only moves the page (no accidental lines).<br>
+    Hold 🧅 for onion settings. Tap a tool twice for its options (▾). Hidden buttons are in ⋯ MORE.<br>With an Apple Pencil, your finger only moves the page (no accidental lines).<br>
     Keyboard: B brush, E eraser, F fill, S shapes, L lasso, C magic cut, M move, K camera, I pick, N new frame, D copy frame, SPACE play, ← → frames, [ ] size, Ctrl+Z undo.</p>
     <p class="note">Your animations are saved on this device only.</p>`);
+  b.querySelector('#sCz').onclick = () => { b.close(); customizeSheet(); };
+  b.querySelector('#sFps').onclick = () => { b.close(); $('#fpsBtn').click(); };
+  b.querySelector('#sBg').onclick = () => { b.close(); $('#bgBtn').click(); };
+  b.querySelector('#sStage').onclick = () => { b.close(); stageSheet(); };
   b.querySelector('#sTxt').onchange = e => { st.textEdit = e.target.checked; saveSt(); };
   b.querySelector('#sPr').onchange = e => { st.pressure = e.target.checked; saveSt(); };
   b.querySelector('#stab').oninput = e => { st.stab = +e.target.value; b.querySelector('#stV').textContent = st.stab; saveSt(); };
@@ -1588,8 +1922,15 @@ function openStickers(tab) {
       <div class="grid-pick">${ids.flatMap(id => Object.keys(ANIM[id]).map(k => `<button class="pick" data-anim="${id}|${k}"><canvas width="120" height="70" data-strip="${id}|${k}"></canvas><span>${esc(NAMES[id] || id).toUpperCase()}<br>${ANIM_NAMES[k] || k.toUpperCase()}</span></button>`)).join('')}</div></div>
     <div data-pane="still" ${tab !== 'still' ? 'hidden' : ''}><p class="note">The background gets cut away (✂️ MAGIC CUT). You can turn that off after you pick one.</p>
       <div class="grid-pick">${STICKERS.map((s, i) => `<button class="pick" data-st="${i}"><img src="${s.src}" alt="" loading="lazy"><span>${esc(s.name || NAMES[s.id] || s.id).toUpperCase()}</span></button>`).join('')}</div></div>
-    <div data-pane="own" ${tab !== 'own' ? 'hidden' : ''}><p class="note">Put in your own drawing or photo. Then tap ✂️ MAGIC CUT to take away its background.</p>
-      <label class="tb blue">📷 PICK A PICTURE<input type="file" accept="image/*" id="ownFile" hidden></label></div>`);
+    <div data-pane="own" ${tab !== 'own' ? 'hidden' : ''}>
+      <h3>✨ MAGIC CUT A PHOTO</h3><p class="note">Pick a photo and it finds the things in it (people, animals, stuff), each one cut out, so you can pick what to add. You can also tap anything in the photo to cut it out.</p>
+      <label class="tb red">✨ MAGIC CUT A PHOTO<input type="file" accept="image/*" id="mcFile" hidden></label>
+      <h3>📷 A PICTURE</h3><p class="note">Put in your own drawing or photo, whole. (Tap ✂️ MAGIC CUT after to take away a plain background.)</p>
+      <label class="tb blue">📷 PICK A PICTURE<input type="file" accept="image/*" id="ownFile" hidden></label>
+      <h3>🎞️ A VIDEO</h3><p class="note">Turn a video into frames you can draw over (on its own layer), with its sound.</p>
+      <label class="tb green">🎞️ ADD A VIDEO<input type="file" accept="video/*" id="vidFile" hidden></label></div>`);
+  b.querySelector('#mcFile').onchange = e => { const f = e.target.files[0]; if (!f) return; b.close(); magicCutSheet(f); };
+  b.querySelector('#vidFile').onchange = e => { const f = e.target.files[0]; if (!f) return; b.close(); videoSheet(f); };
   b.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => { b.close(); openStickers(t.dataset.tab); });
   b.querySelectorAll('[data-strip]').forEach(async c => {
     const [id, k] = c.dataset.strip.split('|'); try { const im = await cachedImg(stripSrc(id, k)), a = ANIM[id][k], s = Math.min(120 / a[1], 70 / a[2]);
@@ -1608,6 +1949,162 @@ function openStickers(tab) {
   b.querySelector('#ownFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return; b.close(); if (!drawTarget()) return;
     try { const im = await loadImg(f), plain = plainCopy(im); startPlace({ kind: 'img', img: plain, plain, orig: im, cut: false, w: plain.width, h: plain.height }); } catch { toast("Couldn't open that picture."); }
+  };
+}
+
+
+/* ---------- ✨ magic cut a photo: find the things in it ----------
+   Uses Google's MediaPipe (loaded only when you use this). If it can't load,
+   a simpler color-based cut is used instead. */
+const MP_BASE = window.NWAOS_MP_BASE || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MP_MODELS = 'https://storage.googleapis.com/mediapipe-models';
+let mpP = null, segP = null, tapP = null;
+function mediapipe() { return mpP || (mpP = (async () => { const v = await import(MP_BASE + '/vision_bundle.mjs'); const fs = await v.FilesetResolver.forVisionTasks(MP_BASE + '/wasm'); return { v, fs }; })().catch(e => { mpP = null; throw e; })); }
+async function mpTask(cls, model, extra = {}) {
+  const { v, fs } = await mediapipe(); let err;
+  for (const delegate of ['GPU', 'CPU']) { try { return await v[cls].createFromOptions(fs, { baseOptions: { modelAssetPath: model, delegate }, outputCategoryMask: true, outputConfidenceMasks: false, ...extra }); } catch (e) { err = e; } }
+  throw err;
+}
+const segmenter = () => segP || (segP = mpTask('ImageSegmenter', MP_MODELS + '/image_segmenter/deeplab_v3/float32/1/deeplab_v3.tflite', { runningMode: 'IMAGE' }).catch(e => { segP = null; throw e; }));
+const tapper = () => tapP || (tapP = mpTask('InteractiveSegmenter', MP_MODELS + '/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite').catch(e => { tapP = null; throw e; }));
+const LABEL_NAMES = { aeroplane: 'PLANE', bicycle: 'BIKE', bird: 'BIRD', boat: 'BOAT', bottle: 'BOTTLE', bus: 'BUS', car: 'CAR', cat: 'CAT', chair: 'CHAIR', cow: 'COW', diningtable: 'TABLE', dog: 'DOG',
+  horse: 'HORSE', motorbike: 'MOTORBIKE', person: 'PERSON', pottedplant: 'PLANT', sheep: 'SHEEP', sofa: 'COUCH', train: 'TRAIN', tv: 'TV' };
+function readMask(r) { const m = r.categoryMask; const out = { w: m.width, h: m.height, a: m.getAsUint8Array().slice() }; r.close && r.close(); return out; }
+// cut the pixels where keep(i) is true out of the photo, cropped to just that part
+function cutMask(photo, w, h, keep, minArea = 0) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (keep[y * w + x]) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (!n || n < minArea) return null;
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1, c = newCv(cw, ch), g = ctx2(c);
+  g.drawImage(photo, x0, y0, cw, ch, 0, 0, cw, ch);
+  const img = g.getImageData(0, 0, cw, ch), d = img.data;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const i = (y0 + y) * w + (x0 + x), k = (y * cw + x) * 4;
+    if (!keep[i]) { d[k + 3] = 0; continue; }
+    // soften the edge a little
+    let nb = 0; for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < w * h && keep[j]) nb++;
+    if (nb < 4) d[k + 3] = 170;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+// split a mask into separate pieces (so two dogs become two cut-outs)
+function pieces(w, h, inMask, minArea) {
+  const seen = new Uint8Array(w * h), out = [];
+  for (let s0 = 0; s0 < w * h; s0++) {
+    if (!inMask[s0] || seen[s0]) continue;
+    const comp = new Uint8Array(w * h), q = [s0]; seen[s0] = 1; let n = 0;
+    while (q.length) { const i = q.pop(); comp[i] = 1; n++; const x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && inMask[j] && !seen[j]) { seen[j] = 1; q.push(j); } }
+    if (n >= minArea) out.push({ mask: comp, n });
+  }
+  return out.sort((a, b) => b.n - a.n);
+}
+async function magicCutSheet(file) {
+  let im; try { im = await loadImg(file); } catch { return toast("Couldn't open that photo."); }
+  const photo = plainCopy(im, 1024), w = photo.width, h = photo.height;
+  const b = sheet(`${X}<h2>✨ MAGIC CUT</h2><p class="note" id="mcMsg">Looking for things in your photo… (the first time can take a little while)</p>
+    <canvas id="mcPhoto" class="big-preview" width="${w}" height="${h}" style="cursor:crosshair;touch-action:manipulation"></canvas>
+    <p class="note">👆 Tap anything in the photo to cut just that out.</p>
+    <h3>PICK ONE TO ADD</h3><div class="grid-pick" id="mcTiles"></div>`);
+  const pc = b.querySelector('#mcPhoto'), pg = pc.getContext('2d'); pg.drawImage(photo, 0, 0);
+  const tiles = b.querySelector('#mcTiles'), cuts = [];
+  const addTile = (c, name, first) => {
+    if (!c) return; const k = cuts.push(c) - 1;
+    const el = document.createElement('button'); el.className = 'pick'; el.innerHTML = `<canvas></canvas><span>${esc(name)}</span>`;
+    const tc = el.querySelector('canvas'), s = Math.min(120 / c.width, 70 / c.height, 1); tc.width = Math.max(1, Math.round(c.width * s)); tc.height = Math.max(1, Math.round(c.height * s));
+    const tg = tc.getContext('2d'); tg.drawImage(c, 0, 0, tc.width, tc.height);
+    el.onclick = () => { b.close(); if (!drawTarget()) return; const cc = cuts[k]; startPlace({ kind: 'img', img: cc, plain: cc, cutImg: cc, cut: false, w: cc.width, h: cc.height }); };
+    if (first) tiles.prepend(el); else tiles.appendChild(el);
+  };
+  const minA = Math.round(w * h * .004);
+  let found = 0;
+  try {
+    const seg = await segmenter(), M = readMask(seg.segment(photo)), labels = seg.getLabels ? seg.getLabels() : [];
+    if (M.w !== w || M.h !== h) throw new Error('mask size');
+    const classes = new Map(); for (let i = 0; i < M.a.length; i++) if (M.a[i]) classes.set(M.a[i], (classes.get(M.a[i]) || 0) + 1);
+    const allFg = new Uint8Array(w * h); for (let i = 0; i < M.a.length; i++) allFg[i] = M.a[i] ? 1 : 0;
+    for (const [c, n] of [...classes].sort((a, b2) => b2[1] - a[1])) {
+      if (n < minA) continue;
+      const name = LABEL_NAMES[labels[c]] || (labels[c] || 'THING').toUpperCase(), inC = M.a.map(v => v === c ? 1 : 0), ps = pieces(w, h, inC, minA).slice(0, 4);
+      ps.forEach((pp, k) => { addTile(cutMask(photo, w, h, pp.mask), ps.length > 1 ? `${name} ${k + 1}` : name); found++; });
+    }
+    if (found > 1) addTile(cutMask(photo, w, h, allFg), 'ALL OF THEM');
+    b.querySelector('#mcMsg').textContent = found ? `Found ${found} thing${found > 1 ? 's' : ''}! Tap one to add it, or tap the photo to cut out something else.` : "Didn't find people, animals or things it knows. Tap the photo to cut out anything!";
+  } catch (e) {
+    console.warn('magic cut (smart) not available:', e);
+    // simpler: take away the background around the edges, then split what's left
+    const c = cutOut(photo, 70), d = ctx2(c).getImageData(0, 0, c.width, c.height).data, fg = new Uint8Array(c.width * c.height);
+    for (let i = 0; i < fg.length; i++) fg[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+    const ps = pieces(c.width, c.height, fg, minA).slice(0, 6);
+    ps.forEach((pp, k) => addTile(cutMask(c, c.width, c.height, pp.mask), `THING ${k + 1}`));
+    if (ps.length > 1) addTile(cutMask(c, c.width, c.height, fg), 'ALL OF THEM');
+    b.querySelector('#mcMsg').textContent = "The smart cutter couldn't load (no internet?), so this is a simpler cut that takes away plain backgrounds. Tap the photo to cut out an area of one color.";
+  }
+  addTile(photo, 'WHOLE PHOTO');
+  let taps = 0;
+  pc.onclick = async e => {
+    const r = pc.getBoundingClientRect(), nx = clamp((e.clientX - r.left) / r.width, 0, 1), ny = clamp((e.clientY - r.top) / r.height, 0, 1), px = Math.floor(nx * (w - 1)), py = Math.floor(ny * (h - 1));
+    b.querySelector('#mcMsg').textContent = 'Cutting…';
+    let keep = null;
+    try {
+      const t = await tapper(), M = readMask(t.segment(photo, { keypoint: { x: nx, y: ny } }));
+      if (M.w === w && M.h === h) { const v0 = M.a[py * w + px]; keep = M.a.map(v => v === v0 ? 1 : 0); }
+    } catch (err) { console.warn('tap cut not available:', err); }
+    if (!keep) {   // color flood from where you tapped
+      const d = ctx2(photo).getImageData(0, 0, w, h).data, i0 = (py * w + px) * 4; keep = new Uint8Array(w * h); const q = [py * w + px];
+      while (q.length) { const i = q.pop(); if (keep[i]) continue; const k = i * 4; if (Math.abs(d[k] - d[i0]) + Math.abs(d[k + 1] - d[i0 + 1]) + Math.abs(d[k + 2] - d[i0 + 2]) > 90) continue;
+        keep[i] = 1; const x = i % w; if (x > 0) q.push(i - 1); if (x < w - 1) q.push(i + 1); if (i >= w) q.push(i - w); if (i < w * (h - 1)) q.push(i + w); }
+    }
+    const best = pieces(w, h, keep, 1)[0];
+    const c = best && cutMask(photo, w, h, best.mask);
+    if (c) { addTile(c, `YOUR TAP ${++taps}`, true); b.querySelector('#mcMsg').textContent = '✂️ Cut! It\'s first in the list below. Tap it to add it.'; }
+    else b.querySelector('#mcMsg').textContent = "Couldn't cut that. Try tapping right in the middle of it.";
+  };
+}
+
+/* ---------- 🎞️ add a video: one picture per frame, on its own layer ---------- */
+async function videoSheet(file) {
+  const url = URL.createObjectURL(file), v = document.createElement('video');
+  v.src = url; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+  try { await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; setTimeout(() => rej(new Error('timeout')), 15000); }); } catch { URL.revokeObjectURL(url); return toast("Couldn't open that video."); }
+  try { await v.play(); v.pause(); } catch {}
+  const dur = v.duration || 1, maxS = Math.min(dur, 30);
+  const b = sheet(`${X}<h2>🎞️ ADD A VIDEO</h2><p class="note">${dur.toFixed(1)} seconds. It goes on a new layer at the bottom called "Video", starting at frame ${cur.i + 1}, one video picture per frame (${P.fps} a second, like your animation).</p>
+    <video src="${url}" class="big-preview" muted playsinline controls style="max-height:200px"></video>
+    <h3>HOW MUCH: <span id="vS">${Math.min(maxS, 5).toFixed(1)}</span> SECONDS (= <span id="vF"></span> frames)</h3><input type="range" id="vLen" min="0.5" max="${maxS}" step="0.5" value="${Math.min(maxS, 5)}" style="width:100%">
+    <div class="row"><button class="tb on" data-fit="cover">FILL THE CAMERA</button><button class="tb" data-fit="contain">FIT INSIDE</button></div>
+    <label class="check"><input type="checkbox" id="vSnd" checked> ADD ITS SOUND TOO</label>
+    <p class="note">Long videos make a lot of frames and use a lot of space. Up to 30 seconds.</p>
+    <div class="row"><button class="tb red" id="vGo">🎞️ ADD IT</button></div><div id="vOut"></div>`, () => { if (!busy) URL.revokeObjectURL(url); });
+  let fit = 'cover', busy = false;
+  const frames = () => Math.min(MAXF - cur.i, Math.max(1, Math.round(+b.querySelector('#vLen').value * P.fps)));
+  const upd = () => { b.querySelector('#vS').textContent = (+b.querySelector('#vLen').value).toFixed(1); b.querySelector('#vF').textContent = frames(); };
+  b.querySelector('#vLen').oninput = upd; upd();
+  b.querySelectorAll('[data-fit]').forEach(x => x.onclick = () => { fit = x.dataset.fit; b.querySelectorAll('[data-fit]').forEach(y => y.classList.toggle('on', y === x)); });
+  b.querySelector('#vGo').onclick = () => {
+    const n = frames(), snd = b.querySelector('#vSnd').checked; busy = true;
+    b.querySelector('#vGo').disabled = true; b.querySelector('#vOut').innerHTML = '<div class="progress"><div id="vBar"></div></div>';
+    run(async () => {
+      await commit();
+      const start = cur.i, L = mkLayer('Video'); P.layers.unshift(L);
+      const u = { type: 'multi', items: [], added: [], at: start }, c = newCv(), g = c.getContext('2d');
+      for (let k = 0; k < n; k++) {
+        const i = start + k;
+        if (i >= P.frames.length) { const f = frameObj({}, P.frames[i - 1].cam); P.frames.push(f); u.added.push(f.id); } else u.items.push(snapFrame(P.frames[i]));
+        const f = P.frames[i];
+        await new Promise(res => { const done = () => { v.removeEventListener('seeked', done); res(); }; v.addEventListener('seeked', done); v.currentTime = Math.min(dur - .01, k / P.fps + .001); setTimeout(done, 2000); });
+        const cb = camBox(f), vw = v.videoWidth || 16, vh = v.videoHeight || 9, s = (fit === 'cover' ? Math.max : Math.min)(cb.w / vw, cb.h / vh);
+        g.clearRect(0, 0, SW, SH); g.save(); g.beginPath(); g.rect(cb.x, cb.y, cb.w, cb.h); g.clip();
+        g.drawImage(v, cb.x + (cb.w - vw * s) / 2, cb.y + (cb.h - vh * s) / 2, vw * s, vh * s); g.restore();
+        f.data[L.id] = await toBlob(c); f.stale = true;
+        const bar = document.querySelector('#vBar'); if (bar) bar.style.width = Math.round((k + 1) / n * 100) + '%';
+      }
+      pushUndo(u);
+      if (snd) { const s2 = await addSound(file, (file.name || 'Video').replace(/\.[^.]+$/, '').slice(0, 24) || 'Video', start); if (!s2) toast("The video's sound couldn't be added (this browser can't read it)."); else { s2.len = Math.min(s2.dur, n / P.fps); } }
+      b.close(); URL.revokeObjectURL(url);
+      renderTimeline(); await loadFrame(start); await ensureComps(); updateUI(); saveSoon();
+      toast(`🎞️ Added ${n} frames of video! Draw on another layer to draw over it.`, 3500);
+    });
   };
 }
 
@@ -1635,7 +2132,7 @@ function textSheet(editId) {
     try { await document.fonts.load(font, t); } catch {}
     txtCache.clear();
     const c = textCanvas(o);
-    if (editing) startPlace({ kind: 'text', o, img: c, w: c.width, h: c.height, x: old.x, y: old.y, scale: old.scale, rot: old.rot || 0, flip: !!old.flip, edit: L.id, old });
+    if (editing) startPlace({ kind: 'text', o, img: c, w: c.width, h: c.height, x: old.x, y: old.y, scale: old.scale, sx: old.sx || 1, sy: old.sy || 1, rot: old.rot || 0, flip: !!old.flip, edit: L.id, old });
     else { if (!st.textEdit && !drawTarget()) return; startPlace({ kind: 'text', o, img: c, w: c.width, h: c.height }); }
   };
 }
@@ -1643,10 +2140,10 @@ function textSheet(editId) {
 /* placing a character / picture / text / lasso cut-out */
 function startPlace(o) {
   if (stroke) cancelStroke();
-  const cam = camOf(), s = o.fixedScale || Math.min(1, (CH * .45) / o.h, (CW * .6) / o.w);
-  place = { x: cam.x + CW / 2, y: cam.y + CH / 2, scale: s, rot: 0, flip: false, frames: 0, speed: 1, walk: false, x2: cam.x + CW * .8, y2: cam.y + CH / 2, drag: null, ...o };
+  const cam = camBox(), s = o.fixedScale || Math.min(1, (cam.h * .45) / o.h, (cam.w * .6) / o.w);
+  place = { x: cam.x + cam.w / 2, y: cam.y + cam.h / 2, scale: s, sx: 1, sy: 1, rot: 0, flip: false, frames: 0, speed: 1, walk: false, x2: cam.x + cam.w * .8, y2: cam.y + cam.h / 2, drag: null, ...o };
   if (o.scale != null) place.scale = o.scale;
-  if (o.kind === 'anim') { const left = P.frames.length - cur.i; place.frames = Math.max(o.k === 'win' || o.k === 'push' ? ANIM[o.id][o.k][0] : 12, Math.min(left, 24)); place.x = cam.x + CW * .25; place.x2 = cam.x + CW * .75; }
+  if (o.kind === 'anim') { const left = P.frames.length - cur.i; place.frames = Math.max(o.k === 'win' || o.k === 'push' ? ANIM[o.id][o.k][0] : 12, Math.min(left, 24)); place.x = cam.x + cam.w * .25; place.x2 = cam.x + cam.w * .75; }
   renderPlaceBar(); updateUI(); draw();
 }
 function renderPlaceBar() {
@@ -1660,7 +2157,7 @@ function renderPlaceBar() {
     ${anim ? `<div class="stepper"><label>FRAMES</label><button class="tb" id="plM">−</button><b>${p.frames}</b><button class="tb" id="plP">＋</button></div>
       <button class="tb${p.speed === 2 ? ' on' : ''}" id="plSp">${p.speed === 2 ? '🐢 SLOW' : '🐇 NORMAL'}</button>
       <button class="tb${p.walk ? ' on' : ''}" id="plW">${p.walk ? '🚶 WALKING ✓' : '🚶 WALK ACROSS'}</button>` : ''}
-    ${fl ? '<button class="tb" id="plCopy">⧉ STAMP A COPY</button><button class="tb" id="plDel">🗑 DELETE IT</button>' : ''}
+    ${fl ? `<button class="tb" id="plClip">📄 COPY</button><button class="tb" id="plCopy">⧉ STAMP A COPY</button>${p.path ? '<button class="tb" id="plFill">🪣 FILL INSIDE</button>' : ''}<button class="tb" id="plDel">🗑 DELETE IT</button>` : ''}
     <button class="tb" id="plX">✕ CANCEL</button><button class="tb red" id="plOK">✓ ${fl ? 'DONE' : 'PUT IT ON'}</button>`;
   bar.hidden = false;
   bar.querySelector('#plS').oninput = e => { p.scale = e.target.value / 100; draw(); };
@@ -1677,6 +2174,8 @@ function renderPlaceBar() {
     bar.querySelector('#plW').onclick = () => { p.walk = !p.walk; if (p.walk) p.flip = p.x2 < p.x; renderPlaceBar(); draw(); };
   }
   if (fl) {
+    bar.querySelector('#plClip').onclick = () => { copySel(p); toast('📄 Copied! Go to any frame and tap 📋 PASTE (with ➰ lasso picked).', 3500); };
+    const fb = bar.querySelector('#plFill'); if (fb) fb.onclick = () => lassoFill(p);
     bar.querySelector('#plCopy').onclick = () => { stampFloat(p); pushUndoFloat(p); p.before = p.parts.map(pt => snapRect(pt.lid)); toast('Stamped a copy. Keep moving!'); };
     bar.querySelector('#plDel').onclick = () => { const q = place; place = null; renderPlaceBar(); pushUndoFloat(q); cur.dirty = new Set([...cur.dirty, ...q.parts.map(x => x.lid)]); commitSoon(); updateUI(); draw(); toast('Deleted'); };
   }
@@ -1689,7 +2188,7 @@ function cancelPlace() {
 // draw the thing being placed. k = which of its frames (for moving characters), t = 0..1 along the walk
 function drawThing(g, p, k, t, part) {
   const x = p.walk ? p.x + (p.x2 - p.x) * t : p.x, y = p.walk ? p.y + (p.y2 - p.y) * t : p.y;
-  g.save(); g.translate(x, y); g.rotate(p.rot * Math.PI / 180); g.scale(p.scale * (p.flip ? -1 : 1), p.scale);
+  g.save(); g.translate(x, y); g.rotate(p.rot * Math.PI / 180); g.scale(p.scale * (p.sx || 1) * (p.flip ? -1 : 1), p.scale * (p.sy || 1));
   if (p.kind === 'anim') { const f = stripFrame(p.id, p.k, k); g.drawImage(p.img, f.sx, 0, f.sw, f.sh, -f.sw / 2, -f.sh / 2, f.sw, f.sh); }
   else if (p.kind === 'float') { for (const pt of (part ? [part] : p.parts)) g.drawImage(pt.cv, -p.w / 2, -p.h / 2); }
   else g.drawImage(p.img, -p.w / 2, -p.h / 2, p.w, p.h);
@@ -1703,27 +2202,72 @@ function drawPlace(g) {
   }
   const k = p.kind === 'anim' ? Math.floor(performance.now() / (1000 / P.fps) / p.speed) : 0;
   drawThing(g, p, k, 0);
-  if (p.kind === 'float') { // dashed box
-    g.save(); g.translate(p.x, p.y); g.rotate(p.rot * Math.PI / 180); g.scale(p.scale, p.scale); g.setLineDash([8 / V.s / p.scale, 6 / V.s / p.scale]); g.lineWidth = 2 / V.s / p.scale; g.strokeStyle = '#2f6bff'; g.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
-  }
   if (p.kind === 'anim') draw();
+}
+// the dots around something you're placing: 8 to stretch/squish, 1 to turn
+function placeGeo(p) {
+  const fw = p.kind === 'anim' ? ANIM[p.id][p.k][1] : p.w, fh = p.kind === 'anim' ? ANIM[p.id][p.k][2] : p.h;
+  const hw = fw / 2 * p.scale * (p.sx || 1), hh = fh / 2 * p.scale * (p.sy || 1), a = p.rot * Math.PI / 180, c = Math.cos(a), s2 = Math.sin(a);
+  const pt = (lx, ly) => ({ x: p.x + lx * c - ly * s2, y: p.y + lx * s2 + ly * c });
+  const hs = [['tl', -hw, -hh], ['t', 0, -hh], ['tr', hw, -hh], ['r', hw, 0], ['br', hw, hh], ['b', 0, hh], ['bl', -hw, hh], ['l', -hw, 0], ['rot', 0, -hh - 42 / V.s]].map(([k, lx, ly]) => ({ k, ...pt(lx, ly) }));
+  return { hw, hh, a, c, s2, pt, hs, fw, fh };
 }
 function drawPlaceHandles(g) {
   const p = place, r = 16 / V.s;
+  if (!(p.kind === 'anim' && p.walk)) {
+    const G = placeGeo(p), corners = ['tl', 'tr', 'br', 'bl'].map(k => G.hs.find(h => h.k === k)), top = G.hs.find(h => h.k === 't'), rot = G.hs.find(h => h.k === 'rot');
+    g.save(); g.setLineDash([8 / V.s, 6 / V.s]); g.lineWidth = 2 / V.s; g.strokeStyle = '#2f6bff'; g.beginPath(); corners.forEach((h, k) => k ? g.lineTo(h.x, h.y) : g.moveTo(h.x, h.y)); g.closePath(); g.stroke();
+    g.setLineDash([]); g.beginPath(); g.moveTo(top.x, top.y); g.lineTo(rot.x, rot.y); g.stroke();
+    for (const h of G.hs) { g.beginPath(); g.arc(h.x, h.y, (h.k === 'rot' ? 12 : 9) / V.s, 0, 7); g.fillStyle = h.k === 'rot' ? '#18b84a' : '#fff'; g.fill(); g.lineWidth = 3 / V.s; g.strokeStyle = h.k === 'rot' ? '#111' : '#2f6bff'; g.stroke(); }
+    g.fillStyle = '#fff'; g.font = `900 ${14 / V.s}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('↻', rot.x, rot.y); g.textAlign = 'start'; g.textBaseline = 'alphabetic';
+    g.restore();
+  }
   const h = (x, y, c, t) => { g.fillStyle = c; g.strokeStyle = '#111'; g.lineWidth = 3 / V.s; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
     g.fillStyle = '#fff'; g.font = `900 ${14 / V.s}px Orbitron, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y + 1 / V.s); g.textAlign = 'start'; g.textBaseline = 'alphabetic'; };
   if (p.kind === 'anim' && p.walk) { h(p.x, p.y, '#18b84a', 'S'); h(p.x2, p.y2, '#ff3b30', 'E'); }
 }
 function placeDown(e) {
   const d = toDoc(e), p = place;
+  if (!(p.kind === 'anim' && p.walk)) {
+    const h = placeGeo(p).hs.find(h => Math.hypot(d.x - h.x, d.y - h.y) < 22 / V.s);
+    if (h) { p.drag = { handle: h.k }; return; }
+  }
   if (p.kind === 'anim' && p.walk && Math.hypot(d.x - p.x2, d.y - p.y2) < Math.hypot(d.x - p.x, d.y - p.y)) p.drag = { end: true, dx: p.x2 - d.x, dy: p.y2 - d.y };
   else p.drag = { end: false, dx: p.x - d.x, dy: p.y - d.y };
 }
 function placeMove(e) {
   const d = toDoc(e), p = place;
+  if (p.drag.handle) {
+    const G = placeGeo(p), dx = d.x - p.x, dy = d.y - p.y, k = p.drag.handle;
+    if (k === 'rot') { let r = Math.atan2(dy, dx) * 180 / Math.PI + 90; if (r > 180) r -= 360; if (Math.abs(r % 45) < 4) r = Math.round(r / 45) * 45; p.rot = Math.round(r); const R = $('#plR'); if (R) R.value = p.rot; draw(); return; }
+    const lx = dx * G.c + dy * G.s2, ly = -dx * G.s2 + dy * G.c;
+    if (/l|r/.test(k)) p.sx = clamp(Math.abs(lx) / (G.fw / 2 * p.scale), .02, 50);
+    if (/t|b/.test(k)) p.sy = clamp(Math.abs(ly) / (G.fh / 2 * p.scale), .02, 50);
+    draw(); return;
+  }
   if (p.drag.end) { p.x2 = d.x + p.drag.dx; p.y2 = d.y + p.drag.dy; } else { p.x = d.x + p.drag.dx; p.y = d.y + p.drag.dy; }
   if (p.walk) p.flip = p.x2 < p.x;
   draw();
+}
+function copySel(p) { selClip = { parts: p.parts.map(pt => ({ lid: pt.lid, cv: copyCv(pt.cv) })), w: p.w, h: p.h, x: p.x, y: p.y, scale: p.scale, sx: p.sx || 1, sy: p.sy || 1, rot: p.rot, flip: p.flip }; updateUI(); }
+function pasteSel() {
+  if (!selClip || place) return;
+  const one = selClip.parts.length === 1, T = drawTarget(); if (one && !T) return;
+  const parts = selClip.parts.map(pt => { const L = layerById(pt.lid); return { lid: !one && L && L.type === 'draw' ? pt.lid : (T ? T.id : pt.lid), cv: copyCv(pt.cv) }; }).filter(pt => layerById(pt.lid));
+  if (!parts.length) return toast('Pick a drawing layer to paste on.');
+  const before = [...new Set(parts.map(pt => pt.lid))].map(id => snapRect(id));
+  startPlace({ kind: 'float', parts, w: selClip.w, h: selClip.h, x: selClip.x, y: selClip.y, before, fixedScale: selClip.scale, sx: selClip.sx, sy: selClip.sy, rot: selClip.rot, flip: selClip.flip });
+  toast('📋 Pasted! Move it, then tap DONE.');
+}
+$('#pasteBtn').onclick = pasteSel;
+// fill the inside of a lasso with your color (under the lines that are already there)
+function lassoFill(p) {
+  place = null; renderPlaceBar();
+  p.before.forEach(b => b && ctx2(lcv(b.lid)).putImageData(b.img, b.x, b.y));
+  const T = drawTarget(true) || layerById(p.parts[0].lid), g = lcv(T.id).getContext('2d');
+  g.save(); g.globalCompositeOperation = 'destination-over'; g.globalAlpha = st.alpha; g.fillStyle = st.color; g.beginPath(); p.path.forEach((q, k) => k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); g.fill(); g.restore();
+  pushUndo({ type: 'px', id: P.frames[cur.i].id, items: p.before.filter(b => b && b.lid === T.id) });
+  markDirty(T.id); updateUI(); draw(); toast('🪣 Filled!');
 }
 function stampFloat(p) { for (const pt of p.parts) { drawThing(lcv(pt.lid).getContext('2d'), p, 0, 0, pt); cur.dirty.add(pt.lid); } commitSoon(); }
 function pushUndoFloat(p) { pushUndo({ type: 'px', id: P.frames[cur.i].id, items: p.before.filter(Boolean) }); }
@@ -1732,7 +2276,7 @@ function commitPlace() {
   if (p.kind === 'float') { place = null; renderPlaceBar(); stampFloat(p); pushUndoFloat(p); updateUI(); draw(); return; }
   if (p.kind === 'text' && (st.textEdit || p.edit)) {
     place = null; renderPlaceBar(); updateUI();
-    const f = P.frames[cur.i], obj = { ...p.o, x: p.x, y: p.y, scale: p.scale, rot: p.rot, flip: p.flip };
+    const f = P.frames[cur.i], obj = { ...p.o, x: p.x, y: p.y, scale: p.scale, sx: p.sx || 1, sy: p.sy || 1, rot: p.rot, flip: p.flip };
     let lid = p.edit;
     if (!lid) { const back = sel; const L = addLayer('text', 'Text: ' + p.o.text.split('\n')[0].slice(0, 14)); lid = L.id; if (back && (back === 'ALL' || layerById(back).type === 'draw')) sel = back; updateUI(); toast('Tap 🔤 TEXT again any time to change it.'); }
     pushUndo({ type: 'txt', id: f.id, lid, before: p.old || null });
@@ -1741,7 +2285,7 @@ function commitPlace() {
   const T = drawTarget(); if (!T) return;
   place = null; renderPlaceBar(); updateUI();
   if (p.kind !== 'anim') {
-    const r = { x0: p.x - (p.w + p.h) * p.scale, y0: p.y - (p.w + p.h) * p.scale, x1: p.x + (p.w + p.h) * p.scale, y1: p.y + (p.w + p.h) * p.scale };
+    const R = (p.w + p.h) * p.scale * Math.max(p.sx || 1, p.sy || 1), r = { x0: p.x - R, y0: p.y - R, x1: p.x + R, y1: p.y + R };
     const before = snapRect(T.id, r); if (before) pushUndo({ type: 'px', id: P.frames[cur.i].id, items: [before] });
     drawThing(lcv(T.id).getContext('2d'), p, 0, 0); markDirty(T.id); draw(); return;
   }
@@ -1777,42 +2321,31 @@ function frameAtTick(t) { let a = 0; for (let k = 0; k < P.frames.length; k++) {
 function scheduleSounds(ctx, dest, t0, when, list = P.sounds) {
   const out = [];
   for (const s of list) {
-    const b = s._buf; if (!b || s.frame >= P.frames.length) continue;
-    const off = (ticksBefore(s.frame) - t0) / P.fps;
-    if (-off >= b.duration) continue;
+    const b = s._buf; if (!b || s.mute || s.frame >= P.frames.length) continue;
+    sndNorm(s); const len = Math.min(s.len, b.duration - s.ofs), off = (ticksBefore(s.frame) - t0) / P.fps;
+    if (len <= 0 || -off >= len) continue;
     const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = s.vol;
     src.connect(g).connect(dest);
-    if (off >= 0) src.start(when + off); else src.start(when, -off);
+    if (off >= 0) src.start(when + off, s.ofs, len); else src.start(when, s.ofs - off, len + off);
     out.push(src);
   }
   return out;
 }
 async function loadSoundBufs() { for (const s of P.sounds) s._buf = await bufOf(s); }
-function renderSoundRow() {
-  const row = $('#sndRow'); if (!P) return;
-  const fw = frameSize() + 8;
-  row.style.width = (P.frames.length + 1) * fw + 'px';
-  const lanes = [];     // sounds that overlap go on separate rows
-  row.innerHTML = P.sounds.slice().sort((a, b) => a.frame - b.frame).map(s => { const dur = s.dur || 1, endT = ticksBefore(s.frame) + dur * P.fps, endF = frameAtTick(endT), frac = (endT - ticksBefore(endF)) / (P.frames[endF].hold || 1);
-    const left = s.frame * fw, w = Math.max(60, (endF + Math.min(1, frac)) * fw - left);
-    let lane = lanes.findIndex(e => e <= left); if (lane < 0) { lane = lanes.length; lanes.push(0); } lanes[lane] = left + w + 4;
-    return `<div data-snd="${s.id}" style="left:${left}px;width:${w}px;top:${lane * 17}px" title="${esc(s.name)}">🔊 ${esc(s.name)}</div>`; }).join('');
-  row.style.height = Math.max(1, lanes.length) * 17 + 'px';
-  row.hidden = !P.sounds.length;
-  row.querySelectorAll('[data-snd]').forEach(d => d.onclick = soundSheet);
-}
 $('#soundBtn').onclick = soundSheet;
 async function addSound(blob, name, frame) {
-  const s = { id: uid(), name: name.slice(0, 30), blob, frame: frame == null ? cur.i : frame, vol: 1, dur: 1 };
+  const s = { id: uid(), name: name.slice(0, 30), blob, frame: frame == null ? cur.i : frame, vol: 1, dur: 1, ofs: 0, len: null, mute: false, lock: false };
   const b = await bufOf(s); if (!b) { toast("Couldn't play that sound file."); sndBufs.delete(s.id); return null; }
-  s.dur = b.duration; s._buf = b; P.sounds.push(s); renderSoundRow(); saveSoon(); return s;
+  s.dur = b.duration; s.len = b.duration; s._buf = b; P.sounds.push(s); renderSoundRow(); saveSoon(); return s;
 }
-function previewSound(s) { bufOf(s).then(b => { if (!b) return; const c = AC(), src = c.createBufferSource(), g = c.createGain(); src.buffer = b; g.gain.value = s.vol; src.connect(g).connect(c.destination); src.start(); }); }
+function previewSound(s) { bufOf(s).then(b => { if (!b) return; const c = AC(), src = c.createBufferSource(), g = c.createGain(); src.buffer = b; g.gain.value = s.vol; src.connect(g).connect(c.destination); src.start(0, s.ofs || 0, s.len || b.duration); }); }
 function soundSheet() {
   if (playing) stopPlay();
   const b = sheet(`${X}<h2>🔊 SOUNDS & VOICES</h2><p class="note">Sounds start on a frame and play along with your animation (and go into your saved video).</p>
     <div class="row"><button class="tb red" id="sRec">🎤 RECORD VOICE</button><label class="tb blue">📁 ADD A SOUND FILE<input type="file" accept="audio/*,video/*" id="sFile" hidden></label><button class="tb green" id="sFx">🎵 SOUND EFFECTS</button></div>
-    <p class="note">🎤 starts the animation from frame ${cur.i + 1} and records you while it plays, so you can voice act right in time. It keeps recording after the last frame until you tap ■ STOP.</p>
+    <label class="check"><input type="checkbox" id="rPlay" ${st.recPlay !== false ? 'checked' : ''}> PLAY THE ANIMATION WHILE I RECORD (from frame ${cur.i + 1})</label>
+    <label class="check"><input type="checkbox" id="rCount" ${st.recCount !== false ? 'checked' : ''}> 3-2-1 COUNTDOWN FIRST</label>
+    <p class="note">No need to hold anything: tap 🎤 once, then ■ STOP when you're done (it keeps going after the last frame). In the timeline, drag a pink sound bar to move it, or drag its ends to cut it shorter. Tap ⬆ ROWS to see every sound on its own row.</p>
     <div id="sList"></div>`, renderSoundRow);
   const list = b.querySelector('#sList');
   const paintList = () => {
@@ -1820,7 +2353,8 @@ function soundSheet() {
       <div class="row"><span class="note" style="margin:0">Starts at frame</span><div class="stepper"><button class="tb sm" data-a="f-">−</button><b>${s.frame + 1}</b><button class="tb sm" data-a="f+">＋</button></div>
         <button class="tb sm" data-a="here">📍 FRAME ${cur.i + 1}</button></div>
       <div class="row"><span class="note" style="margin:0">Volume</span><input type="range" data-a="vol" min="0" max="300" value="${Math.round(s.vol * 100)}" style="flex:1"><b>${Math.round(s.vol * 100)}%</b></div>
-      <div class="row"><button class="tb sm" data-a="play">▶ HEAR IT</button><button class="tb sm" data-a="ren">✏️ NAME</button><button class="tb sm" data-a="del">🗑 DELETE</button></div></div>`).join('')
+      <div class="row"><button class="tb sm" data-a="play">▶ HEAR IT</button><button class="tb sm${s.mute ? ' on' : ''}" data-a="mute">${s.mute ? '🔇 MUTED' : '🔈 MUTE'}</button><button class="tb sm${s.lock ? ' on' : ''}" data-a="lock">${s.lock ? '🔒 LOCKED' : '🔓 LOCK'}</button>
+        ${(s.ofs || 0) > .01 || (s.len != null && s.len < (s.dur || 0) - .01) ? '<button class="tb sm" data-a="untrim">↔ UNDO CUTTING</button>' : ''}<button class="tb sm" data-a="ren">✏️ NAME</button><button class="tb sm" data-a="del">🗑 DELETE</button></div></div>`).join('')
       : '<p class="note">No sounds yet.</p>';
     list.querySelectorAll('.sndrow').forEach(r => {
       const s = P.sounds.find(x => x.id === r.dataset.id);
@@ -1828,8 +2362,10 @@ function soundSheet() {
         const a = c.dataset.a;
         if (a === 'vol') c.oninput = () => { s.vol = c.value / 100; c.nextElementSibling.textContent = c.value + '%'; saveSoon(); };
         else c.onclick = () => {
+          if (s.lock && /^f[-+]|here$/.test(a)) { toast('🔒 Unlock it first.'); return; }
           if (a === 'f-') s.frame = Math.max(0, s.frame - 1); if (a === 'f+') s.frame = Math.min(P.frames.length - 1, s.frame + 1); if (a === 'here') s.frame = cur.i;
           if (a === 'play') return previewSound(s);
+          if (a === 'mute') s.mute = !s.mute; if (a === 'lock') s.lock = !s.lock; if (a === 'untrim') { s.ofs = 0; s.len = s.dur; }
           if (a === 'ren') { const n = prompt('Name this sound', s.name); if (n) s.name = n.slice(0, 30); }
           if (a === 'del') { if (c.dataset.sure !== '1') { c.dataset.sure = '1'; c.textContent = 'SURE? 🗑'; c.classList.add('red'); return; } P.sounds.splice(P.sounds.indexOf(s), 1); sndBufs.delete(s.id); }
           saveSoon(); paintList(); renderSoundRow();
@@ -1838,6 +2374,8 @@ function soundSheet() {
     });
   };
   paintList();
+  b.querySelector('#rPlay').onchange = e => { st.recPlay = e.target.checked; saveSt(); };
+  b.querySelector('#rCount').onchange = e => { st.recCount = e.target.checked; saveSt(); };
   b.querySelector('#sFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; const s = await addSound(f, f.name.replace(/\.[^.]+$/, '') || 'Sound'); if (s) { toast(`Added at frame ${s.frame + 1}`); paintList(); } };
   b.querySelector('#sFx').onclick = () => { b.close(); sfxSheet(); };
   b.querySelector('#sRec').onclick = () => { b.close(); startRecording(); };
@@ -1909,11 +2447,14 @@ async function startRecording() {
     const n = P.sounds.filter(s => /^Voice/.test(s.name)).length + 1;
     const s = await addSound(blob, 'Voice ' + n, start); if (s) toast(`🎤 Recorded ${s.dur.toFixed(1)} s at frame ${start + 1}`);
   };
-  recState = rec; $('#recBar').hidden = false;
-  rec.start(); toast('🎤 Recording! Talk while it plays.');
-  startPlay({ once: true, rec: true });
+  recState = rec;
+  if (st.recCount !== false) { const cd = $('#countdown'); cd.hidden = false; for (const n of ['3', '2', '1']) { cd.textContent = n; await wait(800); } cd.hidden = true; }
+  $('#recBar').hidden = false;
+  rec.start();
+  if (st.recPlay !== false) { toast('🎤 Recording! Talk while it plays.'); startPlay({ once: true, rec: true }); }
+  else toast('🎤 Recording! Tap STOP when you\'re done.');
 }
-$('#recBar').onclick = () => { stopPlay(); };
+$('#recBar').onclick = () => { if (playing) stopPlay(); else stopRecording(); };
 function stopRecording() { if (recState && recState.state !== 'inactive') recState.stop(); recState = null; }
 
 /* ---------- playing ---------- */
@@ -1926,7 +2467,7 @@ function startPlay(opt = {}) {
     const t0 = ticksBefore(cur.i);
     playing = { start: cur.i, fi: cur.i, img: null, t0, tStart: performance.now(), lastTick: -1, cache: new Map(), once: !!opt.once, rec: !!opt.rec, srcs: [], loop: 0 };
     if (ctx) playing.srcs = scheduleSounds(ctx, ctx.destination, t0, ctx.currentTime + .03);
-    $('#playBtn').textContent = '■'; $('#playBtn').classList.replace('green', 'red');
+    $('#playIc').textContent = '■'; $('#playLbl').textContent = 'STOP'; $('#playBtn').classList.replace('green', 'red');
     onionOK = false;
     const tick = async () => {
       const p = playing; if (!p) return;
@@ -1962,7 +2503,7 @@ function stopPlay() {
   p.srcs.forEach(s => { try { s.stop(); } catch {} });
   for (const v of p.cache.values()) v.then(im => im && im.close && im.close());
   if (p.rec) stopRecording();
-  $('#playBtn').textContent = '▶'; $('#playBtn').classList.replace('red', 'green');
+  $('#playIc').textContent = '▶'; $('#playLbl').textContent = 'PLAY'; $('#playBtn').classList.replace('red', 'green');
   markTimeline(); run(buildOnion).then(draw);
 }
 $('#playBtn').onclick = togglePlay;
@@ -1970,10 +2511,11 @@ $('#playBtn').onclick = togglePlay;
 /* ---------- your animations ---------- */
 $('#projBtn').onclick = () => run(async () => { stopPlay(); await commit(); await saveNow(); await openProjects(); });
 async function openProjects() {
-  const all = (await DB.all()).sort((a, b) => b.updated - a.updated), urls = [];
+  const all = (await DB.all()).sort((a, b) => b.updated - a.updated), urls = [], covers = {};
+  for (const p of all) covers[p.id] = await coverUrl(p);
   const b = sheet(`${X}<h2>YOUR ANIMATIONS</h2><p class="note">Saved on this device. They don't go anywhere else unless you save a video.</p>
     <div class="row" style="margin-bottom:10px"><button class="tb red" id="newProj">＋ NEW ANIMATION</button></div>
-    ${all.map(p => { const fr = (p.frames || []).find(f => f.thumb || f.comp), blob = fr && (fr.thumb || fr.comp), u = blob ? URL.createObjectURL(blob) : ''; if (u) urls.push(u);
+    ${all.map(p => { const u = covers[p.id]; if (u) urls.push(u);
       return `<div class="proj${p.id === P.id ? ' cur' : ''}"><div class="th" style="background-color:${esc((p.bg && p.bg.color) || '#fff')};${u ? `background-image:url(${u})` : ''}"></div>
       <div class="info"><b>${esc(p.name)}</b><small>${p.frames.length} frame${p.frames.length === 1 ? '' : 's'} · ${p.cw ? p.cw + '×' + p.ch : '960×540'} · ${new Date(p.updated).toLocaleDateString()}</small></div>
       <button class="tb green" data-open="${p.id}">${p.id === P.id ? 'OPEN ✓' : 'OPEN'}</button><button class="tb" data-copy="${p.id}" title="Make a copy">⧉</button><button class="tb" data-ren="${p.id}" title="Rename">✏️</button><button class="tb" data-del="${p.id}" title="Delete">🗑</button></div>`; }).join('')}`,
@@ -1981,13 +2523,13 @@ async function openProjects() {
   b.querySelector('#newProj').onclick = () => { b.close(); newSheet(); };
   b.querySelectorAll('[data-open]').forEach(x => x.onclick = () => { const p = all.find(q => q.id === x.dataset.open); b.close(); if (p.id !== P.id) run(() => openProject(p)); });
   b.querySelectorAll('[data-copy]').forEach(x => x.onclick = () => run(async () => { const p = all.find(q => q.id === x.dataset.copy); if (p.id === P.id) { await commit(); await saveNow(); }
-    const src = await DB.get(p.id); src.id = uid(); src.name = (src.name + ' copy').slice(0, 40); src.updated = Date.now(); await DB.put(src); b.close(); await openProjects(); toast('Copied!'); }));
+    const src = await hydrate(await DB.get(p.id)); src.id = uid(); src.name = (src.name + ' copy').slice(0, 40); src.updated = Date.now(); await saveRecord(src); b.close(); await openProjects(); toast('Copied!'); }));
   b.querySelectorAll('[data-ren]').forEach(x => x.onclick = () => { const p = all.find(q => q.id === x.dataset.ren); b.close();
     askName('RENAME', p.name, name => run(async () => { if (p.id === P.id) { P.name = name; $('#projName').textContent = name; await saveNow(); } else { const d = await DB.get(p.id); d.name = name; await DB.put(d); } await openProjects(); })); });
   b.querySelectorAll('[data-del]').forEach(x => x.onclick = () => {
     if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'SURE? 🗑'; x.classList.add('red'); return; }
     const id = x.dataset.del; b.close();
-    run(async () => { await DB.del(id); if (id === P.id) { const rest = (await DB.all()).sort((a, c) => c.updated - a.updated); P = null; await openProject(rest[0] || blankProject()); await saveNow(); } toast('Deleted.'); await openProjects(); });
+    run(async () => { await deleteProject(id); if (id === P.id) { const rest = (await DB.all()).sort((a, c) => c.updated - a.updated); P = null; await openProject(rest[0] || blankProject()); await saveNow(); } toast('Deleted.'); await openProjects(); });
   });
 }
 function newSheet() {
@@ -2044,7 +2586,7 @@ async function makeVideo(type, rep, prog) {
   await loadSoundBufs();
   const c = newCv(CW, CH), g = c.getContext('2d'), n = P.frames.length, ticks = totalTicks(), total = ticks * rep, dt = 1000 / P.fps;
   let lastI = -1, im = null;
-  const paintT = async t => { const i = frameAtTick(t % ticks); if (i !== lastI) { if (im && im.close) im.close(); im = await decode(P.frames[i].view); lastI = i; } if (im) g.drawImage(im, 0, 0, CW, CH); else { g.save(); g.translate(-P.frames[i].cam.x, -P.frames[i].cam.y); drawBg(g); g.restore(); } };
+  const paintT = async t => { const i = frameAtTick(t % ticks); if (i !== lastI) { if (im && im.close) im.close(); im = await decode(P.frames[i].view); lastI = i; } if (im) g.drawImage(im, 0, 0, CW, CH); else g.drawImage(viewOf(null, P.frames[i].cam), 0, 0); };
   await paintT(0);
   const vs = c.captureStream(P.fps), tracks = [...vs.getVideoTracks()];
   let ctx = null, dest = null;
@@ -2067,7 +2609,7 @@ async function makeVideo(type, rep, prog) {
 /* a small GIF maker (no extra files needed) */
 async function makeGif(scale, prog) {
   const w = Math.round(CW * scale), h = Math.round(CH * scale), c = newCv(w, h), g = ctx2(c);
-  const pix = async i => { const im = await decode(P.frames[i].view); g.clearRect(0, 0, w, h); if (im) { g.drawImage(im, 0, 0, w, h); im.close && im.close(); } else { g.save(); g.scale(scale, scale); g.translate(-P.frames[i].cam.x, -P.frames[i].cam.y); drawBg(g); g.restore(); } return g.getImageData(0, 0, w, h).data; };
+  const pix = async i => { const im = await decode(P.frames[i].view); g.clearRect(0, 0, w, h); if (im) { g.drawImage(im, 0, 0, w, h); im.close && im.close(); } else g.drawImage(viewOf(null, P.frames[i].cam), 0, 0, w, h); return g.getImageData(0, 0, w, h).data; };
   // pass 1: the 256 most used colors (cartoons don't use many)
   const cnt = new Uint32Array(32768), sr = new Float64Array(32768), sgr = new Float64Array(32768), sb = new Float64Array(32768);
   for (let f = 0; f < P.frames.length; f++) { const d = await pix(f); for (let i = 0; i < d.length; i += 8) { const k = (d[i] >> 3) << 10 | (d[i + 1] >> 3) << 5 | (d[i + 2] >> 3); cnt[k]++; sr[k] += d[i]; sgr[k] += d[i + 1]; sb[k] += d[i + 2]; } prog(f / P.frames.length * .3); }
@@ -2120,6 +2662,8 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'c' && place && place.kind === 'float') { e.preventDefault(); copySel(place); toast('📄 Copied!'); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'v' && selClip) { e.preventDefault(); if (st.tool !== 'lasso') setTool('lasso'); pasteSel(); return; }
   if (e.ctrlKey || e.metaKey) return;
   if (k === ' ') { e.preventDefault(); if (!e.repeat) togglePlay(); return; }
   const tools = { b: 'brush', e: 'eraser', f: 'fill', s: 'shape', l: 'lasso', c: 'magic', m: 'move', k: 'camera', i: 'picker' };
@@ -2132,6 +2676,7 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- start up ---------- */
+applyUI(); $('#tlBigBtn').classList.toggle('on', !!st.tlBig);
 new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
