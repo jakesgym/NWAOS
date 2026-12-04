@@ -1148,11 +1148,12 @@ document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {
   if (t === st.tool && !place) {
     if (t === 'brush') return brushSheet(); if (t === 'eraser') return eraserSheet(); if (t === 'shape') return openShapes();
     if (t === 'fill') return refSheet('fill'); if (t === 'magic') return refSheet('magic'); if (t === 'camera') return cameraSheet();
+    if (t === 'lasso') return lassoAll();
   }
   setTool(t);
   if (t === 'camera') toast('Drag to move the camera box. Tap 🎥 again for settings.');
   if (t === 'magic') toast('Tap a background or a color to cut it away.');
-  if (t === 'lasso') toast('Draw around the part you want to move.');
+  if (t === 'lasso') toast('Draw around the part you want to move. Tap ➰ again to select everything on the layer.');
 });
 function updateUI() {
   if (!P) return;
@@ -1540,6 +1541,31 @@ function floodMask(d, x0, y0, tol) {
   box = { x0: box.x0 - 2, y0: box.y0 - 2, x1: box.x1 + 3, y1: box.y1 + 3 };
   return { mask, box };
 }
+// a blurred copy of the picture (box blur, both ways), so small speckles disappear
+function softData(d, r) {
+  const n = SW * SH, a = new Float32Array(n * 4), out = new Uint8ClampedArray(n * 4);
+  for (let y = 0; y < SH; y++) for (let c = 0; c < 4; c++) {   // across
+    let sum = 0; const row = y * SW;
+    for (let x = -r; x <= r; x++) sum += d[(row + clamp(x, 0, SW - 1)) * 4 + c];
+    for (let x = 0; x < SW; x++) { a[(row + x) * 4 + c] = sum / (2 * r + 1); sum += d[(row + Math.min(SW - 1, x + r + 1)) * 4 + c] - d[(row + Math.max(0, x - r)) * 4 + c]; }
+  }
+  for (let x = 0; x < SW; x++) for (let c = 0; c < 4; c++) {   // down
+    let sum = 0;
+    for (let y = -r; y <= r; y++) sum += a[(clamp(y, 0, SH - 1) * SW + x) * 4 + c];
+    for (let y = 0; y < SH; y++) { out[(y * SW + x) * 4 + c] = sum / (2 * r + 1); sum += a[(Math.min(SH - 1, y + r + 1) * SW + x) * 4 + c] - a[(Math.max(0, y - r) * SW + x) * 4 + c]; }
+  }
+  return out;
+}
+// fill in little holes (speckles) inside a mask: grow it, then shrink it back
+function closeMask(mask, box, r) {
+  const x0 = Math.max(1, box.x0 - r), y0 = Math.max(1, box.y0 - r), x1 = Math.min(SW - 1, box.x1 + r), y1 = Math.min(SH - 1, box.y1 + r);
+  let m = mask.slice();
+  const pass = grow => { const o = m.slice(); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * SW + x, nb = [m[i - 1], m[i + 1], m[i - SW], m[i + SW]];
+    if (grow) { if (!m[i] && nb.some(Boolean)) o[i] = 1; } else if (m[i] && !mask[i] && !nb.every(Boolean)) o[i] = 0; } m = o; };
+  for (let k = 0; k < r; k++) pass(true);
+  for (let k = 0; k < r; k++) pass(false);
+  return m;
+}
 function growMask(mask, box) {     // 1 pixel bigger, so no fuzzy edge is left
   const out = mask.slice(), x0 = Math.max(0, box.x0), y0 = Math.max(0, box.y0), x1 = Math.min(SW, box.x1), y1 = Math.min(SH, box.y1);
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * SW + x; if (mask[i]) continue;
@@ -1569,9 +1595,11 @@ function doMagic(p) {
   const x0 = Math.floor(p.x), y0 = Math.floor(p.y); if (x0 < 0 || y0 < 0 || x0 >= SW || y0 >= SH) return;
   const lids = sel === 'ALL' ? drawLayers().filter(l => l.vis).map(l => l.id) : (drawTarget() ? [sel] : []);
   if (!lids.length) return;
-  const d = st.magicRef === 'all' ? refData('all') : ctx2(lcv(lids[0])).getImageData(0, 0, SW, SH).data;
-  const k = (y0 * SW + x0) * 4; if (d[k + 3] < 8) { toast('Nothing to cut there. Tap on a color.'); return; }
-  const { mask, box } = floodMask(d, x0, y0, st.magicTol), cut = maskCanvas(growMask(mask, box), '#000', true), items = [];
+  const raw = st.magicRef === 'all' ? refData('all') : ctx2(lcv(lids[0])).getImageData(0, 0, SW, SH).data;
+  const k = (y0 * SW + x0) * 4; if (raw[k + 3] < 8) { toast('Nothing to cut there. Tap on a color.'); return; }
+  // blur a copy first so paper texture (little speckles and fibers) counts as one color, then fill in tiny holes left behind
+  const d = softData(raw, 3);
+  const fl = floodMask(d, x0, y0, st.magicTol), box = fl.box, mask = closeMask(fl.mask, box, 3), cut = maskCanvas(growMask(mask, box), '#000', true), items = [];
   for (const id of lids) { const b = snapRect(id, box); if (b) items.push(b); const g = lcv(id).getContext('2d'); g.globalCompositeOperation = 'destination-out'; g.drawImage(cut, 0, 0); g.globalCompositeOperation = 'source-over'; cur.dirty.add(id); }
   if (items.length) pushUndo({ type: 'px', id: P.frames[cur.i].id, items });
   freeScratch('mask', 'refAll'); commitSoon(); draw(); toast('✂️ Cut!');
@@ -1590,21 +1618,36 @@ function pickColor(p, keep) {
 
 /* lasso: cut part of the drawing out so you can move it */
 function lassoTargets() { if (sel === 'ALL') return drawLayers().filter(l => l.vis).map(l => l.id); const T = drawTarget(); return T ? [T.id] : []; }
-function cutLasso(pts) {
+function cutLasso(pts, all) {
   const lids = lassoTargets(); if (!lids.length) return;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pts.forEach(p => { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
   x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(SW, Math.ceil(x1)); y1 = Math.min(SH, Math.ceil(y1));
   const w = x1 - x0, h = y1 - y0; if (w < 3 || h < 3) return;
   const path = g => { g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); };
-  const before = lids.map(id => snapRect(id)), parts = [];
-  let any = false;
+  const before = lids.map(id => snapRect(id)), cuts = [];
   for (const id of lids) {
     const c = newCv(w, h), g = c.getContext('2d'); g.save(); g.translate(-x0, -y0); path(g); g.clip(); g.drawImage(lcv(id), 0, 0); g.restore();
-    if (!isEmpty(c)) any = true; parts.push({ lid: id, cv: c });
-    const lg = lcv(id).getContext('2d'); lg.save(); lg.globalCompositeOperation = 'destination-out'; path(lg); lg.fill(); lg.restore();
+    cuts.push({ lid: id, cv: c });
   }
-  if (!any) { before.forEach(b => ctx2(lcv(b.lid)).putImageData(b.img, b.x, b.y)); toast('Nothing in there to move.'); return; }
-  startPlace({ kind: 'float', parts, w, h, x: x0 + w / 2, y: y0 + h / 2, before, fixedScale: 1, path: pts });
+  // shrink the selection so it hugs just the drawing (not the empty space around it)
+  let bx0 = w, by0 = h, bx1 = -1, by1 = -1;
+  for (const p of cuts) {
+    const d = ctx2(p.cv).getImageData(0, 0, w, h).data;
+    for (let y = 0; y < h; y++) { const row = y * w * 4; for (let x = 0; x < w; x++) if (d[row + x * 4 + 3] > 6) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; } }
+  }
+  if (bx1 < 0) { toast(all ? 'This layer is empty on this frame.' : 'Nothing in there to move.'); return; }
+  bx0 = Math.max(0, bx0 - 1); by0 = Math.max(0, by0 - 1); bx1 = Math.min(w - 1, bx1 + 1); by1 = Math.min(h - 1, by1 + 1);
+  const cw = bx1 - bx0 + 1, ch = by1 - by0 + 1, parts = cuts.map(p => { const c = newCv(cw, ch); c.getContext('2d').drawImage(p.cv, -bx0, -by0); return { lid: p.lid, cv: c }; });
+  for (const id of lids) { const lg = lcv(id).getContext('2d'); lg.save(); lg.globalCompositeOperation = 'destination-out'; path(lg); lg.fill(); lg.restore(); }
+  startPlace({ kind: 'float', parts, w: cw, h: ch, x: x0 + bx0 + cw / 2, y: y0 + by0 + ch / 2, before, fixedScale: 1, path: all ? null : pts });
+  if (all) toast('⬚ Everything on this layer is selected. Move it, stretch it, or turn it.');
+}
+// tap the lasso twice: select everything on the layer (like FlipaClip)
+function lassoAll() {
+  if (playing) return;
+  if (place) commitPlace();
+  if (st.tool !== 'lasso') setTool('lasso');
+  cutLasso([{ x: 0, y: 0 }, { x: SW, y: 0 }, { x: SW, y: SH }, { x: 0, y: SH }], true);
 }
 
 /* ---------- pop-up sheets ---------- */
@@ -3160,7 +3203,7 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=3"></script>
+<script src="flip.js?v=4"></script>
 <script src="tube.js?v=2"></script>
 </body>
 </html>
