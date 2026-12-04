@@ -287,7 +287,7 @@ input[type=range]{accent-color:var(--red)}
 <div class="toast" id="toast"></div>
 <div id="sheets"></div>
 
-<link rel="stylesheet" href="flip.css?v=5">
+<link rel="stylesheet" href="flip.css?v=6">
 <link rel="stylesheet" href="tube.css?v=3">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -988,10 +988,24 @@ function frameMenu(i, el) {
       { t: '📋 PASTE AFTER THIS', off: !frameClip, fn: () => addFrame('paste') },
       { t: '⧉ DUPLICATE', fn: () => addFrame('dup') },
       { t: `⏱ HOLD LONGER (now ×${f.hold})`, fn: () => holdSheet(i) },
+      ...(f.hold > 1 ? [{ t: `✂️ SPLIT INTO ${f.hold} FRAMES`, fn: () => splitFrame(i) }] : []),
       { t: '⏪ MOVE TO THE VERY START', off: i === 0, fn: () => moveFrameTo(0) },
       { t: '⏩ MOVE TO THE VERY END', off: i === P.frames.length - 1, fn: () => moveFrameTo(P.frames.length - 1) },
       { t: '🗑 DELETE', fn: delFrame },
     ]);
+  });
+}
+// a long frame (×3) becomes 3 separate frames that start as copies, so each one can be changed
+function splitFrame(i) {
+  if (playing) return;
+  run(async () => {
+    await commit(); const f = P.frames[i], n = f.hold || 1; if (n < 2) return;
+    if (P.frames.length + n - 1 > MAXF) return toast('That would be too many frames.');
+    const before = snapFrame(f), made = [];
+    for (let k = 1; k < n; k++) { const c = frameObj(cloneData(f.data), f.cam); c.comp = f.comp; c.view = f.view; setThumb(c, f.thumb); if (f.lk) c.lk = { ...f.lk }; made.push(c); }
+    f.hold = 1; P.frames.splice(i + 1, 0, ...made);
+    pushUndo({ type: 'multi', items: [before], added: made.map(c => c.id), at: i });
+    renderTimeline(); saveSoon(); toast(`✂️ Split into ${n} frames`);
   });
 }
 function holdSheet(i) {
@@ -2410,8 +2424,15 @@ function startPlace(o) {
   if (o.kind === 'anim') { const left = P.frames.length - cur.i; place.frames = Math.max(o.k === 'win' || o.k === 'push' ? ANIM[o.id][o.k][0] : 12, Math.min(left, 24)); place.x = cam.x + cam.w * .25; place.x2 = cam.x + cam.w * .75; }
   renderPlaceBar(); updateUI(); draw();
 }
+// throw away what you lassoed (the 🗑 button, or 🗑 DELETE IT)
+function deleteFloat() {
+  const q = place; if (!q || q.kind !== 'float') return;
+  place = null; renderPlaceBar(); pushUndoFloat(q); cur.dirty = new Set([...cur.dirty, ...q.parts.map(x => x.lid)]); commitSoon(); updateUI(); draw(); toast('🗑 Deleted (↶ brings it back)');
+}
 function renderPlaceBar() {
-  const p = place, bar = $('#placeBar'); if (!p) { bar.hidden = true; return; }
+  const p = place, bar = $('#placeBar'); if (!p) { bar.hidden = true; bar.classList.remove('fcpb', 'fcFloat', 'vert'); return; }
+  if (typeof fcOn === 'function' && fcOn()) return fcPlaceBar(p, bar);   // the FlipaClip screen has its own small bar
+  bar.classList.remove('fcpb', 'fcFloat', 'vert'); bar.style.left = bar.style.top = '';
   const anim = p.kind === 'anim', fl = p.kind === 'float';
   bar.innerHTML = `<div class="hint">${anim ? (p.walk ? 'Drag the <b>START</b> and the <b>END</b> to where they walk.' : 'Drag it where you want it.') + ` It goes on frames ${cur.i + 1}–${cur.i + p.frames}${cur.i + p.frames > P.frames.length ? ' (new frames get added)' : ''}.` : fl ? 'Drag the part you cut out. Make it bigger, turn it, flip it.' : 'Drag it where you want it.'}</div>
     <label>SIZE <input type="range" id="plS" min="5" max="400" value="${Math.round(p.scale * 100)}"></label>
@@ -2441,7 +2462,7 @@ function renderPlaceBar() {
     bar.querySelector('#plClip').onclick = () => { copySel(p); toast('📄 Copied! Go to any frame and tap 📋 PASTE (with ➰ lasso picked).', 3500); };
     const fb = bar.querySelector('#plFill'); if (fb) fb.onclick = () => lassoFill(p);
     bar.querySelector('#plCopy').onclick = () => { stampFloat(p); pushUndoFloat(p); p.before = p.parts.map(pt => snapRect(pt.lid)); toast('Stamped a copy. Keep moving!'); };
-    bar.querySelector('#plDel').onclick = () => { const q = place; place = null; renderPlaceBar(); pushUndoFloat(q); cur.dirty = new Set([...cur.dirty, ...q.parts.map(x => x.lid)]); commitSoon(); updateUI(); draw(); toast('Deleted'); };
+    bar.querySelector('#plDel').onclick = deleteFloat;
   }
 }
 function cancelPlace() {
@@ -3328,7 +3349,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-04-0950';
+const BUILD = '2026-12-04-1000';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3361,7 +3382,7 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=8"></script>
+<script src="flip.js?v=9"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>

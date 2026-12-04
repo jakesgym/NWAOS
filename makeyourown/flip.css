@@ -245,3 +245,5 @@ body.fcHomeOn #fcHome{display:flex}
 .lgrip{cursor:grab;touch-action:none;color:#999;font-size:18px;padding:4px 2px;user-select:none}
 .fcL.drag{position:relative;z-index:3;box-shadow:0 6px 16px rgba(0,0,0,.25);background:#fff}
 .fcL{transition:transform .12s}.fcL.drag{transition:none}
+.placebar.fcpb{left:0;top:0;bottom:auto;transform:none;width:auto;border:0;box-shadow:0 3px 14px rgba(0,0,0,.25);padding:4px;flex-wrap:nowrap;gap:2px;border-radius:16px;justify-content:flex-start}
+.placebar.fcpb.vert{flex-direction:column}

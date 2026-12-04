@@ -186,7 +186,8 @@ function fcUI() {
   document.querySelector('[data-pf="undo"]').disabled = !undoS.length; document.querySelector('[data-pf="redo"]').disabled = !redoS.length;
   const L = selLayer(), nm = sel === 'ALL' ? 'All layers' : L ? L.name : '';
   $('#fcLayer span').textContent = nm;
-  $('#fcClear').classList.toggle('hid', !fcHasDrawing());
+  $('#fcClear').classList.toggle('hid', !fcHasDrawing() && !place);
+  $('#fcClear').title = place ? 'Throw away what you picked up' : 'Clear this layer on this frame';
   $('#fcPaste').disabled = !frameClip && !selClip;
   $('#fcCopy').title = place && place.kind === 'float' ? 'Copy what you lassoed' : 'Copy this frame';
   if ($('#fcOpt').classList.contains('open')) fcOptRender();
@@ -733,6 +734,7 @@ function fcAudioMenu(anchor) {
 }
 function fcClear() {
   if (playing) return;
+  if (place) { if (place.kind === 'float') deleteFloat(); else { cancelPlace(); toast('🗑 Thrown away'); } return; }   // something picked up: throw just that away
   run(async () => {
     const f = P.frames[cur.i], ids = sel === 'ALL' ? drawLayers().filter(l => l.vis && !l.locked).map(l => l.id) : [sel];
     const L = layerById(ids[0]); if (!ids.length) return;
@@ -869,7 +871,7 @@ document.addEventListener('pointerdown', e => {
 /* ---------- floating things: placing and dragging ---------- */
 function fcPlace(el, key, def) {
   const sr = $('#stage').getBoundingClientRect(), p = (st.fcPos && st.fcPos[key]) || def;
-  if (key === 'tools' || key === 'opt') el.classList.toggle('vert', !!(st.fcPos && st.fcPos[key + 'Vert']));
+  if (key === 'tools' || key === 'opt' || key === 'place') el.classList.toggle('vert', !!(st.fcPos && st.fcPos[key + 'Vert']));
   const w = el.offsetWidth, h = el.offsetHeight;
   el.style.left = clamp(p.fx, 0, 1) * Math.max(0, sr.width - w) + 'px'; el.style.top = clamp(p.fy, 0, 1) * Math.max(0, sr.height - h) + 'px';
 }
@@ -893,7 +895,7 @@ function fcGripWire(el, key) {
     const up = () => {
       grip.removeEventListener('pointermove', mv); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
       st.fcPos = st.fcPos || {};
-      if (key === 'tools' || key === 'opt') {   // pushed against the left/right side = stand up tall
+      if (key === 'tools' || key === 'opt' || key === 'place') {   // pushed against the left/right side = stand up tall
         const l = parseFloat(el.style.left), edge = l < 24 || l > sr.width - el.offsetWidth - 24, mid = parseFloat(el.style.top) > 30 && parseFloat(el.style.top) < sr.height - el.offsetHeight - 30;
         const vert = edge && (mid || el.classList.contains('vert')); if (vert !== el.classList.contains('vert')) { el.classList.toggle('vert', vert); }
         st.fcPos[key + 'Vert'] = vert;
@@ -1035,3 +1037,30 @@ function fcTileMenu(p, anchor) {
 
 // copying with the little bar's 📄 COPY also makes the bottom 📋 paste the lasso selection
 { const _copySel = copySel; copySel = function (p) { fcClipKind = 'sel'; return _copySel(p); }; }
+
+// the small floating bar for a picked-up picture / lasso selection: size, turn, flip, stamp a copy (drag it by its six dots)
+function fcPlaceBar(p, bar) {
+  const anim = p.kind === 'anim', fl = p.kind === 'float';
+  const chip = (id, inner, lbl, title) => `<button class="fcb fcChip" id="${id}" title="${title || lbl}">${inner}<small>${lbl}</small></button>`;
+  bar.className = 'placebar fcpb fcFloat';
+  bar.innerHTML = fcGrip() + chip('pbS', '<span style="font-size:18px">⤡</span>', Math.round(p.scale * 100) + '%', 'Size: hold and drag (corner dots work too)') +
+    chip('pbR', '<span style="font-size:18px">↻</span>', p.rot + '°', 'Turn: hold and drag') + chip('pbF', '<span style="font-size:18px">⇋</span>', 'Flip', 'Flip') +
+    (fl ? chip('pbC', '<span style="font-size:18px">⧉</span>', 'Stamp', 'Stamp a copy here and keep moving') : '') +
+    (p.kind === 'img' ? chip('pbCut', '<span style="font-size:18px">✂️</span>', p.cut ? 'Cut on' : 'Cut off', 'Magic cut the background') : '') +
+    (anim ? chip('pbN', '<span style="font-size:18px">🎞️</span>', p.frames + ' fr', 'How many frames: hold and drag') + chip('pbSp', `<span style="font-size:18px">${p.speed === 2 ? '🐢' : '🐇'}</span>`, p.speed === 2 ? 'Slow' : 'Normal', 'Speed') +
+      chip('pbW', '<span style="font-size:18px">🚶</span>', p.walk ? 'Walking' : 'Walk', 'Walk across') + (p.walk ? chip('pbOK', '<span style="font-size:18px">✓</span>', 'Put on', 'Put it on') : '') : '');
+  bar.hidden = false;
+  fcGripWire(bar, 'place'); fcPlace(bar, 'place', { fx: .5, fy: .97 });
+  const q = s2 => bar.querySelector(s2);
+  fcDragChip(q('#pbS'), { get: () => Math.round(p.scale * 100), set: v => { p.scale = v / 100; draw(); }, min: 5, max: 400, per: 1, round: 1, fmt: v => `Size ${v}%` });
+  fcDragChip(q('#pbR'), { get: () => p.rot, set: v => { p.rot = v; draw(); }, min: -180, max: 180, per: 1, round: 1, fmt: v => `Turn ${v}°`, tap: () => { p.rot = (Math.round(p.rot / 90) * 90 + 90 + 180) % 360 - 180; fcPlaceBar(p, bar); draw(); } });
+  q('#pbF').onclick = () => { p.flip = !p.flip; draw(); };
+  if (fl) q('#pbC').onclick = () => { stampFloat(p); pushUndoFloat(p); p.before = p.parts.map(pt => snapRect(pt.lid)); toast('Stamped a copy. Keep moving!'); };
+  const cb = q('#pbCut'); if (cb) cb.onclick = () => { p.cut = !p.cut; if (p.cut && !p.cutImg) p.cutImg = cutOut(p.orig || p.plain); p.img = p.cut ? p.cutImg : p.plain; const s3 = p.scale * p.w; p.w = p.img.width; p.h = p.img.height; p.scale = s3 / p.w; fcPlaceBar(p, bar); draw(); };
+  if (anim) {
+    fcDragChip(q('#pbN'), { get: () => p.frames, set: v => { p.frames = v; }, min: 1, max: MAXF - cur.i, per: .25, round: 1, fmt: v => `${v} frames`, tap: () => { p.frames = Math.min(MAXF - cur.i, p.frames + 1); fcPlaceBar(p, bar); } });
+    q('#pbSp').onclick = () => { p.speed = p.speed === 2 ? 1 : 2; fcPlaceBar(p, bar); };
+    q('#pbW').onclick = () => { p.walk = !p.walk; if (p.walk) p.flip = p.x2 < p.x; fcPlaceBar(p, bar); draw(); };
+    const ok = q('#pbOK'); if (ok) ok.onclick = commitPlace;
+  }
+}
