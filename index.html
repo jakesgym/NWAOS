@@ -1203,6 +1203,7 @@ body.ttt-full{overflow:hidden}
     <div id="profGive" class="prof-ranks"></div>
     <h4>BADGES</h4>
     <div class="badge-grid" id="profBadges"></div>
+    <p><a class="btn small yellow" id="profAnims" href="/makeyourown/?channel=">🎬 THEIR ANIMATIONS</a></p>
     <div class="row">
       <button class="btn blue own-only" type="button" id="meSwitch">SWITCH ACCOUNT</button>
       <button class="btn red own-only" type="button" id="meLogout">LOG OUT</button>
@@ -1661,6 +1662,8 @@ function startLiveData() {
   db.collection('profiles').onSnapshot(q => {
     DB.profiles = {}; q.docs.forEach(d => { DB.profiles[d.id] = d.data(); });
     renderComments(); renderPostBadgePicker(); checkNewBadges(); renderLeaderboard();
+    const deep = !DB.deepDone && new URLSearchParams(location.search).get('profile');   // nwaos.com/?profile=<uid> opens someone's account page
+    if (deep && DB.profiles[deep]) { DB.deepDone = true; setTimeout(() => openProfile(deep), 300); }
     if (typeof tttRenderSetup === 'function' && !$('#tttSetup').hidden && !$('#ttt').hidden) tttRenderSetup();
     if (typeof renderGamesHub === 'function') renderGamesHub();
   }, oops('profiles'));
@@ -4418,9 +4421,11 @@ const BADGES = [
   { id: 'claustrophobic',     name: 'Claustrophobic',    how: 'Pop by getting squished by the wall in Lava Ball' },
   { id: 'crowded-win',        name: 'Crowded Win',       how: 'Win a Lava Ball round with 10 players (at least 3 real people, you included)' },
   // Make Your Own NWAOS Episode (nwaos.com/makeyourown): heart balloons on animations, not post hearts
-  { id: 'animator',           name: 'Animator',          how: 'Get an animation approved in the 🌍 GALLERY of Make Your Own NWAOS Episode' },
-  { id: 'loved-animation',    name: 'Loved Animation',   how: 'Get 10 heart balloons on one published animation' },
-  { id: 'famous-animator',    name: 'Famous Animator',   how: 'Get 50 heart balloons on all your published animations together' },
+  // (badge pictures drawn by Eli)
+  { id: 'animator',           name: 'Animator',          how: 'Publish 10 animations in the 🌍 GALLERY of Make Your Own NWAOS Episode' },
+  { id: 'beloved-animation',  name: 'Beloved Animation', how: 'Get 5 heart balloons on one published animation' },
+  { id: 'beloved-animator',   name: 'Beloved Animator',  how: 'Get 50 heart balloons on all your published animations together' },
+  { id: 'vote-master',        name: 'Vote Master',       how: 'Get 10 votes on one vote under your animation (or get it from the creator)', creatorGives: true },
   // voice actor badges: the voice actor (and the creator) has it, and can give it to as many people as they want
   { id: 'gd-voice',           name: 'Voice of GD',          how: 'Given by the voice of GD', owner: 'KdFwcEPy3RadC3UzGCALIWHLUP53' },
   { id: 'p2763-voice',        name: 'Voice of Piece 2763',  how: 'Given by the voice of Piece 2763', owner: 'Jw8Q90FYWfWETAzSNZtvkHYNrya2' },
@@ -4493,7 +4498,7 @@ function myStats() {
     coins: lbCoinsEarned(P), climbed: Math.floor(P.climbed || 0), perfect: !!P.perfect, sep: !!store.get('sepBadge', false), trophy: !!store.get('trophyBadge', false), xmas: !!store.get('xmasPresent', false),
     lavaWins: (P.lava || {}).wins || 0, lavaKills: (P.lava || {}).kills || 0, claus: !!(P.lava || {}).claus, crowded: !!(P.lava || {}).crowded };
 }
-const statsOf = uid => (ME && uid === ME.uid) ? myStats() : ((DB.profiles[uid] || {}).stats || {});
+const statsOf = uid => (ME && uid === ME.uid) ? { ...((DB.profiles[uid] || {}).stats || {}), ...myStats() } : ((DB.profiles[uid] || {}).stats || {});
 // hearts from the theories board
 function heartTotals() {
   const total = {}, best = {}, artist = {}, picked = {}, bobpicked = {};
@@ -4507,13 +4512,13 @@ function heartTotals() {
     if (c.bobpick) bobpicked[c.uid] = true;
   }
   // heart balloons on published animations (your own heart doesn't count). Separate from post hearts.
-  const animTotal = {}, animBest = {}, animator = {};
+  const animTotal = {}, animBest = {}, animCount = {};
   for (const a of DB.anims || []) {
     if (!a.ready) continue;
     const n = Object.keys(a.likes || {}).filter(u => u !== a.uid).length;
-    animator[a.uid] = true; animTotal[a.uid] = (animTotal[a.uid] || 0) + n; animBest[a.uid] = Math.max(animBest[a.uid] || 0, n);
+    animCount[a.uid] = (animCount[a.uid] || 0) + 1; animTotal[a.uid] = (animTotal[a.uid] || 0) + n; animBest[a.uid] = Math.max(animBest[a.uid] || 0, n);
   }
-  return { total, best, artist, picked, bobpicked, animTotal, animBest, animator };
+  return { total, best, artist, picked, bobpicked, animTotal, animBest, animCount };
 }
 // who holds each "only one person" badge right now (creator never counts; needs an approved account = a profile)
 function badgeHolders() {
@@ -4558,9 +4563,11 @@ function badgesOf(uid, holders = badgeHolders()) {
   if ((s.lavaWins || 0) >= 10) got.push('lava-master');
   if (s.claus) got.push('claustrophobic');
   if (s.crowded) got.push('crowded-win');
-  if (H.animator && H.animator[uid]) got.push('animator');
-  if ((H.animBest && H.animBest[uid] || 0) >= 10) got.push('loved-animation');
-  if ((H.animTotal && H.animTotal[uid] || 0) >= 50) got.push('famous-animator');
+  if ((H.animCount[uid] || 0) >= 10) got.push('animator');
+  if ((H.animBest[uid] || 0) >= 5) got.push('beloved-animation');
+  if ((H.animTotal[uid] || 0) >= 50) got.push('beloved-animator');
+  // votes are counted by the studio (only the maker can count hidden votes) and saved on their profile
+  if ((s.voteBest || 0) >= 10 || DB.grants['vote-master_' + uid]) got.push('vote-master');
   for (const b of BADGES) if (b.owner && (b.owner === uid || DB.grants[b.id + '_' + uid])) got.push(b.id);
   return got;
 }
@@ -4577,7 +4584,8 @@ function syncProfile(now) {
   clearTimeout(profileTimer);
   const go = () => {
     if (!ME || !db || !(ME.admin || ME.status === 'approved')) return;
-    db.collection('profiles').doc(ME.uid).set({ username: ME.username, pfp: myPfp(), stats: myStats(), updated: Date.now() }, { merge: true })
+    let badges = []; try { badges = badgesOf(ME.uid); } catch {}
+    db.collection('profiles').doc(ME.uid).set({ username: ME.username, pfp: myPfp(), stats: myStats(), badges, updated: Date.now() }, { merge: true })
       .catch(e => console.warn('profile', e));
   };
   if (now) go(); else profileTimer = setTimeout(go, 1500);
@@ -4618,6 +4626,9 @@ const LB = [
   { id: 'orbs',    name: '⚡ POWER-UPS',      unit: 'orbs', note: 'SUPER POWERS orbs grabbed in To The Top.' },
   { id: 'lavaWins', name: '🌋 LAVA WINS',    unit: 'wins', note: "Rounds won in Don't Touch the Lava Ball." },
   { id: 'lavaKills', name: '💥 PUSHED IN',   unit: 'pushed in', note: "Players pushed into the lava in Don't Touch the Lava Ball." },
+  { id: 'animHearts', name: '🎈 ANIMATION HEARTS', unit: 'heart balloons', note: 'Heart balloons on your published animations (Make Your Own NWAOS Episode).' },
+  { id: 'anims',   name: '🎬 ANIMATIONS',    unit: 'animations', note: 'Animations published in the gallery.' },
+  { id: 'animVotes', name: '🗳️ VOTES',       unit: 'votes', note: 'Votes people gave on the votes under your animations.' },
 ];
 let lbPick = 'hearts';
 // everyone with a public profile (approved accounts, the creator and DefinitelyNotAdmin273 included)
@@ -4628,7 +4639,8 @@ function lbBoard(id, admins = false) {
     if (isAdminUid(uid) !== admins) continue;   // the admins (Eli and Bob) have their own board, so everyone else can be #1
     const prof = DB.profiles[uid] || {}, st = statsOf(uid);
     const name = ME && uid === ME.uid ? ME.username : prof.username; if (!name) continue;
-    const v = id === 'hearts' ? (H.total[uid] || 0) : Math.floor(+st[id] || 0);
+    const v = id === 'hearts' ? (H.total[uid] || 0) : id === 'animHearts' ? (H.animTotal[uid] || 0) : id === 'anims' ? (H.animCount[uid] || 0)
+      : id === 'animVotes' ? Math.floor(+st.voteTotal || 0) : Math.floor(+st[id] || 0);
     if (v > 0) rows.push({ uid, name, v });
   }
   rows.sort((a, b) => b.v - a.v || a.name.localeCompare(b.name));
@@ -4668,7 +4680,7 @@ const giftById = id => badgeById(id) || CHAR_GIFTS.find(g => g.id === id);
 const canGive = b => !!ME && (ME.admin || b.owner === ME.uid || (b.givers || []).includes(ME.uid));
 const givesOwn = b => !!ME && (b.owner === ME.uid || (b.givers || []).includes(ME.uid));
 function renderGiveButtons(uid, own, name) {
-  const box = $('#profGive'), mine = [...BADGES.filter(b => b.owner), ...CHAR_GIFTS].filter(canGive);
+  const box = $('#profGive'), mine = [...BADGES.filter(b => b.owner || (b.creatorGives && ME && ME.creator)), ...CHAR_GIFTS].filter(canGive);
   const gl = goldenLeft(uid);
   const golden = (gl ? `<span>🌟 Has the GOLDEN CLICKER (${goldenTime(gl)} left)</span>` : '')
     + (isAdmin() ? `<button type="button" class="btn small ${gl ? 'white' : 'yellow'}" data-golden="${esc(uid)}">🌟 ${gl ? 'GOLDEN CLICKER…' : 'GIVE GOLDEN CLICKER'}</button>` : '');
@@ -4708,6 +4720,7 @@ function openProfile(uid) {
     : '<p class="form-note">No badges yet!</p>';
   renderProfileRanks(uid);
   renderGiveButtons(uid, own, name);
+  $('#profAnims').href = '/makeyourown/?channel=' + encodeURIComponent(uid); $('#profAnims').textContent = own ? '🎬 MY ANIMATIONS' : '🎬 THEIR ANIMATIONS';
   $('#profOwn').hidden = !own;
   if (own) {
     const waiting = !ME.admin && ME.status !== 'approved';

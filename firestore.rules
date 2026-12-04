@@ -70,7 +70,8 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read: if true;
       allow create, update: if isMod() || (approved() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['username', 'pfp', 'stats', 'friend', 'special', 'updated'])
+        && request.resource.data.keys().hasOnly(['username', 'pfp', 'stats', 'friend', 'special', 'updated', 'badges'])
+        && request.resource.data.get('badges', []) is list && request.resource.data.get('badges', []).size() <= 100
         && request.resource.data.username == me().username
         && request.resource.data.get('friend', false) == (resource == null ? false : resource.data.get('friend', false))
         && request.resource.data.get('special', false) == (resource == null ? false : resource.data.get('special', false))
@@ -145,7 +146,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['badge', 'to', 'by', 't'])
         && id == request.resource.data.badge + '_' + request.resource.data.to
         && request.resource.data.by == request.auth.uid
-        && (isMod()
+        && ((isMod() && (request.resource.data.badge != 'vote-master' || isAdmin()))   // Vote Master: only the creator gives it
             || (request.resource.data.badge == 'gd-voice' && request.auth.uid == 'KdFwcEPy3RadC3UzGCALIWHLUP53')
             || (request.resource.data.badge == 'p2763-voice' && request.auth.uid == 'Jw8Q90FYWfWETAzSNZtvkHYNrya2')
             || (request.resource.data.badge == 'piece2763-char' && request.auth.uid in ['Jw8Q90FYWfWETAzSNZtvkHYNrya2', 'KdFwcEPy3RadC3UzGCALIWHLUP53', 'N99i05HNtSRNY9kIa4NCbnxCgku1']));
@@ -223,6 +224,18 @@ service cloud.firestore {
         allow create: if signedIn() && anim(id).uid == request.auth.uid && anim(id).ready == false
           && request.resource.data.keys().hasOnly(['f', 'a']);
         allow delete: if isMod() || (signedIn() && anim(id).uid == request.auth.uid);
+      }
+      // comments under an animation: anyone with an account (not banned) can comment, and it shows straight away.
+      // You can delete your own (and the ones under your own animation); the admins can delete any.
+      match /comments/{c} {
+        allow read: if anim(id).status == 'approved' || isMod() || (signedIn() && anim(id).uid == request.auth.uid);
+        allow create: if notBanned() && anim(id).status == 'approved'
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'time'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name == me().username
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+          && request.resource.data.time == request.time;
+        allow delete: if isMod() || (signedIn() && (resource.data.uid == request.auth.uid || anim(id).uid == request.auth.uid));
       }
       match /votes/{uid} {
         allow read: if (signedIn() && request.auth.uid == uid) || isMod() || (signedIn() && anim(id).uid == request.auth.uid)

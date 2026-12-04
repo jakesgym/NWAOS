@@ -919,7 +919,7 @@ fcBuild(); fcTheme();
 if (st.fcUI !== 'nwaos') { document.body.classList.add('fc'); fcMode(st.fcMode || 'studio', true); }
 requestAnimationFrame(() => { fit(); fcAll(); if (st.fcRowsH > .05) fcRowsSet(st.fcRowsH); });
 if (st.fcBotHid) document.body.classList.add('fcBotHid');
-(function waitP() { if (!P) return setTimeout(waitP, 200); fcAll(); if (fcOn() && !/[?&]gallery=1/.test(location.search)) fcHomeOpen(); if (fcOn() && !st.fcTour) (function tourWhenFree() { if (st.fcTour) return; if (document.querySelector('#sheets .back')) return setTimeout(tourWhenFree, 700); fcTour(); })(); })();
+(function waitP() { if (!P) return setTimeout(waitP, 200); fcAll(); if (fcOn() && !/[?&](gallery|channel|watch)=/.test(location.search)) fcHomeOpen(); if (fcOn() && !st.fcTour) (function tourWhenFree() { if (st.fcTour) return; if (document.querySelector('#sheets .back')) return setTimeout(tourWhenFree, 700); fcTour(); })(); })();
 
 /* ---------- home screen: all your animations as tiles ---------- */
 let fcHomeWait = false, fcHomeUrls = [], fcHomeTab = 'projects', fcHomeQ = '';

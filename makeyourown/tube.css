@@ -1,0 +1,81 @@
+/* 🌍 gallery, YouTube style */
+#tube{display:none;position:fixed;inset:0;z-index:48;background:#fff;flex-direction:column;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f1f1f;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#tube.on{display:flex}
+#tube .th{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid #eee}
+#tube .tbk{border:0;background:none;font:400 26px system-ui;cursor:pointer;width:40px;height:40px;border-radius:50%}
+#tube .tbk:hover{background:#f2f2f2}
+#tube .hlogo{cursor:pointer;flex-direction:row;gap:8px;align-items:center}
+#tube .hlogo .mark{font-size:20px;padding:3px 10px;box-shadow:3px 3px 0 #111}
+#tube .hlogo small{margin:0}
+#tube .tq{flex:1;min-width:0;max-width:520px;margin:0 auto;border:1px solid #ccc;border-radius:20px;padding:9px 16px;font:500 15px system-ui}
+#tube .tpub{border:0;background:#ff3b30;color:#fff;border-radius:20px;padding:9px 16px;font:700 14px system-ui;cursor:pointer;white-space:nowrap}
+#tube .tbody{flex:1;overflow:auto;padding:12px 20px 40px}
+#tube .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px}
+#tube .chip{border:0;background:#f0f0f0;border-radius:10px;padding:8px 14px;font:600 14px system-ui;cursor:pointer;white-space:nowrap}
+#tube .chip.on{background:#1f1f1f;color:#fff}
+#tube .tnote{color:#666;font:500 14px system-ui}
+#tube .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 16px}
+.vc{cursor:pointer;min-width:0}
+.vc .vt{position:relative;border-radius:12px;overflow:hidden;background:#fff;aspect-ratio:16/9;box-shadow:0 0 0 1px #e3e3e3}
+.vc .vt img{width:100%;height:100%;object-fit:contain;display:block;background:#fff;transition:transform .2s}
+.vc:hover .vt img{transform:scale(1.03)}
+.vc .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.8);color:#fff;font:700 12px system-ui;border-radius:5px;padding:1px 5px}
+.vc .st{position:absolute;left:6px;top:6px;background:#ffd400;color:#111;font:800 11px system-ui;border-radius:5px;padding:2px 6px}
+.vc .st.red{background:#ff3b30;color:#fff}
+.vc .vb{position:absolute;left:6px;bottom:6px;background:rgba(255,255,255,.9);border-radius:5px;padding:0 4px;font-size:13px}
+.vc .vm{display:flex;gap:10px;margin-top:10px;align-items:flex-start}
+.vc .vi{min-width:0}
+.vc .vi b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 15px/1.3 system-ui}
+.vc .vi small{color:#606060;font:500 13px/1.5 system-ui}
+.vc .nm:hover{color:#111;text-decoration:underline}
+.vc .row{display:flex;gap:6px;margin-top:6px}
+#tube img.av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:0 0 auto;cursor:pointer;background:#eee}
+/* watch page */
+.watch{display:flex;gap:24px;max-width:1500px;margin:0 auto;align-items:flex-start}
+.wmain{flex:1;min-width:0}
+.wnext{width:360px;flex:0 0 360px}
+.wnext h3,.cm h3{font:700 17px system-ui;margin:4px 0 12px}
+.wnext .vc{display:grid;grid-template-columns:150px 1fr;gap:8px;margin-bottom:12px}
+.wnext .vc .vm{margin-top:0}.wnext .vc img.av{display:none}
+.wnext .vc .vi b{font-size:14px}
+.wplayer{position:relative;background:#000;border-radius:14px;overflow:hidden}
+.wplayer canvas{width:100%;display:block;max-height:72vh;object-fit:contain;cursor:pointer}
+.wbig{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:30px;cursor:pointer}
+.wbig.hide{opacity:0;pointer-events:none}
+.wt{font:700 21px/1.3 system-ui;margin:12px 0 8px}
+.wrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wch{cursor:pointer;display:flex;flex-direction:column}
+.wch b{font:700 16px system-ui}.wch small{color:#606060;font:500 12px system-ui}
+.pill{border:0;background:#f0f0f0;border-radius:18px;padding:8px 14px;font:600 14px system-ui;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#111}
+.pill:hover{background:#e5e5e5}.pill.on{background:#ffe0ea}.pill[disabled]{opacity:.5}
+.pill.acc{background:#065fd4;color:#fff}
+.wdesc{background:#f2f2f2;border-radius:12px;padding:10px 12px;margin:12px 0;font:500 14px/1.5 system-ui}
+#tube .votebox{border-width:2px;border-radius:12px}
+.cm{margin-top:18px}
+.cmnew{display:flex;gap:10px;align-items:flex-start;margin-bottom:18px}
+.cmnew textarea{flex:1;border:0;border-bottom:1px solid #ccc;font:500 15px system-ui;padding:8px 2px;resize:none;outline:0;min-height:22px}
+.cmnew textarea:focus{border-bottom:2px solid #111}
+.cmi{display:flex;gap:12px;margin-bottom:16px;align-items:flex-start}
+.cmb{flex:1;min-width:0}
+.cmb b{font:700 13px system-ui;cursor:pointer}.cmb small{color:#606060;font:500 12px system-ui}
+.cmb p{margin:3px 0 0;font:500 14px/1.4 system-ui;white-space:pre-wrap;word-wrap:break-word}
+.cmx{border:0;background:none;cursor:pointer;opacity:.5;font-size:15px}.cmx:hover{opacity:1}
+/* channel page */
+.chan{max-width:1300px;margin:0 auto}
+.chead{display:flex;gap:20px;align-items:center;padding:16px 0 20px}
+.cav{width:110px;height:110px;border-radius:50%;object-fit:cover;background:#eee}
+.chead h1{font:800 28px system-ui;margin:0 0 4px}.chead small{color:#606060;font:500 14px system-ui}
+.chead .pill{margin-top:10px}
+.post{border-bottom:1px solid #eee;padding:12px 2px}
+.post p{margin:0 0 4px;font:500 15px/1.45 system-ui;white-space:pre-wrap;word-wrap:break-word}.post small{color:#606060;font:500 13px system-ui}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px}
+.bgrid figure{margin:0;text-align:center;background:#f6f6f6;border-radius:12px;padding:12px 8px}
+.bgrid img{max-width:100%;height:80px;object-fit:contain}
+.bgrid figcaption{font:700 13px system-ui;margin-top:6px}
+@media (max-width:1000px){.watch{flex-direction:column}.wnext{width:100%;flex-basis:auto}}
+@media (max-width:640px){
+  #tube .tbody{padding:10px 10px 40px}
+  #tube .hlogo small,#tube .tpub span{display:none}
+  #tube .grid{grid-template-columns:1fr}
+  .chead{gap:12px}.cav{width:72px;height:72px}.chead h1{font-size:22px}
+}

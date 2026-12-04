@@ -285,7 +285,8 @@ input[type=range]{accent-color:var(--red)}
 <div class="toast" id="toast"></div>
 <div id="sheets"></div>
 
-<link rel="stylesheet" href="flip.css?v=2">
+<link rel="stylesheet" href="flip.css?v=3">
+<link rel="stylesheet" href="tube.css?v=1">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -522,6 +523,21 @@ function composeTo(out, getC, finished) {
 function drawBg(g) {
   g.fillStyle = P.bg.color || '#fff'; g.fillRect(0, 0, SW, SH);
   if (bgImg) { const k = Math.max(SW / bgImg.width, SH / bgImg.height), w = bgImg.width * k, h = bgImg.height * k; g.drawImage(bgImg, (SW - w) / 2, (SH - h) / 2, w, h); }
+  if (P.bg.paper) { g.save(); g.fillStyle = g.createPattern(paperTex(), 'repeat'); g.fillRect(0, 0, SW, SH); g.restore(); }
+}
+// a soft paper look (like FlipaClip's): little speckles and fibers on top of the background color
+let paperCv = null;
+function paperTex() {
+  if (paperCv) return paperCv;
+  const S = 384, c = newCv(S, S), g = c.getContext('2d'), d = g.createImageData(S, S); let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < S * S; i++) { const v = rnd(); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v < .5 ? 90 : 255; d.data[i * 4 + 3] = Math.floor(rnd() * 14); }
+  g.putImageData(d, 0, 0);
+  g.lineCap = 'round';
+  for (let k = 0; k < 140; k++) { const x = rnd() * S, y = rnd() * S, a = rnd() * 6.28, l = 4 + rnd() * 18; g.strokeStyle = `rgba(120,110,95,${.04 + rnd() * .07})`; g.lineWidth = .6 + rnd();
+    for (const [ox, oy] of [[0, 0], [-S, 0], [S, 0], [0, -S], [0, S]]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.quadraticCurveTo(x + ox + Math.cos(a) * l / 2 + rnd() * 4, y + oy + Math.sin(a) * l / 2, x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); g.stroke(); } }
+  for (let k = 0; k < 60; k++) { g.fillStyle = `rgba(110,100,90,${.05 + rnd() * .08})`; g.beginPath(); g.arc(rnd() * S, rnd() * S, .5 + rnd() * 1.3, 0, 7); g.fill(); }
+  return (paperCv = c);
 }
 // what the camera sees (with the background)
 function viewOf(comp, cam, w = CW, h = CH) {
@@ -656,7 +672,7 @@ async function saveNow() {
   if (!P) return;
   P.updated = Date.now();
   const cover = (P.frames.find(f => f.comp && f.thumb) || P.frames[0]).thumb || null;
-  await saveRecord({ id: P.id, v: 2, cover, from: P.from || null, name: P.name, fps: P.fps, cw: CW, ch: CH, sw: SW, sh: SH, bg: { color: P.bg.color, img: P.bg.img || null, src: P.bg.src || null },
+  await saveRecord({ id: P.id, v: 2, cover, from: P.from || null, name: P.name, fps: P.fps, cw: CW, ch: CH, sw: SW, sh: SH, bg: { color: P.bg.color, img: P.bg.img || null, src: P.bg.src || null, paper: !!P.bg.paper },
     layers: P.layers, sel, onion: onion(), sounds: P.sounds.map(x => ({ id: x.id, name: x.name, blob: x.blob, frame: x.frame, vol: x.vol, dur: x.dur, ofs: x.ofs || 0, len: x.len, mute: !!x.mute, lock: !!x.lock })), created: P.created, updated: P.updated,
     frames: P.frames.map(f => ({ id: f.id, hold: f.hold, cam: f.cam, lk: f.lk || null, data: f.data, comp: f.comp, view: f.view, thumb: f.thumb, stale: f.stale, vstale: f.vstale })) });
 }
@@ -1992,12 +2008,14 @@ const BGS = [['home.jpg', 'Home'], ['episodes.jpg', 'Episodes'], ['characters.jp
 $('#bgBtn').onclick = () => {
   const cols = ['#ffffff', '#fffdf3', '#dff3ff', '#d9f7d9', '#fff2b3', '#ffd6e8', '#e6dcff', '#cfcfcf', '#222222', '#000000', '#87ceeb', '#7ec850', '#ff9e7a'];
   const b = sheet(`${X}<h2>BACKGROUND</h2><p class="note">It's behind every frame, so you don't have to draw it again and again. It fills the whole drawing area, so moving the camera pans across it.</p>
+    <label class="check"><input type="checkbox" id="bgPaper" ${P.bg.paper ? 'checked' : ''}> 📜 PAPER LOOK (a soft paper texture, like FlipaClip)</label>
     <h3>COLOR</h3><div class="swatches">${cols.map(c => `<button class="sw${c === P.bg.color && !P.bg.src && !P.bg.img ? ' on' : ''}" style="background:${c}" data-bc="${c}"></button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><input type="color" id="bgAny" value="${P.bg.color || '#ffffff'}" style="width:70px;height:40px;border:3px solid #111;border-radius:10px;padding:2px;background:#fff"><span class="note">any color</span></div>
     <h3>NWAOS PLACES</h3><div class="grid-pick">${BGS.map(([f, n]) => `<button class="pick" data-bs="${IMG}bg/${f}"><img src="${IMG}bg/${f}" alt=""><span>${n.toUpperCase()}</span></button>`).join('')}
       <button class="pick" data-bs="${IMG}games/lava-ball.jpg"><img src="${IMG}games/lava-ball.jpg" alt=""><span>LAVA BALL</span></button></div>
     <h3>YOUR OWN PICTURE</h3><div class="row"><label class="tb blue">📷 PICK A PICTURE<input type="file" accept="image/*" id="bgFile" hidden></label></div>`);
-  const done = async () => { await loadBg(); staleAll(true); renderTimeline(); draw(); saveSoon(); b.close(); };
+  const done = async (stay) => { P.bg.paper = b.querySelector('#bgPaper').checked; await loadBg(); staleAll(true); renderTimeline(); draw(); saveSoon(); if (!stay) b.close(); };
+  b.querySelector('#bgPaper').onchange = () => done(true);
   b.querySelectorAll('[data-bc]').forEach(x => x.onclick = () => { P.bg = { color: x.dataset.bc, img: null, src: null }; done(); });
   b.querySelector('#bgAny').onchange = e => { P.bg = { color: e.target.value, img: null, src: null }; done(); };
   b.querySelectorAll('[data-bs]').forEach(x => x.onclick = () => { P.bg = { color: '#ffffff', img: null, src: x.dataset.bs }; done(); });
@@ -2865,31 +2883,6 @@ function creditLine(a) {
 const heartsOf = a => Object.keys(a.likes || {}).length;
 const HB = '<img src="/images/pfp/heart-balloon.jpg" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:middle;border:2px solid #111;object-fit:cover">';
 $('#galBtn').onclick = () => gallerySheet('all');
-async function gallerySheet(tab) {
-  if (playing) stopPlay();
-  const b = sheet(`${X}<h2>🌍 GALLERY</h2>
-    <div class="tabs"><button class="tb${tab === 'all' ? ' on' : ''}" data-gt="all">🌍 EVERYONE'S</button>${ME ? `<button class="tb${tab === 'mine' ? ' on' : ''}" data-gt="mine">⭐ MINE</button>` : ''}${ME && ME.mod ? `<button class="tb${tab === 'wait' ? ' on' : ''}" data-gt="wait">⏳ WAITING FOR YOU</button>` : ''}
-      <button class="tb red" id="gPub">📤 PUBLISH "${esc(P.name)}"</button></div>
-    <div id="gList"><p class="note">Loading…</p></div>`);
-  b.querySelectorAll('[data-gt]').forEach(x => x.onclick = () => { b.close(); gallerySheet(x.dataset.gt); });
-  b.querySelector('#gPub').onclick = () => { b.close(); publishSheet(); };
-  const list = b.querySelector('#gList');
-  if (!fdb) { list.innerHTML = '<p class="note">The gallery needs the internet.</p>'; return; }
-  try {
-    let q = fdb.collection('anims');
-    q = tab === 'mine' ? q.where('uid', '==', ME.uid) : q.where('status', '==', tab === 'wait' ? 'waiting' : 'approved');
-    const docs = (await q.get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.ready || tab !== 'all').sort((x, y) => timeOf(y) - timeOf(x));
-    if (!docs.length) { list.innerHTML = `<p class="note">${tab === 'wait' ? 'Nothing waiting. 🎉' : tab === 'mine' ? "You haven't published anything yet. Tap 📤 PUBLISH!" : 'Nothing here yet. Be the first: tap 📤 PUBLISH!'}</p>`; return; }
-    list.innerHTML = docs.map(a => `<div class="gcard"><img src="${esc(a.thumb || '')}" alt=""><div class="info"><b>${esc(a.title)}</b>
-      <small>by ${esc(a.name)} · ${ago(timeOf(a))} · ${a.frames} frames${a.audio ? ' · 🔊' : ''}${a.vote ? ' · 🗳️ vote' : ''} · ${HB} ${heartsOf(a)}${a.copyable ? ' · ⧉ can be copied' : ''}</small> ${creditLine(a)}
-      ${a.status === 'waiting' ? '<span class="tagw">⏳ WAITING FOR APPROVAL</span>' : a.status === 'rejected' ? '<span class="tagw red">NOT APPROVED</span>' : tab === 'mine' ? '<span class="tagw green">✓ PUBLIC</span>' : ''}${!a.ready ? '<span class="tagw red">UPLOAD DIDN\'T FINISH</span>' : ''}</div>
-      <button class="tb green" data-watch="${a.id}">▶ WATCH</button>
-      ${ME && ME.mod && a.status !== 'approved' ? `<button class="tb blue" data-appr="${a.id}">✓ APPROVE</button>` : ''}${ME && ME.mod && a.status === 'waiting' ? `<button class="tb" data-rej="${a.id}">✕ SAY NO</button>` : ''}</div>`).join('');
-    list.querySelectorAll('[data-watch]').forEach(x => x.onclick = () => { b.close(); watchSheet(docs.find(a => a.id === x.dataset.watch), tab); });
-    list.querySelectorAll('[data-appr]').forEach(x => x.onclick = () => { b.close(); creditSheet(docs.find(a => a.id === x.dataset.appr), true, () => gallerySheet(tab)); });
-    list.querySelectorAll('[data-rej]').forEach(x => x.onclick = async () => { x.disabled = true; try { await fdb.collection('anims').doc(x.dataset.rej).update({ status: 'rejected' }); toast('It stays hidden.'); b.close(); galBadge(); gallerySheet(tab); } catch { toast("Couldn't do that."); x.disabled = false; } });
-  } catch (e) { console.warn(e); list.innerHTML = '<p class="note">The gallery couldn\'t load. (It may not be switched on yet.)</p>'; }
-}
 
 /* a vote under an animation: the maker types the message and the choices */
 function voteEditor(box, v) {
@@ -3077,65 +3070,6 @@ async function copyIntoStudio(a, imgs, abuf) {
 }
 
 /* ▶ watch one */
-async function watchSheet(a, backTab) {
-  const mine = ME && ME.uid === a.uid, mod = ME && ME.mod;
-  const b = sheet(`<button class="tb close" id="wClose">✕</button><h2>${esc(a.title)}</h2><p class="note">by ${esc(a.name)} · ${ago(timeOf(a))}${a.status !== 'approved' ? ' · <span class="tagw">' + (a.status === 'waiting' ? '⏳ WAITING FOR APPROVAL' : 'NOT APPROVED') + '</span>' : ''} <span id="wCredit">${creditLine(a)}</span></p>
-    <canvas class="player" id="wCv" width="${a.w}" height="${a.h}"></canvas>
-    <div class="row" style="margin-top:8px"><button class="tb green" id="wPlay" disabled>⏳ LOADING…</button>
-      <button class="tb" id="wHeart" ${ME && a.status === 'approved' ? '' : 'disabled'}>${HB} <span id="wHn">${heartsOf(a)}</span></button>
-      ${a.copyable || mine || mod ? '<button class="tb" id="wCopy" disabled>⧉ COPY INTO MY STUDIO</button>' : ''}
-      ${mod && a.status !== 'approved' ? '<button class="tb blue" id="wAppr">✓ APPROVE</button>' : ''}${mod && a.status === 'approved' ? '<button class="tb" id="wHide">🙈 HIDE IT AGAIN</button>' : ''}
-      ${mod ? '<button class="tb" id="wCred">🏷️ WHO IT CAME FROM</button>' : ''}${mine ? `<button class="tb${a.copyable ? ' on' : ''}" id="wCopyable">${a.copyable ? '⧉ PEOPLE CAN COPY IT' : '🔒 NOBODY CAN COPY IT'}</button>` : ''}
-      ${mine || mod ? '<button class="tb" id="wDel">🗑 DELETE</button>' : ''}</div>
-    <p class="note">${a.status === 'approved' ? (ME ? 'Tap the heart balloon to give it one.' : 'Log in on nwaos.com to give heart balloons and vote.') : ''}</p>
-    <div id="wVote"></div>`, () => stopW());
-  b.querySelector('#wClose').onclick = () => { b.close(); gallerySheet(backTab || 'all'); };
-  const cv = b.querySelector('#wCv'), g = cv.getContext('2d'); g.fillStyle = '#111'; g.fillRect(0, 0, cv.width, cv.height);
-  let imgs = [], abuf = null, raf = 0, src = null;
-  const stopW = () => { cancelAnimationFrame(raf); raf = 0; if (src) { try { src.stop(); } catch {} src = null; } const pb = b.querySelector('#wPlay'); if (pb && imgs.length) pb.textContent = '▶ PLAY'; };
-  const holds = a.holds || null, ticks = holds ? holds.reduce((x, y) => x + y, 0) : a.frames;
-  const frameAt = t => { if (!holds) return t; let s2 = 0; for (let i = 0; i < holds.length; i++) { s2 += holds[i]; if (t < s2) return i; } return holds.length - 1; };
-  const play = () => {
-    if (raf) return stopW();
-    b.querySelector('#wPlay').textContent = '■ STOP';
-    const t0 = performance.now();
-    if (abuf) { const c = AC(); src = c.createBufferSource(); src.buffer = abuf; src.loop = true; src.loopEnd = ticks / a.fps; src.connect(c.destination); src.start(); }
-    const tick = () => { const t = Math.floor((performance.now() - t0) / (1000 / a.fps)) % ticks, im = imgs[frameAt(t)]; if (im) g.drawImage(im, 0, 0, cv.width, cv.height); raf = requestAnimationFrame(tick); };
-    tick();
-  };
-  // delete / approve / hide
-  const del = b.querySelector('#wDel');
-  if (del) del.onclick = async () => {
-    if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'SURE? 🗑'; del.classList.add('red'); return; }
-    del.disabled = true; stopW();
-    try { const r = fdb.collection('anims').doc(a.id), ch = await r.collection('chunks').get(); for (const d of ch.docs) await d.ref.delete();
-      try { const vs = await r.collection('votes').get(); for (const d of vs.docs) await d.ref.delete(); } catch {}
-      await r.delete(); toast('Deleted.'); b.close(); galBadge(); gallerySheet(backTab || 'all'); } catch (e) { console.warn(e); toast("Couldn't delete it."); del.disabled = false; }
-  };
-  const ap = b.querySelector('#wAppr'); if (ap) ap.onclick = () => { stopW(); b.close(); creditSheet(a, true, () => gallerySheet(backTab || 'all')); };
-  const cr = b.querySelector('#wCred'); if (cr) cr.onclick = () => { stopW(); b.close(); creditSheet(a, false, () => watchSheet(a, backTab)); };
-  const hb = b.querySelector('#wHeart');
-  if (hb) { const paintH = () => { const on = ME && a.likes && a.likes[ME.uid]; hb.classList.toggle('on', !!on); b.querySelector('#wHn').textContent = heartsOf(a); }; paintH();
-    hb.onclick = async () => { if (!ME) return; const on = a.likes && a.likes[ME.uid], key = 'likes.' + ME.uid;
-      try { await fdb.collection('anims').doc(a.id).update({ [key]: on ? firebase.firestore.FieldValue.delete() : true }); a.likes = { ...(a.likes || {}) }; if (on) delete a.likes[ME.uid]; else a.likes[ME.uid] = true; paintH(); if (!on) toast('🎈 Heart balloon!'); }
-      catch (e) { console.warn(e); toast("Couldn't do that."); } }; }
-  const cy = b.querySelector('#wCopyable'); if (cy) cy.onclick = async () => { try { await fdb.collection('anims').doc(a.id).update({ copyable: !a.copyable }); a.copyable = !a.copyable; cy.classList.toggle('on', a.copyable); cy.textContent = a.copyable ? '⧉ PEOPLE CAN COPY IT' : '🔒 NOBODY CAN COPY IT'; toast(a.copyable ? 'People can copy it into their studio now.' : 'Nobody can copy it now.'); } catch { toast("Couldn't change that."); } };
-  const cp = b.querySelector('#wCopy'); if (cp) cp.onclick = () => { stopW(); b.close(); copyIntoStudio(a, imgs, abuf); };
-  const hd = b.querySelector('#wHide'); if (hd) hd.onclick = async () => { try { await fdb.collection('anims').doc(a.id).update({ status: 'waiting' }); toast('Hidden again.'); hd.remove(); galBadge(); } catch { toast("Couldn't do that."); } };
-  renderVote(b.querySelector('#wVote'), a, mine, mod);
-  // load the pictures and sound
-  try {
-    const q = await fdb.collection('anims').doc(a.id).collection('chunks').get();
-    const docs = q.docs.sort((x, y) => x.id < y.id ? -1 : 1).map(d => d.data()); let au = '';
-    const urls = []; docs.forEach(d => { if (d.f) urls.push(...d.f); if (d.a) au += d.a; });
-    imgs = await Promise.all(urls.map(u => loadImg(u).catch(() => null)));
-    if (imgs[0]) g.drawImage(imgs[0], 0, 0, cv.width, cv.height);
-    if (au) { try { const bin = atob(au.split(',')[1]), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      abuf = await new Promise((res, rej) => { const p = AC().decodeAudioData(arr.buffer, res, rej); if (p && p.then) p.then(res, rej); }); } catch (e) { console.warn('sound', e); } }
-    const pb = b.querySelector('#wPlay'); if (pb) { pb.disabled = false; pb.textContent = '▶ PLAY'; pb.onclick = play; }
-    const cpb = b.querySelector('#wCopy'); if (cpb) cpb.disabled = false;
-  } catch (e) { console.warn(e); const pb = b.querySelector('#wPlay'); if (pb) pb.textContent = "😕 COULDN'T LOAD"; }
-}
 async function renderVote(box, a, mine, mod) {
   const ref = fdb.collection('anims').doc(a.id), v = a.vote;
   const canEdit = mine || mod;
@@ -3226,6 +3160,7 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=2"></script>
+<script src="flip.js?v=3"></script>
+<script src="tube.js?v=1"></script>
 </body>
 </html>
