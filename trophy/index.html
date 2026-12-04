@@ -104,6 +104,13 @@
   .cage-chip { position: fixed; left: 14px; bottom: 54px; z-index: 5; display: none; background: #faf5ff; border: 2px solid #7e22ce;
     border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 15px; color: #581c87; }
   .cage-chip.show { display: block; }
+  .big-button { position: fixed; right: 14px; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: none; border: 0; cursor: pointer; font: 700 11px Fredoka, sans-serif; color: #7f1d1d; -webkit-tap-highlight-color: transparent; }
+  .big-button .cap { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fca5a5, #dc2626 55%, #7f1d1d);
+    border: 3px solid #450a0a; box-shadow: 0 5px 0 #450a0a; color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center; transition: transform .06s, box-shadow .06s; }
+  .big-button:active .cap { transform: translateY(4px); box-shadow: 0 1px 0 #450a0a; }
+  .big-button .lbl { background: #fff; border-radius: 8px; padding: 1px 6px; border: 1.5px solid #7f1d1d; }
+  body.no-button .big-button { display: none; }
   .cage-chip .no { filter: grayscale(1); opacity: .3; }
   body.is-touch .cage-chip { bottom: auto; top: 112px; }
   .nwaos-btn { left: calc(50% + 110px); text-decoration: none; }
@@ -174,6 +181,7 @@
 <a class="home-btn nwaos-btn" id="nwaosBtn" href="https://nwaos.com/">🌐 Go to nwaos.com</a>
 <div class="mp-chip" id="mpChip"></div>
 <div class="cage-chip" id="cageChip"></div>
+<button class="big-button" id="bigButton" title="Press the button (B)"><span class="cap">B</span><span class="lbl">PRESS THE BUTTON</span></button>
 <div class="mp-invite" id="mpInvite"></div>
 <div class="overlay" id="confirmOverlay" style="z-index:30">
   <div class="panel" style="text-align:center;max-width:360px">
@@ -248,7 +256,7 @@ const DIFFICULTY_COLORS = {
 // the order endings were invented (newest last): the trophy list is sorted by difficulty, then by this
 const RECENCY = ["fell", "trophy", "superwin", "voidwin", "voidsmashed", "trapped", "silly", "soclose", "betrayal", "good", "disintegrated", "doublevoid", "irritated", "nwaos", "free",
   "cloudwin", "superduper", "supercloud", "broken", "tables", "wordwin", "ultimatewin", "light", "superbroken", "distortion", "distortedbad", "distortedgood",
-  "endless", "sun", "nightwin", "moon", "planetwin", "metalwin", "lifeform", "superfell", "weird", "edge", "sep"];
+  "endless", "sun", "nightwin", "moon", "planetwin", "metalwin", "lifeform", "superfell", "weird", "edge", "sep", "button", "dark"];
 const ENDINGS = [
   {
     id: "fell", name: "Fell", difficulty: "Easy",
@@ -389,6 +397,16 @@ const ENDINGS = [
     id: "sep", name: "SEP Ending", difficulty: "Extreme",
     text: "You went through a hole in the universe and landed in the SEP Foundation. \"Glob!\" ...I think I'm in the wrong place. SEP ENDING!",
     hint: "Somewhere along the edge of the universe, there's a hole."
+  },
+  {
+    id: "button", name: "Button Ending", difficulty: "Easy",
+    text: "It said PRESS THE BUTTON. So you pressed the button. BUTTON ENDING!",
+    hint: "It literally tells you what to do."
+  },
+  {
+    id: "dark", name: "Dark Ending", difficulty: "Extreme",
+    text: "In the pitch black, the red eyes shot at you again and again... until they got tired. You grabbed the Dark Trophy. DARK ENDING!",
+    hint: "When the world is weird and you're holding the broken trophy... press the button."
   },
   {
     id: "tables", name: "How the Tables Have Turned", difficulty: "Super Hard", trophy: "tables",
@@ -845,6 +863,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyT" && window.MP) MP.tug();
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
   if (e.code === "Enter" && state === "ended") { closeAll(); reset(); }
+  if (e.code === "KeyB" && !e.repeat) pressButton();
 });
 addEventListener("keyup", e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 
@@ -861,7 +880,8 @@ document.querySelectorAll(".tbtn").forEach(b => {
 
 // ============ UPDATE ============
 function update(dt) {
-  if (D) return updateDistort(dt);   // the corrupted monster has its own little world
+  if (D) return updateDistort(dt);
+  if (DK) return updateDark(dt);   // the corrupted monster has its own little world
   // camera zooms out when you go backwards (left), back in when you return
   if (p.x < 45) zoomed = true;
   else if (p.x > 170) zoomed = false;
@@ -2151,6 +2171,7 @@ addEventListener("resize", resize);
 
 function draw(dt) {
   if (D) return drawDistort(dt);
+  if (DK) return drawDark(dt);
   if (state === "lifeform") return drawLifeform(dt);
   if (state === "sep") return drawSep(dt);
   // the deeper you fall into the void, the darker it gets
@@ -2783,6 +2804,157 @@ function drawSep(dt) {
   };
   if (e > 1.6 && e < 3.4) bubble("Glob!", 516, 340);
   if (e > 3.4) bubble("I think I'm in the wrong place...", 330, 380);
+  ctx.restore();
+  if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 1.5); }
+}
+
+// ============ THE BUTTON ============
+document.getElementById("bigButton").onclick = () => pressButton();
+function pressButton() {
+  if (state !== "play" || D || DK || king || p.gone || p.fly || p.endlessT != null || p.skyEnd != null) return;
+  if (brokenStage === 1 || brokenStage === 2) {
+    if (brokenStage === 2 && bLoops >= 1) return startDark();   // in the weird world: everything goes DARK
+    brokenStage = 0; bLoops = 0; saveBrokenStage(); applyWeird();   // otherwise your broken trophy just... disintegrates
+    for (const c of ["255,0,80", "0,255,230", "200,200,200"]) burst(p.x, p.y - 40, c);
+    popups.push({ text: "Your broken trophy disintegrated...", x: p.x, y: p.y - 100, life: 2.6 });
+    return;
+  }
+  triggerEnding("button");
+}
+function updateButtonVis() { document.body.classList.toggle("no-button", !!(D || DK || state === "lifeform" || state === "sep" || state === "ultimate")); }
+
+// ============ THE DARK: red eyes in the pitch black ============
+let DK = null;
+const DK_PL = { x: 60, w: 680, y: 430 }, DK_ROUNDS = 11;
+function startDark() {
+  DK = { t: 0, phase: "intro", round: 0, cur: null, gap: 1, px: 400, py: DK_PL.y, vy: 0, on: true, face: 1, walk: 0, dying: 0, tired: 0, troY: -80 };
+  brokenStage = 0; bLoops = 0; saveBrokenStage(); applyWeird();   // the trophy is gone... and so is the light
+  updateButtonVis();
+}
+function dkRoundCfg(r) { return { n: r >= 7 ? 3 : 2, warn: Math.max(.55, 1.05 - r * .05), fire: .35, speed: 35 + r * 9 }; }
+function updateDark(dt) {
+  const d = DK; d.t += dt;
+  if (state !== "play") return;
+  shake = Math.max(0, shake - dt * 2);
+  if (d.dying) {
+    d.dying += dt;
+    if (d.dying > 1.6) {   // the eyes got you: back to the (weird) world, holding the trophy again, so you can try again
+      DK = null; brokenStage = 2; bLoops = 1; saveBrokenStage(); applyWeird(); reset(); updateButtonVis();
+      toast("👁️ The red eyes got you... press the button to try again.");
+    }
+    return;
+  }
+  // you (on a platform you can't see)
+  const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (dir) d.face = dir;
+  d.px += dir * SPEED * dt; d.walk += Math.abs(dir) * dt * 10;
+  if (keys.jump && d.on) { d.vy = -JUMP; d.on = false; }
+  const prev = d.py; d.vy += GRAVITY * dt; d.py += d.vy * dt;
+  if (d.vy >= 0 && prev <= DK_PL.y + 1 && d.py >= DK_PL.y && d.px > DK_PL.x - 8 && d.px < DK_PL.x + DK_PL.w + 8) { d.py = DK_PL.y; d.vy = 0; d.on = true; } else if (d.py > DK_PL.y + 1) d.on = false;
+  if (d.py > 900) return dkDie();
+  if (d.phase === "intro") { if (d.t > 3.2) { d.phase = "fight"; d.gap = .6; } return; }
+  if (d.phase === "fight") {
+    if (!d.cur) {
+      d.gap -= dt;
+      if (d.gap <= 0) {
+        if (d.round >= DK_ROUNDS) { d.phase = "tired"; d.tired = 0; return; }
+        const c = dkRoundCfg(d.round), z = [];
+        for (let i = 0; i < c.n; i++) {   // spread out, so there's always somewhere safe
+          const x = DK_PL.x + 50 + (DK_PL.w - 100) * (i + .5 + (Math.random() - .5) * .5) / c.n;
+          z.push({ x, vx: (Math.random() < .5 ? -1 : 1) * c.speed });
+        }
+        d.cur = { st: 0, z, c }; d.round++;
+      }
+      return;
+    }
+    const cur = d.cur; cur.st += dt;
+    for (const z of cur.z) { z.x += z.vx * dt; if (z.x < DK_PL.x + 20 || z.x > DK_PL.x + DK_PL.w - 20) z.vx *= -1; }
+    if (cur.st > cur.c.warn && cur.st < cur.c.warn + cur.c.fire) {
+      shake = Math.max(shake, .25);
+      for (const z of cur.z) if (Math.abs(d.px - z.x) < 26) return dkDie();
+    }
+    if (cur.st > cur.c.warn + cur.c.fire) { d.cur = null; d.gap = Math.max(.25, .7 - d.round * .04); }
+    return;
+  }
+  if (d.phase === "tired") {
+    d.tired += dt;
+    if (d.tired > 3) { d.phase = "trophy"; }
+    return;
+  }
+  if (d.phase === "trophy") {
+    d.troY = Math.min(DK_PL.y, d.troY + 420 * dt);
+    if (d.troY >= DK_PL.y && Math.abs(d.px - 400) < 26 && d.py > DK_PL.y - 60) {
+      DK = null; updateButtonVis(); reset(); flash = .7;
+      triggerEnding("dark");
+    }
+  }
+}
+function dkDie() { if (!DK.dying) { DK.dying = .001; shake = 1; flash = .4; } }
+function drawDark(dt) {
+  const d = DK, W = innerWidth, H = innerHeight, k = Math.min(W / 800, H / 600);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  const sx = shake ? (Math.random() - .5) * shake * 10 : 0, sy = shake ? (Math.random() - .5) * shake * 10 : 0;
+  ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(k, k); ctx.translate(-400, -300);
+  const fade = Math.min(1, d.t / 1.2);
+  // (the platform is invisible... almost)
+  ctx.strokeStyle = `rgba(255,255,255,${.05 * fade})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(DK_PL.x, DK_PL.y); ctx.lineTo(DK_PL.x + DK_PL.w, DK_PL.y); ctx.stroke();
+  // the eyes
+  const eyeOpen = d.phase === "intro" ? Math.min(1, Math.max(0, (d.t - 1.5) / .6)) : d.phase === "tired" ? Math.max(.08, 1 - d.tired / 2.2) : d.phase === "trophy" ? .06 : 1;
+  const angry = d.phase === "fight" ? Math.min(1, d.round / DK_ROUNDS) : 0;
+  for (const ex of [330, 470]) {
+    const ey = 110 + (d.phase === "tired" ? d.tired * 8 : 0);
+    const g = ctx.createRadialGradient(ex, ey, 2, ex, ey, 60); g.addColorStop(0, `rgba(239,68,68,${.5 * eyeOpen})`); g.addColorStop(1, "rgba(239,68,68,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, 60, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.ellipse(ex, ey, 30, 18 * eyeOpen + .5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#450a0a"; ctx.beginPath(); ctx.ellipse(ex + (d.px - 400) * .03, ey, 6, 14 * eyeOpen + .3, 0, 0, 7); ctx.fill();
+    if (angry > 0) { ctx.strokeStyle = "#000"; ctx.lineWidth = 7; ctx.beginPath(); const s = ex < 400 ? 1 : -1; ctx.moveTo(ex - 34 * s, ey - 24 - angry * 4); ctx.lineTo(ex + 30 * s, ey - 14 + angry * 6); ctx.stroke(); }
+  }
+  if (d.phase === "tired" || d.phase === "trophy") {
+    ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.font = "bold 26px Fredoka, sans-serif"; ctx.textAlign = "center";
+    for (let i = 0; i < 3; i++) { const zt = (d.t * .8 + i / 3) % 1; ctx.globalAlpha = 1 - zt; ctx.fillText("z", 520 + zt * 50 + i * 6, 90 - zt * 60); }
+    ctx.globalAlpha = 1;
+    if (d.phase === "tired" && d.tired < 2) { ctx.fillText("...they're getting tired...", 400, 220); }
+  }
+  // the zaps
+  if (d.cur) {
+    const c = d.cur.c, st = d.cur.st;
+    for (const z of d.cur.z) {
+      if (st < c.warn) {
+        ctx.fillStyle = `rgba(239,68,68,${.15 + .15 * Math.sin(t * 20)})`; ctx.fillRect(z.x - 26, 140, 52, DK_PL.y - 140);
+        ctx.strokeStyle = "rgba(239,68,68,.6)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(z.x, 140); ctx.lineTo(z.x, DK_PL.y); ctx.stroke();
+      } else if (st < c.warn + c.fire) {
+        const g = ctx.createLinearGradient(z.x - 26, 0, z.x + 26, 0); g.addColorStop(0, "rgba(239,68,68,0)"); g.addColorStop(.5, "#fee2e2"); g.addColorStop(1, "rgba(239,68,68,0)");
+        ctx.fillStyle = "rgba(220,38,38,.85)"; ctx.fillRect(z.x - 22, 120, 44, DK_PL.y - 120 + 6);
+        ctx.fillStyle = g; ctx.fillRect(z.x - 26, 120, 52, DK_PL.y - 120 + 6);
+      }
+    }
+  }
+  if (d.phase === "fight" && d.round > 0) { ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.font = "bold 16px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillText("👁️ " + Math.min(d.round, DK_ROUNDS) + " / " + DK_ROUNDS, 400, 40); }
+  // the dark trophy
+  if (d.phase === "trophy") {
+    ctx.save(); ctx.translate(400, d.troY);
+    const g = ctx.createRadialGradient(0, -24, 2, 0, -24, 40); g.addColorStop(0, "rgba(167,139,250,.6)"); g.addColorStop(1, "rgba(167,139,250,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -24, 40, 0, 7); ctx.fill();
+    ctx.fillStyle = "#111"; ctx.strokeStyle = "#a78bfa"; ctx.lineWidth = 2;
+    ctx.fillRect(-10, -4, 20, 4); ctx.fillRect(-3, -14, 6, 10);
+    ctx.beginPath(); ctx.moveTo(-12, -34); ctx.lineTo(12, -34); ctx.lineTo(8, -16); ctx.lineTo(-8, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-12, -28, 5, Math.PI * .5, Math.PI * 1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(12, -28, 5, -Math.PI * .5, Math.PI * .5); ctx.stroke();
+    ctx.fillStyle = "#ef4444"; ctx.fillRect(-5, -29, 3, 3); ctx.fillRect(2, -29, 3, 3);   // tiny red eyes
+    ctx.restore();
+  }
+  // you: a faint glowing stick man
+  if (!(d.dying > .3)) {
+    const x = d.px, y = d.py, sw = Math.sin(d.walk) * 7;
+    const g = ctx.createRadialGradient(x, y - 28, 2, x, y - 28, 50); g.addColorStop(0, "rgba(255,255,255,.18)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 28, 50, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.beginPath();
+    ctx.moveTo(x, y - 40); ctx.lineTo(x, y - 16); ctx.lineTo(x - 7 + sw, y); ctx.moveTo(x, y - 16); ctx.lineTo(x + 7 - sw, y);
+    ctx.moveTo(x, y - 34); ctx.lineTo(x - 11 - sw * .6, y - 22); ctx.moveTo(x, y - 34); ctx.lineTo(x + 11 + sw * .6, y - 22); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y - 50, 9, 0, 7); ctx.stroke();
+  } else { ctx.fillStyle = `rgba(239,68,68,${Math.max(0, .8 - d.dying)})`; ctx.fillRect(-400, -300, 1600, 1200); }
+  if (d.phase === "intro" && d.t > 2.2) { ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.font = "bold 22px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Dodge the red eyes!", 400, 300); }
   ctx.restore();
   if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 1.5); }
 }
@@ -3607,6 +3779,7 @@ function loop(now) {
   last = now; t += dt;
   update(dt); draw(dt);
   if (window.MP) MP.tick(dt);
+  updateButtonVis();
   const dashOn = !!(D && D.phase === "chase" && state === "play");
   document.body.classList.toggle("dash-on", dashOn);
   if (dashOn) { const db = $("dashBtn"), cd = p.dashCool || 0; db.classList.toggle("cool", cd > 0); const tx = cd > 0 ? Math.ceil(cd) + "" : "DASH"; if (db.textContent !== tx) db.textContent = tx; }
