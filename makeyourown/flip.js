@@ -85,6 +85,10 @@ function fcBuild() {
     <div class="r"><button class="fcb acc" id="fcMiniPlay">${fcI('play')}</button><span class="fcTime" id="fcMiniT"></span><span style="flex:1"></span><button class="fcb" id="fcMiniX" title="Close">${fcI('x')}</button></div></div>`;
   stage.appendChild(rows);
   const lay = document.createElement('div'); lay.id = 'fcLayers'; document.body.appendChild(lay);
+  const peek = document.createElement('div'); peek.id = 'fcPeek';
+  peek.innerHTML = `<div class="fcHandle" id="fcHandle3" title="Pull up the bar"></div><button class="pk" id="fcPkAdd" title="New frame">＋</button><button class="pk acc" id="fcPkPlay" title="Play">${fcI('play')}</button>`;
+  stage.appendChild(peek);
+  const home = document.createElement('div'); home.id = 'fcHome'; document.body.appendChild(home);
   fcWire();
 }
 
@@ -108,11 +112,11 @@ function fcMode(m, quiet) {
 /* ---------- events from the studio ---------- */
 function fcEvent(k, a) {
   if (!P) return;
-  if (k === 'tl') { fcStrip(); fcRowsRender(); fcMark(); fcUI(); }
-  else if (k === 'mark') { fcMark(); fcRowsMark(); fcUI(); }
+  if (k === 'tl') { fcStrip(); fcRowsRender(); fcMark(); fcUI(); if (fcHomeWait && P.id !== fcHomeWait) { fcHomeWait = false; fcHomeClose(); } }
+  else if (k === 'mark') { fcMark(); fcRowsMark(); fcUI(); fcStripBar(); }
   else if (k === 'thumb') { fcThumb(a); fcRowsCol(a); fcLayerThumb(); }
   else if (k === 'ui') fcUI();
-  else if (k === 'play') fcPlayIc(a);
+  else if (k === 'play') { fcPlayIc(a); fcFull(a && !(playing && playing.rec)); }
   else if (k === 'pf') { fcMarkStrip(a); fcTimeSet(a); }
   else if (k === 'view') $('#fcFit').classList.toggle('hid', !V.custom);
 }
@@ -122,14 +126,36 @@ function fcAll() { if (!P || !fcOn()) return; fcStrip(); fcRowsRender(); fcMark(
 const fcFH = () => innerWidth < 700 ? 40 : 52, fcFW = () => Math.round(clamp(fcFH() * CW / CH, 30, 110));
 function fcStrip() {
   const s = $('#fcStrip'); if (!s) return; const w = fcFW();
-  s.innerHTML = P.frames.map((f, i) => `<button class="fcFr${i === cur.i ? ' on' : ''}" data-ff="${i}" style="width:${w}px;height:${fcFH()}px">${f.url ? `<img src="${f.url}" alt="">` : ''}<b>${i + 1}</b>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
+  s.innerHTML = P.frames.map((f, i) => `<button class="fcFr${i === cur.i ? ' on' : ''}" data-ff="${i}" style="width:${fcHoldW(f.hold)}px;height:${fcFH()}px">${f.url ? `<img src="${f.url}" alt="">` : ''}<b>${i + 1}</b>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
     `<button class="fcAdd" id="fcAdd" style="width:${w}px;height:${fcFH()}px" title="New frame (hold for more)">＋</button>`;
   s.querySelectorAll('[data-ff]').forEach(el => { el._held = onHold(el, () => frameMenu(+el.dataset.ff, el)); });
   const add = $('#fcAdd'); add._held = onHold(add, () => addMenu(add));
+  fcStripBar();
+}
+// how wide a frame looks in the strip: longer frames look longer (up to 6 wide)
+function fcHoldW(h) { const w = fcFW(); h = h || 1; return Math.round(w * Math.min(h, 6) + 6 * (Math.min(h, 6) - 1)); }
+// the little bar on the end of the frame you're on: drag it to make the frame last longer
+function fcStripBar() {
+  document.querySelectorAll('#fcStrip .xb').forEach(e => e.remove());
+  const el = document.querySelector(`.fcFr[data-ff="${cur.i}"]`); if (!el || playing) return;
+  const bar = document.createElement('i'); bar.className = 'xb'; bar.title = 'Drag to make this frame last longer'; el.appendChild(bar);
+  bar.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); bar.setPointerCapture(e.pointerId);
+    const f = P.frames[cur.i], h0 = f.hold || 1, x0 = e.clientX, step = fcFW() + 6; let moved = false;
+    const tip = document.createElement('div'); tip.className = 'fcBubble'; document.body.appendChild(tip);
+    const show = () => { const r = el.getBoundingClientRect(); tip.style.left = r.right + 'px'; tip.style.top = r.top + 'px'; tip.textContent = `×${f.hold} · ${(f.hold / P.fps).toFixed(2)} s`; };
+    show();
+    const mv = ev => { if (Math.abs(ev.clientX - x0) > 4) moved = true; f.hold = clamp(h0 + Math.round((ev.clientX - x0) / step), 1, 240); el.style.width = fcHoldW(f.hold) + 'px'; show(); };
+    const up = () => { bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); tip.remove();
+      if (f.hold !== h0) { renderTimeline(); saveSoon(); } };
+    bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+  });
+  bar.addEventListener('click', e => e.stopPropagation());
 }
 function fcThumb(i) {
   const el = document.querySelector(`.fcFr[data-ff="${i}"]`), f = P.frames[i]; if (!el || !f) return;
   el.innerHTML = (f.url ? `<img src="${f.url}" alt="">` : '') + `<b>${i + 1}</b>` + (f.hold > 1 ? `<u>×${f.hold}</u>` : '');
+  if (i === cur.i) fcStripBar();
 }
 function fcMarkStrip(i) {
   document.querySelectorAll('.fcFr.on').forEach(e => e.classList.remove('on'));
@@ -518,10 +544,11 @@ function fcRowsSet(frac) {
 function fcHandleWire(h) {
   h.addEventListener('pointerdown', e => {
     e.preventDefault(); h.setPointerCapture(e.pointerId);
-    const sr = $('#stage').getBoundingClientRect(), y0 = e.clientY; let moved = false;
-    const mv = ev => { if (Math.abs(ev.clientY - y0) > 6) moved = true; if (!moved) return; const f = (sr.bottom - ev.clientY) / sr.height; document.body.classList.add('fcRowsOpen'); $('#fcRows').style.height = clamp(f, 0, 1) * 100 + '%'; };
+    const sr = $('#stage').getBoundingClientRect(), y0 = e.clientY, wasOpen = document.body.classList.contains('fcRowsOpen'); let moved = false;
+    const mv = ev => { if (Math.abs(ev.clientY - y0) > 6) moved = true; if (!moved || (!wasOpen && ev.clientY > y0)) return; const f = (sr.bottom - ev.clientY) / sr.height; document.body.classList.add('fcRowsOpen'); $('#fcRows').style.height = clamp(f, 0, 1) * 100 + '%'; };
     const up = ev => {
       h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+      if (h.id === 'fcHandle' && !wasOpen && moved && ev.clientY - y0 > 30) return fcBotHide(true);
       if (!moved) return fcRowsSet(st.fcRowsH > .05 && document.body.classList.contains('fcRowsOpen') ? 0 : .5);
       const f = (sr.bottom - ev.clientY) / sr.height; fcRowsSet(f < .22 ? 0 : f < .75 ? .5 : 1);
     };
@@ -543,7 +570,7 @@ function fcRowsRender() {
   const nums = `<div class="fcRow fcNumRow"><div class="fcRH" style="font:700 11px system-ui;color:#888">Frames</div><div class="fcCells">${P.frames.map((f, i) => `<span style="width:${w + 4}px" class="${i === cur.i ? 'cur' : ''}" data-n="${i}">${i + 1}</span>`).join('')}</div></div>`;
   const rows = P.layers.slice().reverse().map(L => `<div class="fcRow${L.id === sel ? ' sel' : ''}" data-rl="${L.id}"><div class="fcRH"><span class="ic">${L.type === 'text' ? '🔤' : L.guide ? '📐' : '📚'}</span>
       <button class="nm" data-rn="${L.id}">${esc(L.name)}${L.locked ? ' 🔒' : ''}</button><button class="eye" data-rv="${L.id}">${L.vis ? '👁' : '🚫'}</button></div>
-      <div class="fcCells">${P.frames.map((f, i) => `<button class="fcCell${i === cur.i ? ' cur' : ''}" style="width:${w}px" data-rc="${i}|${L.id}">${fcCellHtml(f, i, L, w)}</button>`).join('')}</div></div>`).join('');
+      <div class="fcCells">${P.frames.map((f, i) => { const k = fcLk(i, L.id); return `<button class="fcCell${i === cur.i ? ' cur' : ''}${k.p ? ' lkP' : ''}${k.n ? ' lkN' : ''}" style="width:${w}px" data-rc="${i}|${L.id}">${fcCellHtml(f, i, L, w)}${L.type === 'draw' && !k.n && fcBlock(cur.i, L.id)[1] === i ? `<i class="xb" data-xb="${L.id}" title="Drag to stretch this drawing over more frames"></i>` : ''}</button>`; }).join('')}</div></div>`).join('');
   const step = w + 4, snd = P.sounds.map(s => { sndNorm(s); const x = s.frame * step + 4, ww = Math.max(30, (sndEndF(s) - s.frame) * step - 4);
     return `<div class="fcRow"><div class="fcRH"><span class="ic">🔊</span><button class="nm" data-sn="${s.id}">${esc(s.name)}</button><button class="eye" data-sm="${s.id}">${s.mute ? '🔇' : '🔈'}</button></div>
       <div class="fcSnd" style="width:${(P.frames.length + 2) * step}px"><div class="bar${s.mute ? ' mute' : ''}" data-sn="${s.id}" style="left:${x}px;width:${ww}px">${s.lock ? '🔒' : '🔊'} ${esc(s.name)}</div></div></div>`; }).join('');
@@ -564,6 +591,7 @@ function fcRowsCol(i) {
 let fcRowsLast = -1;
 function fcRowsMark() {
   if (!document.body.classList.contains('fcRowsOpen')) return;
+  return fcRowsRender();
   if (fcRowsLast !== cur.i && fcRowsLast >= 0 && fcRowsLast < P.frames.length) { const was = fcRowsLast; fcRowsLast = cur.i; fcRowsCol(was); }
   fcRowsLast = cur.i;
   document.querySelectorAll('#fcRowsIn .cur').forEach(e => e.classList.remove('cur'));
@@ -597,6 +625,55 @@ function fcMiniPlay() {
     fcMiniP.i++; fcMiniP.t = setTimeout(step, 1000 / P.fps * (P.frames[i].hold || 1));
   };
   step();
+}
+
+// stretched layers: frames that share one drawing for a layer
+function fcLk(i, lid) { const F = P.frames, g = F[i] && F[i].lk && F[i].lk[lid]; if (!g) return {}; return { p: i > 0 && F[i - 1].lk && F[i - 1].lk[lid] === g, n: i < F.length - 1 && F[i + 1].lk && F[i + 1].lk[lid] === g }; }
+function fcBlock(i, lid) { let a = i, b = i; while (fcLk(a, lid).p) a--; while (fcLk(b, lid).n) b++; return [a, b]; }
+function fcStretch(lid, start, end, newEnd) {
+  run(async () => {
+    await commit();
+    const F = P.frames, src = F[start], L = layerById(lid); if (!L || L.type !== 'draw') return;
+    const g = (src.lk && src.lk[lid]) || uid(), last = Math.max(end, newEnd), items = [];
+    for (let j = start; j <= last; j++) items.push(snapFrame(F[j]));
+    for (let j = start; j <= last; j++) {
+      const f = F[j]; f.lk = f.lk || {};
+      if (j <= newEnd) { f.lk[lid] = g; if (j !== start) { if (src.data[lid]) f.data[lid] = src.data[lid]; else delete f.data[lid]; f.stale = true; } }
+      else { delete f.lk[lid]; delete f.data[lid]; f.stale = true; }   // made shorter: those frames are empty on this layer again
+    }
+    if (newEnd === start) delete src.lk[lid];
+    pushUndo({ type: 'multi', items, added: [], at: cur.i });
+    await loadFrame(cur.i); await ensureComps(); renderTimeline(); saveSoon(); updateUI();
+    toast(newEnd > start ? `↔ "${L.name}" stays the same for ${newEnd - start + 1} frames (draw on any of them to change all)` : `"${L.name}" is back to 1 frame`, 4000);
+  });
+}
+function fcRowsBarDown(e) {
+  const bar = e.target.closest('[data-xb]'); if (!bar) return;
+  e.preventDefault(); e.stopPropagation(); bar.setPointerCapture(e.pointerId);
+  const lid = bar.dataset.xb, [start, end] = fcBlock(cur.i, lid), step = fcCellW() + 4, x0 = e.clientX; let ne = end;
+  const mv = ev => {
+    ne = clamp(end + Math.round((ev.clientX - x0) / step), start, P.frames.length - 1);
+    document.querySelectorAll(`#fcRowsIn [data-rc$="|${lid}"]`).forEach(c => { const i = +c.dataset.rc.split('|')[0]; c.classList.toggle('pv', i >= start && i <= ne); c.classList.toggle('cut', i > ne && i <= end); });
+  };
+  const up = () => { bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up);
+    document.querySelectorAll('#fcRowsIn .pv,#fcRowsIn .cut').forEach(c => c.classList.remove('pv', 'cut'));
+    if (ne !== end) fcStretch(lid, start, end, ne); };
+  bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+}
+
+/* ---------- full screen while playing (keeps your zoom and turn) ---------- */
+function fcFull(on) {
+  if (!fcOn()) return;
+  if (document.body.classList.contains('fcFull') === !!on) return;
+  document.body.classList.toggle('fcFull', !!on);
+  requestAnimationFrame(() => { fit(); if (!on) fcPlaceAll(); });
+}
+
+/* ---------- swipe the bottom bar away ---------- */
+function fcBotHide(hide) {
+  document.body.classList.toggle('fcBotHid', !!hide); st.fcBotHid = !!hide; fcSave();
+  if (hide) fcRowsSet(0);
+  requestAnimationFrame(() => { fit(); fcPlaceAll(); });
 }
 
 /* ---------- bottom bar actions ---------- */
@@ -793,8 +870,7 @@ function fcGripWire(el, key) {
 
 /* ---------- wiring ---------- */
 function fcWire() {
-  $('#fcX').onclick = e => popMenu(e.currentTarget, [
-    { t: '📁 My animations', fn: () => $('#projBtn').click() }, { t: '🌍 Gallery', fn: () => gallerySheet('all') }, { t: '← Back to the NWAOS site', fn: () => { location.href = '/'; } }]);
+  $('#fcX').onclick = () => run(async () => { stopPlay(); await commit(); await saveNow(); fcHomeOpen(); });
   document.querySelectorAll('#fcTop [data-m]').forEach(b => b.onclick = () => fcMode(b.dataset.m));
   $('#fcFit').onclick = centerOnCam;
   $('#fcShare').onclick = () => $('#exportBtn').click();
@@ -830,6 +906,10 @@ function fcWire() {
     const [i, lid] = c.dataset.rc.split('|'); if (dblTap('rc' + i)) return frameMenu(+i, c);
     sel = lid; updateUI(); if (+i !== cur.i) run(() => goTo(+i)); else fcRowsMark();
   });
+  $('#fcRowsIn').addEventListener('pointerdown', fcRowsBarDown);
+  $('#fcPkAdd').onclick = () => addFrame(st.addMode || 'empty'); $('#fcPkPlay').onclick = togglePlay;
+  const h3 = $('#fcHandle3'); h3.addEventListener('pointerdown', e => { const y0 = e.clientY; h3.setPointerCapture(e.pointerId);
+    h3.onpointerup = ev => { h3.onpointerup = null; if (y0 - ev.clientY > 10 || Math.abs(y0 - ev.clientY) < 6) fcBotHide(false); }; });
   $('#fcMiniPlay').onclick = fcMiniPlay; $('#fcMiniX').onclick = () => { fcMiniStop(); fcRowsSet(.5); };
   addEventListener('resize', () => requestAnimationFrame(fcPlaceAll));
 }
@@ -838,4 +918,68 @@ function fcWire() {
 fcBuild(); fcTheme();
 if (st.fcUI !== 'nwaos') { document.body.classList.add('fc'); fcMode(st.fcMode || 'studio', true); }
 requestAnimationFrame(() => { fit(); fcAll(); if (st.fcRowsH > .05) fcRowsSet(st.fcRowsH); });
-(function waitP() { if (!P) return setTimeout(waitP, 200); fcAll(); if (fcOn() && !st.fcTour) (function tourWhenFree() { if (st.fcTour) return; if (document.querySelector('#sheets .back')) return setTimeout(tourWhenFree, 700); fcTour(); })(); })();
+if (st.fcBotHid) document.body.classList.add('fcBotHid');
+(function waitP() { if (!P) return setTimeout(waitP, 200); fcAll(); if (fcOn() && !/[?&]gallery=1/.test(location.search)) fcHomeOpen(); if (fcOn() && !st.fcTour) (function tourWhenFree() { if (st.fcTour) return; if (document.querySelector('#sheets .back')) return setTimeout(tourWhenFree, 700); fcTour(); })(); })();
+
+/* ---------- home screen: all your animations as tiles ---------- */
+let fcHomeWait = false, fcHomeUrls = [], fcHomeTab = 'projects', fcHomeQ = '';
+function fcHomeClose() { document.body.classList.remove('fcHomeOn'); fcHomeUrls.forEach(u => URL.revokeObjectURL(u)); fcHomeUrls = []; requestAnimationFrame(() => { fit(); fcPlaceAll(); }); }
+const fcLen = p => { const t = (p.frames || []).reduce((a, f) => a + (f.hold || 1), 0), sec = Math.floor(t / (p.fps || 12)); return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; };
+async function fcHomeOpen() {
+  const H = $('#fcHome'); document.body.classList.add('fcHomeOn');
+  H.innerHTML = `<header class="hh"><button class="fcb" id="hMenu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h16"/></svg></button>
+      <div class="hlogo"><span class="mark">NWAOS</span><small>make your own episode</small></div>
+      <button class="fcb" id="hSearch" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></header>
+    <input class="hq" id="hQ" placeholder="Search your animations" value="${esc(fcHomeQ)}" ${fcHomeQ ? '' : 'hidden'}>
+    <nav class="htabs"><button data-ht="projects">Projects</button><button data-ht="movies">Movies</button><span style="flex:1"></span></nav>
+    <div class="hbody" id="hBody"><p class="hnote">Loading…</p></div>
+    <footer class="hfoot"><button class="hnav on" id="hHome"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M6 5h12M8 2.5h8"/></svg><b>HOME</b></button>
+      <button class="hplus" id="hNew" title="New animation">＋</button>
+      <button class="hnav" id="hDisc"><svg viewBox="0 0 24 24"><path d="M5 19c1-4 3-6 5-7"/><path d="M14 4c3 0 6 3 6 6l-7 7-6-6z"/><circle cx="15" cy="9" r="1.6"/></svg><b>DISCOVER</b></button></footer>`;
+  H.querySelectorAll('[data-ht]').forEach(b => { b.classList.toggle('on', b.dataset.ht === fcHomeTab); b.onclick = () => { fcHomeTab = b.dataset.ht; fcHomeOpen(); }; });
+  H.querySelector('#hMenu').onclick = e => popMenu(e.currentTarget, [
+    { t: '← Back to the NWAOS site', fn: () => { location.href = '/'; } }, { t: '🌍 NWAOS gallery', fn: () => gallerySheet('all') },
+    { t: '🎨 Customize screen', fn: fcCustomize }, { t: '❓ Quick tour', fn: () => { fcHomeClose(); fcTour(); } }, { t: '🧰 Switch to the NWAOS editor', fn: () => { fcHomeClose(); fcSet(false); } }]);
+  H.querySelector('#hSearch').onclick = () => { const q = H.querySelector('#hQ'); q.hidden = !q.hidden; if (!q.hidden) q.focus(); else { fcHomeQ = ''; paint(); } };
+  H.querySelector('#hQ').oninput = e => { fcHomeQ = e.target.value; paint(); };
+  H.querySelector('#hNew').onclick = () => { fcHomeWait = P ? P.id : 'none'; newSheet(); };
+  H.querySelector('#hDisc').onclick = () => gallerySheet('all');
+  const all = (await DB.all()).sort((a, b) => b.updated - a.updated);
+  fcHomeUrls.forEach(u => URL.revokeObjectURL(u)); fcHomeUrls = [];
+  const covers = {}; for (const p of all) { covers[p.id] = await coverUrl(p); if (covers[p.id]) fcHomeUrls.push(covers[p.id]); }
+  const tile = (p, big) => `<div class="htile${big ? ' big' : ''}" data-p="${p.id}"><div class="th" style="background-color:${esc((p.bg && p.bg.color) || '#fff')};${covers[p.id] ? `background-image:url(${covers[p.id]})` : ''};aspect-ratio:${p.cw || 960}/${p.ch || 540}">
+      <span class="bd"><i>${fcLen(p)}</i><b>${p.fps || 12} fps</b></span><button class="tm" data-tm="${p.id}" title="More">⋯</button></div><div class="nm">${esc(p.name)}</div></div>`;
+  function paint() {
+    const q = fcHomeQ.trim().toLowerCase(), list = q ? all.filter(p => p.name.toLowerCase().includes(q)) : all, body = H.querySelector('#hBody');
+    if (fcHomeTab === 'movies') {
+      body.innerHTML = `<p class="hnote">Tap an animation to make it into a movie (video or GIF), or publish it to the NWAOS gallery.</p><h4>ALL</h4><div class="hall">${list.map(p => tile(p)).join('')}</div>
+        <div class="row" style="padding:10px 20px"><button class="tb sm" id="hMine">🌍 MY PUBLISHED ANIMATIONS</button></div>`;
+      body.querySelector('#hMine').onclick = () => gallerySheet('mine');
+    } else body.innerHTML = (q ? '' : `<h4>RECENT</h4><div class="hrecent">${list.slice(0, 6).map(p => tile(p, true)).join('')}</div>`) + `<h4>ALL</h4><div class="hall">${list.map(p => tile(p)).join('') || '<p class="hnote">Nothing found.</p>'}</div>`;
+    body.querySelectorAll('[data-p]').forEach(t => {
+      const p = all.find(x => x.id === t.dataset.p), held = onHold(t, () => fcTileMenu(p, t));
+      t.onclick = e => { if (held() || e.target.closest('[data-tm]')) return; fcOpenFromHome(p, fcHomeTab === 'movies' ? 'movie' : null); };
+    });
+    body.querySelectorAll('[data-tm]').forEach(b => b.onclick = e => { e.stopPropagation(); fcTileMenu(all.find(x => x.id === b.dataset.tm), b); });
+  }
+  paint();
+}
+function fcOpenFromHome(p, then) {
+  run(async () => {
+    if (!P || p.id !== P.id) await openProject(await DB.get(p.id) || p);
+    fcHomeClose();
+    if (then === 'movie') $('#exportBtn').click();
+    if (then === 'publish') publishSheet();
+  });
+}
+function fcTileMenu(p, anchor) {
+  popMenu(anchor, [
+    { t: '✏️ Open', fn: () => fcOpenFromHome(p) },
+    { t: '🌍 Publish to the gallery', fn: () => fcOpenFromHome(p, 'publish') },
+    { t: '🎬 Make movie', fn: () => fcOpenFromHome(p, 'movie') },
+    { t: '🔤 Rename', fn: () => askName('RENAME', p.name, name => run(async () => { if (P && p.id === P.id) { P.name = name; $('#projName').textContent = name; await saveNow(); } else { const d = await DB.get(p.id); d.name = name; await DB.put(d); } fcHomeOpen(); })) },
+    { t: '⧉ Duplicate', fn: () => run(async () => { if (P && p.id === P.id) { await commit(); await saveNow(); } const src = await hydrate(await DB.get(p.id)); src.id = uid(); src.name = (src.name + ' (Copy)').slice(0, 40); src.updated = Date.now(); await saveRecord(src); fcHomeOpen(); toast('Copied!'); }) },
+    { t: '🗑 Delete', fn: () => { if (!confirm(`Delete "${p.name}"? This can't be undone.`)) return;
+      run(async () => { await deleteProject(p.id); if (P && p.id === P.id) { const rest = (await DB.all()).sort((a, c) => c.updated - a.updated); P = null; await openProject(rest[0] || blankProject()); await saveNow(); } toast('Deleted.'); fcHomeOpen(); }); } },
+  ]);
+}
