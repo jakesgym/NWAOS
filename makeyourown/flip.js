@@ -837,7 +837,7 @@ document.addEventListener('pointerdown', e => {
 /* ---------- floating things: placing and dragging ---------- */
 function fcPlace(el, key, def) {
   const sr = $('#stage').getBoundingClientRect(), p = (st.fcPos && st.fcPos[key]) || def;
-  if (key === 'tools') el.classList.toggle('vert', !!(st.fcPos && st.fcPos.toolsVert));
+  if (key === 'tools' || key === 'opt') el.classList.toggle('vert', !!(st.fcPos && st.fcPos[key + 'Vert']));
   const w = el.offsetWidth, h = el.offsetHeight;
   el.style.left = clamp(p.fx, 0, 1) * Math.max(0, sr.width - w) + 'px'; el.style.top = clamp(p.fy, 0, 1) * Math.max(0, sr.height - h) + 'px';
 }
@@ -861,10 +861,10 @@ function fcGripWire(el, key) {
     const up = () => {
       grip.removeEventListener('pointermove', mv); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
       st.fcPos = st.fcPos || {};
-      if (key === 'tools') {   // pushed against the left/right side = stand up tall
+      if (key === 'tools' || key === 'opt') {   // pushed against the left/right side = stand up tall
         const l = parseFloat(el.style.left), edge = l < 24 || l > sr.width - el.offsetWidth - 24, mid = parseFloat(el.style.top) > 30 && parseFloat(el.style.top) < sr.height - el.offsetHeight - 30;
         const vert = edge && (mid || el.classList.contains('vert')); if (vert !== el.classList.contains('vert')) { el.classList.toggle('vert', vert); }
-        st.fcPos.toolsVert = vert;
+        st.fcPos[key + 'Vert'] = vert;
       }
       const l = clamp(parseFloat(el.style.left), 0, sr.width - el.offsetWidth), t = clamp(parseFloat(el.style.top), 0, sr.height - el.offsetHeight);
       st.fcPos[key] = { fx: l / Math.max(1, sr.width - el.offsetWidth), fy: t / Math.max(1, sr.height - el.offsetHeight) }; saveSt(); fcPlace(el, key, st.fcPos[key]);
@@ -929,7 +929,7 @@ if (st.fcBotHid) document.body.classList.add('fcBotHid');
 /* ---------- home screen: all your animations as tiles ---------- */
 let fcHomeWait = false, fcHomeUrls = [], fcHomeTab = 'projects', fcHomeQ = '';
 function fcHomeClose() { document.body.classList.remove('fcHomeOn'); fcHomeUrls.forEach(u => URL.revokeObjectURL(u)); fcHomeUrls = []; requestAnimationFrame(() => { fit(); fcPlaceAll(); }); }
-const fcLen = p => { const t = (p.frames || []).reduce((a, f) => a + (f.hold || 1), 0), sec = Math.floor(t / (p.fps || 12)); return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; };
+const fcLen = p => { const t = Array.isArray(p.frames) ? p.frames.reduce((a, f) => a + (f.hold || 1), 0) : (p.holds || p.frames || 1), sec = Math.floor(t / (p.fps || 12)); return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; };
 async function fcHomeOpen() {
   const H = $('#fcHome'); document.body.classList.add('fcHomeOn');
   H.innerHTML = `<header class="hh"><button class="fcb" id="hMenu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h16"/></svg></button>
@@ -949,11 +949,15 @@ async function fcHomeOpen() {
   H.querySelector('#hQ').oninput = e => { fcHomeQ = e.target.value; paint(); };
   H.querySelector('#hNew').onclick = () => { fcHomeWait = P ? P.id : 'none'; newSheet(); };
   H.querySelector('#hDisc').onclick = () => gallerySheet('all');
-  const all = (await DB.all()).sort((a, b) => b.updated - a.updated);
+  let local = []; try { local = await DB.all(); } catch (e) { console.warn(e); }
+  // animations saved in your account that this device doesn't have yet (or has an older copy of)
+  const cloud = typeof cloudList === 'function' ? await cloudList() : [], byId = new Map(local.map(p => [p.id, p]));
+  for (const m of cloud) { const l = byId.get(m.id); if (!l) local.push({ ...m, cloud: 'only' }); else if ((m.updated || 0) > (l.updated || 0) + 1000) l.cloudNewer = true; }
+  const all = local.sort((a, b) => b.updated - a.updated);
   fcHomeUrls.forEach(u => URL.revokeObjectURL(u)); fcHomeUrls = [];
-  const covers = {}; for (const p of all) { covers[p.id] = await coverUrl(p); if (covers[p.id]) fcHomeUrls.push(covers[p.id]); }
+  const covers = {}; for (const p of all) { if (p.cloud) { covers[p.id] = p.cover || ''; continue; } covers[p.id] = await coverUrl(p); if (covers[p.id]) fcHomeUrls.push(covers[p.id]); }
   const tile = (p, big) => `<div class="htile${big ? ' big' : ''}" data-p="${p.id}"><div class="th" style="background-color:${esc((p.bg && p.bg.color) || '#fff')};${covers[p.id] ? `background-image:url(${covers[p.id]})` : ''};aspect-ratio:${p.cw || 960}/${p.ch || 540}">
-      <span class="bd"><i>${fcLen(p)}</i><b>${p.fps || 12} fps</b></span><button class="tm" data-tm="${p.id}" title="More">⋯</button></div><div class="nm">${esc(p.name)}</div></div>`;
+      <span class="bd"><i>${fcLen(p)}</i><b>${p.fps || 12} fps</b></span><button class="tm" data-tm="${p.id}" title="More">⋯</button>${p.cloud || p.cloudNewer ? `<span class="cl" title="${p.cloud ? 'In your account, not on this device yet' : 'A newer copy is in your account'}">☁️${p.cloudNewer ? ' newer' : ''}</span>` : ''}</div><div class="nm">${esc(p.name)}</div></div>`;
   function paint() {
     const q = fcHomeQ.trim().toLowerCase(), list = q ? all.filter(p => p.name.toLowerCase().includes(q)) : all, body = H.querySelector('#hBody');
     if (fcHomeTab === 'movies') {
@@ -971,6 +975,12 @@ async function fcHomeOpen() {
 }
 function fcOpenFromHome(p, then) {
   run(async () => {
+    if (p.cloud || p.cloudNewer) {   // bring it down from your account first
+      toast('☁️ Getting it from your account…', 20000);
+      try { await cloudPull(p.id, n => toast(`☁️ Getting it from your account… (${n})`, 20000)); toast('☁️ Got it!'); }
+      catch (e) { console.warn(e); toast("😕 Couldn't get it from your account. Check the internet and try again."); if (p.cloud) return; }
+      if (P && P.id === p.id) { P = null; }
+    }
     if (!P || p.id !== P.id) await openProject(await DB.get(p.id) || p);
     fcHomeClose();
     if (then === 'movie') $('#exportBtn').click();
@@ -978,13 +988,15 @@ function fcOpenFromHome(p, then) {
   });
 }
 function fcTileMenu(p, anchor) {
+  if (p.cloud) return popMenu(anchor, [{ t: '☁️ Get it onto this device and open it', fn: () => fcOpenFromHome(p) },
+    { t: '🗑 Delete it from my account', fn: () => { if (!confirm(`Delete "${p.name}" from your account? This can't be undone.`)) return; cloudDelete(p.id).then(fcHomeOpen); } }]);
   popMenu(anchor, [
     { t: '✏️ Open', fn: () => fcOpenFromHome(p) },
     { t: '🌍 Publish to the gallery', fn: () => fcOpenFromHome(p, 'publish') },
     { t: '🎬 Make movie', fn: () => fcOpenFromHome(p, 'movie') },
-    { t: '🔤 Rename', fn: () => askName('RENAME', p.name, name => run(async () => { if (P && p.id === P.id) { P.name = name; $('#projName').textContent = name; await saveNow(); } else { const d = await DB.get(p.id); d.name = name; await DB.put(d); } fcHomeOpen(); })) },
-    { t: '⧉ Duplicate', fn: () => run(async () => { if (P && p.id === P.id) { await commit(); await saveNow(); } const src = await hydrate(await DB.get(p.id)); src.id = uid(); src.name = (src.name + ' (Copy)').slice(0, 40); src.updated = Date.now(); await saveRecord(src); fcHomeOpen(); toast('Copied!'); }) },
+    { t: '🔤 Rename', fn: () => askName('RENAME', p.name, name => run(async () => { if (P && p.id === P.id) { P.name = name; $('#projName').textContent = name; await saveNow(); } else { const d = await DB.get(p.id); if (!d) return; d.name = name; d.updated = Date.now(); await DB.put(d); if (typeof cloudPush === 'function') cloudPush(p.id); } fcHomeOpen(); })) },
+    { t: '⧉ Duplicate', fn: () => run(async () => { if (P && p.id === P.id) { await commit(); await saveNow(); } const src = await hydrate(await DB.get(p.id)); src.id = uid(); src.name = (src.name + ' (Copy)').slice(0, 40); src.updated = Date.now(); await saveRecord(src); if (typeof cloudPush === 'function') cloudPush(src.id); fcHomeOpen(); toast('Copied!'); }) },
     { t: '🗑 Delete', fn: () => { if (!confirm(`Delete "${p.name}"? This can't be undone.`)) return;
-      run(async () => { await deleteProject(p.id); if (P && p.id === P.id) { const rest = (await DB.all()).sort((a, c) => c.updated - a.updated); P = null; await openProject(rest[0] || blankProject()); await saveNow(); } toast('Deleted.'); fcHomeOpen(); }); } },
+      run(async () => { await deleteProject(p.id); if (typeof cloudDelete === 'function') cloudDelete(p.id); if (P && p.id === P.id) { const rest = (await DB.all()).sort((a, c) => c.updated - a.updated); P = null; await openProject(rest[0] || blankProject()); await saveNow(); } toast('Deleted.'); fcHomeOpen(); }); } },
   ]);
 }

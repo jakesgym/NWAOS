@@ -251,6 +251,15 @@ service cloud.firestore {
       }
     }
 
+    // ---------- your own saved animations and studio settings (Make Your Own NWAOS Episode) ----------
+    // only you can see or change them, so they follow you to any device you log in on
+    match /cloud/{owner} {
+      allow read, write: if signedIn() && request.auth.uid == owner;
+      match /{rest=**} {
+        allow read, write: if signedIn() && request.auth.uid == owner;
+      }
+    }
+
     // ---------- site settings (creator only) ----------
     match /site/{doc} {
       allow read: if true;

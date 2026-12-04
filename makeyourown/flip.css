@@ -241,3 +241,4 @@ body.fcHomeOn #fcHome{display:flex}
 .hnav b{font:800 11px system-ui;letter-spacing:.04em}
 .hnav.on{color:var(--fcAcc)}
 .hplus{border:0;background:var(--fcAcc);color:#fff;font:400 38px/1 system-ui;width:120px;height:54px;border-radius:27px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.htile .cl{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.9);border-radius:10px;padding:2px 7px;font:700 12px system-ui}
