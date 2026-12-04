@@ -178,12 +178,21 @@ service cloud.firestore {
     // Anyone logged in can give it a heart balloon (likes). Only the admins set the credit
     // ("copied from", "uses parts from", "inspired by" someone). "from" = the animation it was copied from in the studio.
     function anim(id) { return get(/databases/$(database)/documents/anims/$(id)).data; }
+    // ends = when voting stops by itself (milliseconds, or null). reveal = show the results once it's over.
+    // link = the video where the results are revealed: {url, title} (YouTube) or {id, title} (a gallery animation).
     function voteOk(v) {
-      return v == null || (v is map && v.keys().hasOnly(['msg', 'choices', 'show', 'open'])
+      return v == null || (v is map && v.keys().hasOnly(['msg', 'choices', 'show', 'open', 'ends', 'reveal', 'link'])
         && v.msg is string && v.msg.size() <= 120
         && v.choices is list && v.choices.size() >= 2 && v.choices.size() <= 12
-        && v.show is bool && v.open is bool);
+        && v.show is bool && v.open is bool
+        && (v.get('ends', null) == null || v.ends is int)
+        && v.get('reveal', false) is bool
+        && (v.get('link', null) == null || (v.link is map && v.link.keys().hasOnly(['url', 'id', 'title'])
+            && v.link.get('url', '') is string && v.link.get('url', '').size() <= 200
+            && v.link.get('id', '') is string && v.link.get('id', '').size() <= 60
+            && v.link.get('title', '') is string && v.link.get('title', '').size() <= 60)));
     }
+    function voteOver(v) { return v.get('open', false) == false || (v.get('ends', null) != null && request.time.toMillis() >= v.ends); }
     match /anims/{id} {
       allow read: if resource.data.status == 'approved' || isMod() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if notBanned() && request.resource.data.uid == request.auth.uid
@@ -217,9 +226,11 @@ service cloud.firestore {
       }
       match /votes/{uid} {
         allow read: if (signedIn() && request.auth.uid == uid) || isMod() || (signedIn() && anim(id).uid == request.auth.uid)
-          || anim(id).get('vote', {}).get('show', false) == true;
+          || anim(id).get('vote', {}).get('show', false) == true
+          || (anim(id).get('vote', {}).get('reveal', false) == true && voteOver(anim(id).vote));
         allow create, update: if notBanned() && request.auth.uid == uid
           && anim(id).status == 'approved' && anim(id).get('vote', {}).get('open', false) == true
+          && (anim(id).vote.get('ends', null) == null || request.time.toMillis() < anim(id).vote.ends)
           && request.resource.data.keys().hasOnly(['c', 't'])
           && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c < anim(id).vote.choices.size();
         allow delete: if (signedIn() && request.auth.uid == uid) || isMod() || (signedIn() && anim(id).uid == request.auth.uid);

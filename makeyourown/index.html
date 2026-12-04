@@ -2899,15 +2899,59 @@ function voteEditor(box, v) {
       <div style="margin-top:8px">${v.choices.map((c, i) => `<div class="row" style="margin-bottom:6px"><input class="field" style="flex:1;width:auto" data-vc="${i}" maxlength="30" value="${esc(c)}" placeholder="Choice ${i + 1} (like a character's name)">
         ${v.choices.length > 2 ? `<button class="tb sm" data-vx="${i}">✕</button>` : ''}</div>`).join('')}</div>
       <div class="row">${v.choices.length < 12 ? '<button class="tb sm green" data-va>＋ ONE MORE</button>' : ''}</div>
-      <label class="check"><input type="checkbox" data-vs ${v.show ? 'checked' : ''}> SHOW HOW MANY VOTES EACH ONE HAS (off = hidden, so nobody finds out by accident)</label>`;
+      <label class="check"><input type="checkbox" data-vs ${v.show ? 'checked' : ''}> SHOW HOW MANY VOTES EACH ONE HAS (off = hidden, so nobody finds out by accident)</label>
+      <h3>⏰ WHEN DOES VOTING END?</h3>
+      <div class="row"><label class="check" style="margin:0"><input type="checkbox" data-ve ${v.ends ? 'checked' : ''}> AT A SET TIME:</label>
+        <input type="datetime-local" class="field" data-vt style="width:auto" value="${v.ends ? dtLocal(v.ends) : dtLocal(Date.now() + 7 * 864e5)}" ${v.ends ? '' : 'disabled'}></div>
+      <p class="note">Off = it stays open until you tap 🏁 END VOTING.</p>
+      <label class="check"><input type="checkbox" data-vr ${v.reveal ? 'checked' : ''}> WHEN VOTING ENDS, SHOW EVERYONE THE RESULTS (off = they stay hidden, for example so you can reveal them in a video)</label>`;
     box.querySelector('[data-vm]').oninput = e => v.msg = e.target.value;
     box.querySelectorAll('[data-vc]').forEach(x => x.oninput = () => v.choices[+x.dataset.vc] = x.value);
     box.querySelectorAll('[data-vx]').forEach(x => x.onclick = () => { v.choices.splice(+x.dataset.vx, 1); paint(); });
     const add = box.querySelector('[data-va]'); if (add) add.onclick = () => { v.choices.push(''); paint(); };
     box.querySelector('[data-vs]').onchange = e => v.show = e.target.checked;
+    const ve = box.querySelector('[data-ve]'), vt = box.querySelector('[data-vt]');
+    const setT = () => { const t = new Date(vt.value).getTime(); v.ends = ve.checked && t ? t : null; vt.disabled = !ve.checked; };
+    ve.onchange = setT; vt.oninput = setT;
+    box.querySelector('[data-vr]').onchange = e => v.reveal = e.target.checked;
   };
   paint();
-  return () => { const ch = v.choices.map(c => c.trim().slice(0, 30)).filter(Boolean); if (ch.length < 2) return null; return { msg: v.msg.trim().slice(0, 120), choices: ch, show: !!v.show, open: v.open !== false }; };
+  return () => { const ch = v.choices.map(c => c.trim().slice(0, 30)).filter(Boolean); if (ch.length < 2) return null;
+    const out = { msg: v.msg.trim().slice(0, 120), choices: ch, show: !!v.show, open: v.open !== false };
+    if (v.reveal) out.reveal = true; if (v.ends) out.ends = Math.round(v.ends); if (v.link) out.link = v.link; return out; };
+}
+const dtLocal = ms => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
+// voting is over: closed by the maker, or its end time has passed
+const voteEnded = v => !!v && (!v.open || (v.ends && Date.now() >= v.ends));
+const ytOk = u => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u || '');
+function untilTxt(ms) {
+  const d = ms - Date.now(), m = Math.round(d / 6e4), h = Math.round(d / 36e5), days = Math.round(d / 864e5);
+  return (d < 36e5 ? `in ${Math.max(1, m)} minute${m === 1 ? '' : 's'}` : d < 864e5 * 2 ? `in ${h} hours` : `in ${days} days`) + ` (${new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })})`;
+}
+async function openVoteLink(l) {
+  if (!l) return;
+  if (l.url) { window.open(l.url, '_blank', 'noopener'); return; }
+  try { const d = await fdb.collection('anims').doc(l.id).get(); if (!d.exists) return toast("That animation isn't there anymore."); document.querySelectorAll('#sheets .back').forEach(x => x.close && x.close()); watchSheet({ id: d.id, ...d.data() }); }
+  catch { toast("Couldn't open it (it may not be approved yet)."); }
+}
+// pick the video where the results get revealed: a YouTube link or one of your gallery animations
+async function voteLinkSheet(a, done) {
+  const b = sheet(`${X}<h2>🎬 WHERE ARE THE RESULTS REVEALED?</h2><p class="note">Link the video where you show who won. People see it under the vote when voting is over.</p>
+    <h3>▶️ A YOUTUBE VIDEO</h3><div class="row"><input class="field" id="lkUrl" style="flex:1;width:auto" placeholder="https://youtu.be/…" value="${esc((a.vote.link && a.vote.link.url) || '')}"></div>
+    <input class="field" id="lkT" maxlength="60" style="margin-top:6px" placeholder="Name of the video (like: NWAOS 7: The Results!)" value="${esc((a.vote.link && a.vote.link.url && a.vote.link.title) || '')}">
+    <div class="row" style="margin-top:8px"><button class="tb red" id="lkYt">✓ USE THIS YOUTUBE VIDEO</button></div>
+    <h3>🌍 ONE OF YOUR GALLERY ANIMATIONS</h3><div id="lkList"><p class="note">Loading…</p></div>
+    ${a.vote.link ? '<div class="row" style="margin-top:10px"><button class="tb" id="lkRm">🗑 REMOVE THE LINK</button></div>' : ''}`);
+  b.querySelector('#lkYt').onclick = () => { const u = b.querySelector('#lkUrl').value.trim(); if (!ytOk(u)) return toast('Paste a YouTube link (youtube.com or youtu.be).');
+    b.close(); done({ url: u.slice(0, 200), title: (b.querySelector('#lkT').value.trim() || 'YouTube video').slice(0, 60) }); };
+  const rm = b.querySelector('#lkRm'); if (rm) rm.onclick = () => { b.close(); done(null); };
+  try {
+    const q = await fdb.collection('anims').where('uid', '==', a.uid).get();
+    const list = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.id !== a.id && x.status === 'approved').sort((x, y) => timeOf(y) - timeOf(x));
+    b.querySelector('#lkList').innerHTML = list.length ? list.map(x => `<div class="gcard"><img src="${x.thumb}" alt=""><div class="info"><b>${esc(x.title)}</b><small>${ago(timeOf(x))}</small></div><button class="tb green" data-lk="${x.id}">✓ THIS ONE</button></div>`).join('')
+      : '<p class="note">No other approved animations yet.</p>';
+    b.querySelectorAll('[data-lk]').forEach(x => x.onclick = () => { const it = list.find(y => y.id === x.dataset.lk); b.close(); done({ id: it.id, title: it.title.slice(0, 60) }); });
+  } catch (e) { console.warn(e); b.querySelector('#lkList').innerHTML = '<p class="note">Couldn\'t load your animations.</p>'; }
 }
 
 /* 📤 publish: the camera's pictures (small JPEGs) + one mixed sound track, in chunks */
@@ -3096,18 +3140,21 @@ async function renderVote(box, a, mine, mod) {
   const ref = fdb.collection('anims').doc(a.id), v = a.vote;
   const canEdit = mine || mod;
   if (!v) { box.innerHTML = canEdit ? '<div class="row" style="margin-top:10px"><button class="tb" data-vadd>🗳️ ADD A VOTE UNDER IT</button></div>' : ''; const ad = box.querySelector('[data-vadd]'); if (ad) ad.onclick = () => editVote(box, a, mine, mod); return; }
-  const seeAll = v.show || canEdit;
+  const ended = voteEnded(v), seeAll = v.show || canEdit || (ended && v.reveal);
   let counts = null, myVote = null;
   try { if (ME) { const d = await ref.collection('votes').doc(ME.uid).get(); if (d.exists) myVote = d.data().c; } } catch {}
   if (seeAll) { try { counts = v.choices.map(() => 0); (await ref.collection('votes').get()).docs.forEach(d => { const c = d.data().c; if (counts[c] != null) counts[c]++; }); } catch { counts = null; } }
-  const total = counts ? counts.reduce((x, y) => x + y, 0) : 0, canVote = ME && a.status === 'approved' && v.open;
+  const total = counts ? counts.reduce((x, y) => x + y, 0) : 0, canVote = ME && a.status === 'approved' && !ended;
+  const lk = v.link, lkHtml = ended && lk ? `<div class="row" style="margin-top:8px"><button class="tb red" data-vlink>🎬 SEE THE RESULTS: ${esc(lk.title || 'the video')}${lk.url ? ' ↗' : ''}</button></div>` : '';
   box.innerHTML = `<div class="votebox"><p class="vmsg">🗳️ ${esc(v.msg || 'Vote!')}</p>
     ${v.choices.map((c, i) => `<div class="vchoice"><button class="tb sm${myVote === i ? ' green' : ''}" data-vote="${i}" ${canVote ? '' : 'disabled'}>${myVote === i ? '✓ ' : ''}${esc(c)}</button>
       ${counts ? `<div class="vbar"><div style="width:${total ? Math.round(counts[i] / total * 100) : 0}%"></div><span>${counts[i]}</span></div>` : ''}</div>`).join('')}
-    <p class="note" style="margin:6px 0 0">${!ME ? 'Log in on nwaos.com to vote.' : !v.open ? '🔒 Voting is closed.' : a.status !== 'approved' ? 'People can vote once it\'s approved.' : myVote != null ? 'You voted! Tap another one to change it.' : 'Tap one to vote.'}
-      ${counts && !v.show ? '<br>🙈 The votes are hidden. Only you' + (mod && !mine ? ' (admins)' : ' and the admins') + ' can see these numbers.' : !counts ? '<br>🙈 The votes are hidden for now.' : ''}</p>
+    ${lkHtml}
+    <p class="note" style="margin:6px 0 0">${ended ? (v.ends && v.open ? '🏁 Voting ended ' + new Date(v.ends).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '🏁 Voting is over.') : v.ends ? '⏰ Voting ends ' + untilTxt(v.ends) + '. ' : ''}
+      ${ended ? '' : !ME ? 'Log in on nwaos.com to vote.' : a.status !== 'approved' ? 'People can vote once it\'s approved.' : myVote != null ? 'You voted! Tap another one to change it.' : 'Tap one to vote.'}
+      ${ended && !counts ? '<br>🙈 The results are a secret' + (lk ? ' until you watch the video!' : ' for now.') : counts && !v.show && !(ended && v.reveal) ? '<br>🙈 The votes are hidden. Only you' + (mod && !mine ? ' (admins)' : ' and the admins') + ' can see these numbers.' : !counts ? '<br>🙈 The votes are hidden for now.' : ''}</p>
     ${canEdit ? `<div class="row" style="margin-top:8px"><button class="tb sm${v.show ? ' on' : ''}" data-vshow>${v.show ? '👁 VOTES SHOWN' : '🙈 VOTES HIDDEN'}</button>
-      <button class="tb sm" data-vopen>${v.open ? '🔒 CLOSE VOTING' : '🔓 OPEN VOTING'}</button><button class="tb sm" data-vedit>✏️ CHANGE THE VOTE</button><button class="tb sm" data-vrem>🗑 REMOVE VOTE</button></div>` : ''}</div>`;
+      <button class="tb sm${ended ? '' : ' red'}" data-vopen>${ended ? '🔓 OPEN VOTING AGAIN' : '🏁 END VOTING'}</button>${ended ? `<button class="tb sm" data-vlk>🎬 ${lk ? 'CHANGE THE RESULTS VIDEO' : 'LINK THE RESULTS VIDEO'}</button>` : ''}<button class="tb sm" data-vedit>✏️ CHANGE THE VOTE</button><button class="tb sm" data-vrem>🗑 REMOVE VOTE</button></div>` : ''}</div>`;
   box.querySelectorAll('[data-vote]').forEach(x => x.onclick = async () => {
     x.disabled = true;
     try { await ref.collection('votes').doc(ME.uid).set({ c: +x.dataset.vote, t: firebase.firestore.FieldValue.serverTimestamp() }); toast('🗳️ Voted!'); } catch (e) { console.warn(e); toast("Couldn't vote."); }
@@ -3115,7 +3162,11 @@ async function renderVote(box, a, mine, mod) {
   });
   const upd = async ch => { try { await ref.update({ vote: ch }); a.vote = ch; } catch (e) { console.warn(e); toast("Couldn't change that."); } renderVote(box, a, mine, mod); };
   const sh = box.querySelector('[data-vshow]'); if (sh) sh.onclick = () => upd({ ...v, show: !v.show });
-  const op = box.querySelector('[data-vopen]'); if (op) op.onclick = () => upd({ ...v, open: !v.open });
+  const op = box.querySelector('[data-vopen]');
+  if (op) op.onclick = () => ended ? upd((({ ends, ...r }) => ({ ...r, open: true, ...(ends && Date.now() < ends ? { ends } : {}) }))(v))   // open again (and forget an end time that already passed)
+    : upd({ ...v, open: false, show: v.reveal ? true : v.show });
+  const vl = box.querySelector('[data-vlink]'); if (vl) vl.onclick = () => openVoteLink(lk);
+  const vk = box.querySelector('[data-vlk]'); if (vk) vk.onclick = () => voteLinkSheet(a, link => { const nv = { ...v }; if (link) nv.link = link; else delete nv.link; upd(nv); });
   const ed = box.querySelector('[data-vedit]'); if (ed) ed.onclick = () => editVote(box, a, mine, mod);
   const rm = box.querySelector('[data-vrem]'); if (rm) rm.onclick = () => { if (rm.dataset.sure !== '1') { rm.dataset.sure = '1'; rm.textContent = 'SURE? 🗑'; rm.classList.add('red'); return; } upd(null); };
 }
