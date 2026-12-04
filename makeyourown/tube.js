@@ -6,6 +6,7 @@
    ============================================================ */
 'use strict';
 
+const TUBE_HB = '<img class="hbi" src="/images/heart-balloon.png" alt="heart balloons">';
 const TUBE = { stack: [], prof: {}, stop: null, all: null };
 const tubePfp = p => `/images/pfp/${(p && p.pfp) || 'giant-snail'}.jpg`;
 const tubeBadgeName = id => id.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ').replace('Creators', "Creator's").replace('Bobs', "Bob's");
@@ -73,7 +74,7 @@ function tubeCard(a, opt = {}) {
   return `<div class="vc" data-w="${a.id}"><div class="vt"><img src="${esc(a.thumb || '')}" alt="" loading="lazy"><span class="dur">${tubeLen(a)}</span>
       ${a.status === 'waiting' ? '<span class="st">⏳ WAITING</span>' : a.status === 'rejected' ? '<span class="st red">NOT APPROVED</span>' : ''}${!a.ready ? '<span class="st red">UPLOAD DIDN\'T FINISH</span>' : ''}${a.vote ? '<span class="vb">🗳️</span>' : ''}</div>
     <div class="vm">${opt.noAv ? '' : `<img class="av" src="${tubePfp(p)}" data-ch="${a.uid}" alt="">`}<div class="vi"><b>${esc(a.title)}</b>
-      <small>${opt.noAv ? '' : `<span class="nm" data-ch="${a.uid}">${esc(a.name)}</span><br>`}🎈 ${heartsOf(a)} · ${ago(timeOf(a))}</small></div></div>
+      <small>${opt.noAv ? '' : `<span class="nm" data-ch="${a.uid}">${esc(a.name)}</span><br>`}${TUBE_HB} ${heartsOf(a)} · ${ago(timeOf(a))}</small></div></div>
     ${opt.mod && a.status !== 'approved' ? `<div class="row"><button class="tb sm blue" data-appr="${a.id}">✓ APPROVE</button>${a.status === 'waiting' ? `<button class="tb sm" data-rej="${a.id}">✕ SAY NO</button>` : ''}</div>` : ''}</div>`;
 }
 function tubeWire(box, list) {
@@ -235,7 +236,7 @@ async function tubeChannel(view) {
   const name = (p && p.username) || (all[0] && all[0].name) || 'Someone';
   const hearts = all.reduce((n, a) => n + heartsOf(a), 0);
   body.innerHTML = `<div class="chan"><div class="chead"><img class="cav" src="${tubePfp(p)}" alt=""><div><h1>${esc(name)}</h1>
-      <small>${all.length} animation${all.length === 1 ? '' : 's'} · 🎈 ${hearts} heart balloon${hearts === 1 ? '' : 's'}</small><br>
+      <small>${all.length} animation${all.length === 1 ? '' : 's'} · ${TUBE_HB} ${hearts} heart balloon${hearts === 1 ? '' : 's'}</small><br>
       <a class="pill" href="/?profile=${encodeURIComponent(uid)}">🏅 ${mine ? 'My' : 'Their'} page on nwaos.com</a></div></div>
     <nav class="chips">${[['anims', '🎬 Animations'], ['posts', '💬 Theories posts'], ['badges', '🏅 Badges']].map(([k, n]) => `<button class="chip${k === tab ? ' on' : ''}" data-ct="${k}">${n}</button>`).join('')}</nav>
     <div id="chBody"><p class="tnote">Loading…</p></div></div>`;

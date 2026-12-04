@@ -286,7 +286,7 @@ input[type=range]{accent-color:var(--red)}
 <div id="sheets"></div>
 
 <link rel="stylesheet" href="flip.css?v=3">
-<link rel="stylesheet" href="tube.css?v=1">
+<link rel="stylesheet" href="tube.css?v=2">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -2881,7 +2881,7 @@ function creditLine(a) {
   return '';
 }
 const heartsOf = a => Object.keys(a.likes || {}).length;
-const HB = '<img src="/images/pfp/heart-balloon.jpg" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:middle;border:2px solid #111;object-fit:cover">';
+const HB = '<img src="/images/heart-balloon.png" alt="" style="width:22px;height:24px;vertical-align:middle;object-fit:contain">';   // Eli's heart balloon
 $('#galBtn').onclick = () => gallerySheet('all');
 
 /* a vote under an animation: the maker types the message and the choices */
@@ -3072,7 +3072,7 @@ async function copyIntoStudio(a, imgs, abuf) {
 /* ▶ watch one */
 async function renderVote(box, a, mine, mod) {
   const ref = fdb.collection('anims').doc(a.id), v = a.vote;
-  const canEdit = mine || mod;
+  const canEdit = mine;   // hidden votes are the maker's secret: not even the admins see them or can show them
   if (!v) { box.innerHTML = canEdit ? '<div class="row" style="margin-top:10px"><button class="tb" data-vadd>🗳️ ADD A VOTE UNDER IT</button></div>' : ''; const ad = box.querySelector('[data-vadd]'); if (ad) ad.onclick = () => editVote(box, a, mine, mod); return; }
   const ended = voteEnded(v), seeAll = v.show || canEdit || (ended && v.reveal);
   let counts = null, myVote = null;
@@ -3086,7 +3086,7 @@ async function renderVote(box, a, mine, mod) {
     ${lkHtml}
     <p class="note" style="margin:6px 0 0">${ended ? (v.ends && v.open ? '🏁 Voting ended ' + new Date(v.ends).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '🏁 Voting is over.') : v.ends ? '⏰ Voting ends ' + untilTxt(v.ends) + '. ' : ''}
       ${ended ? '' : !ME ? 'Log in on nwaos.com to vote.' : a.status !== 'approved' ? 'People can vote once it\'s approved.' : myVote != null ? 'You voted! Tap another one to change it.' : 'Tap one to vote.'}
-      ${ended && !counts ? '<br>🙈 The results are a secret' + (lk ? ' until you watch the video!' : ' for now.') : counts && !v.show && !(ended && v.reveal) ? '<br>🙈 The votes are hidden. Only you' + (mod && !mine ? ' (admins)' : ' and the admins') + ' can see these numbers.' : !counts ? '<br>🙈 The votes are hidden for now.' : ''}</p>
+      ${ended && !counts ? '<br>🙈 The results are a secret' + (lk ? ' until you watch the video!' : ' for now.') : counts && !v.show && !(ended && v.reveal) ? '<br>🙈 The votes are hidden. Only you can see these numbers (not even the admins).' : !counts ? '<br>🙈 The votes are hidden for now.' : ''}</p>
     ${canEdit ? `<div class="row" style="margin-top:8px"><button class="tb sm${v.show ? ' on' : ''}" data-vshow>${v.show ? '👁 VOTES SHOWN' : '🙈 VOTES HIDDEN'}</button>
       <button class="tb sm${ended ? '' : ' red'}" data-vopen>${ended ? '🔓 OPEN VOTING AGAIN' : '🏁 END VOTING'}</button>${ended ? `<button class="tb sm" data-vlk>🎬 ${lk ? 'CHANGE THE RESULTS VIDEO' : 'LINK THE RESULTS VIDEO'}</button>` : ''}<button class="tb sm" data-vedit>✏️ CHANGE THE VOTE</button><button class="tb sm" data-vrem>🗑 REMOVE VOTE</button></div>` : ''}</div>`;
   box.querySelectorAll('[data-vote]').forEach(x => x.onclick = async () => {
@@ -3161,6 +3161,6 @@ run(async () => {
 });
 </script>
 <script src="flip.js?v=3"></script>
-<script src="tube.js?v=1"></script>
+<script src="tube.js?v=2"></script>
 </body>
 </html>
