@@ -132,22 +132,31 @@ button.on{background:#e7c46a;color:#111;border-color:#e7c46a}
 </script>
 
 <div id="bg"></div>
-<a href="/" style="position:fixed;left:14px;top:12px;z-index:21;color:#a79d84;font:14px Inter,sans-serif" id="homeLink">🏠 Back to nwaos.com</a>
 <canvas id="static"></canvas>
 
+<a href="/" style="position:fixed;left:14px;top:12px;z-index:21;color:#a79d84;font:14px Inter,sans-serif" id="homeLink">🏠 Back to nwaos.com</a>
 <div id="menu" class="screen">
   <h1>SEP FOUNDATION 2</h1>
   <p class="sub">Secure. Enclose. Protect.</p>
   <div class="row">
     <button id="bBreach">Breach mode</button>
+    <button id="bGuard" onclick="location.href='guard.html'">Be an SEP or Guard</button>
     <button disabled>Regular mode (coming soon)</button>
   </div>
-  <p class="small">Version 1C · The Jump Scare Update</p>
+  <p class="small">Version 1D · Be an SEP or Guard</p>
   <button id="bLog">📜 Update log</button>
 </div>
 
 <div id="log" class="screen hidden"><div id="logBox">
-  <h2>1C · The Jump Scare Update</h2>
+  <h2>1D · Be an SEP or Guard</h2>
+  <ul style="margin-top:0">
+    <li><b>New mode: Be an SEP or Guard!</b> Everyone starts as a guard. Shoot SEPs to earn <b>damage</b> (your money for upgrades). Your chance to become an SEP goes up the longer you play. When it pops up, pick an SEP or press X to pass.</li>
+    <li><b>8 SEPs to play:</b> Glob, the Scuba Diver, Emmett, the Yeast, Blink Man, the Soul Eater, the Orange Stick Man and the Unseen, each with their own powers.</li>
+    <li><b>The facility:</b> safe zone, Light Containment, the gate zone behind a giant garage door, the kitchen with the <b>People Vending Machine</b>, Heavy Containment, an elevator, and a containment label by every cell.</li>
+    <li>MTF button, the deep announcer, zooming out like Roblox, and practice bots until multiplayer is ready.</li>
+    <li><b>Fixes:</b> Skip now skips the whole opening. The Banana Phone is a real 3D banana now (no more hole).</li>
+  </ul>
+  <h2 style="margin-top:18px">1C · The Jump Scare Update</h2>
   <ul style="margin-top:0">
     <li><b>Soul Eater (E88):</b> about a minute and a half in, it wiggles out of the base and slowly follows you everywhere. Shoot it 4 times (or stab it 3 times) and it flops to the ground, then gets back up about 30 seconds later. If it reaches you, it sucks out your soul.</li>
     <li><b>Jump scares:</b> Blink Man stares at you with wide eyes, the Scuba Diver smacks you with his anchor, the Orange Stick Man pops up and stabs you, the Yeast offers you bread and then eats you, Emmett opens up and eats you, the Unseen blurs your eyes and drags you away, the Banana Phone explodes, and the Soul Eater's face fills your screen.</li>
@@ -642,10 +651,23 @@ const osm={g:new THREE.Group()}; scene.add(osm.g); osm.g.visible=false;
   osm.g.add(chest,head,neck,osm.legL,osm.legR,osm.armL,osm.armR); osm.g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
 }
 function bananaMesh(){
+  /* a realistic banana: a solid swept body with 5 soft ridges, closed ends, a green-ish stem and a brown tip */
   const g=new THREE.Group();
-  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.2,.1,0),new THREE.Vector3(-.1,.02,0),new THREE.Vector3(.05,0,0),new THREE.Vector3(.18,.05,0),new THREE.Vector3(.24,.14,0)]);
-  const b=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.045,10,false),new THREE.MeshStandardMaterial({color:0xf2d23a,roughness:.6,side:THREE.DoubleSide})); g.add(b);
-  const tipM=M(0x4a3520); const t1=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),tipM); t1.position.set(-.2,.1,0); const t2=new THREE.Mesh(new THREE.CylinderGeometry(.015,.025,.07,6),tipM); t2.position.set(.255,.18,0); t2.rotation.z=-.6; g.add(t1,t2);
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.23,.13,0),new THREE.Vector3(-.13,.03,0),new THREE.Vector3(.02,0,0),new THREE.Vector3(.16,.04,0),new THREE.Vector3(.25,.15,0)]);
+  const N=48, R=14, pos=[], col=[], idx=[]; const fr=curve.computeFrenetFrames(N,false);
+  const cY=new THREE.Color(0xf3d23c), cG=new THREE.Color(0x9bb33a), cB=new THREE.Color(0x4a3520), c=new THREE.Color();
+  for(let i=0;i<=N;i++){ const t=i/N, p=curve.getPointAt(t), n=fr.normals[i], bn=fr.binormals[i];
+    let r=.05*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.08)),.55); if(t>.88){ r=Math.max(.012,.05*Math.pow(Math.sin(Math.PI*.95),.55)*(1-(t-.88)/.12*.7)); } if(i===0) r=0;
+    for(let j=0;j<=R;j++){ const th=j/R*Math.PI*2, rr=r*(1+.07*Math.cos(th*5)), x=Math.cos(th)*rr, y=Math.sin(th)*rr;
+      pos.push(p.x+n.x*x+bn.x*y, p.y+n.y*x+bn.y*y, p.z+n.z*x+bn.z*y);
+      c.copy(cY); if(t>.75) c.lerp(cG,(t-.75)/.25*.8); if(t<.06) c.lerp(cB,1-t/.06); const sp=Math.random()<.04?.75:1; col.push(c.r*sp,c.g*sp,c.b*sp); } }
+  for(let i=0;i<N;i++) for(let j=0;j<R;j++){ const a=i*(R+1)+j, b=a+R+1; idx.push(a,b,a+1, b,b+1,a+1); }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const body=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,side:THREE.DoubleSide})); g.add(body);
+  const end=curve.getPointAt(1), dir=curve.getTangentAt(1);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.011,.016,.05,8),new THREE.MeshStandardMaterial({color:0x6b6a2a,roughness:.8}));
+  stem.position.copy(end).addScaledVector(dir,.02); stem.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir); g.add(stem);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,.006,8),new THREE.MeshStandardMaterial({color:0x3a2a18})); cap.position.copy(end).addScaledVector(dir,.046); cap.quaternion.copy(stem.quaternion); g.add(cap);
   return g;
 }
 /* The Yeast (E24): Eli's drawing on the front of a puffy 3D bag. Its rips are slits that tear open into eyes and a mouth */
@@ -886,13 +908,13 @@ function staticOn(){ const c=$('static'); c.width=160; c.height=100; c.style.opa
 const boatYaw=()=>Math.atan2(-(boat.position.x-S.pos.x),-(boat.position.z-S.pos.z));
 function hillScene(){
   introTimers.forEach(t=>{clearTimeout(t);clearInterval(t);}); introTimers=[]; try{ speechSynthesis.cancel(); }catch(e){}
-  $('static').style.opacity=0; $('news').classList.add('hidden'); $('wake').classList.add('hidden'); $('skip').classList.add('hidden');
+  $('static').style.opacity=0; $('news').classList.add('hidden'); $('wake').classList.add('hidden'); $('skip').classList.remove('hidden');
   $('hud').classList.remove('hidden'); $('bars').classList.add('hidden'); $('hotbar').classList.add('hidden'); $('obj').textContent='';
   S.phase='boat'; S.t=0;
   msg('You look outside. The evacuation boat is already out at sea.',4.2);
 }
-function boom(){
-  sfx.boom(); $('flash').style.transition='none'; $('flash').style.background='#fff'; $('flash').style.opacity=1;
+function boom(quiet){
+  if(!quiet) sfx.boom(); $('flash').style.transition='none'; $('flash').style.background='#fff'; $('flash').style.opacity=1;
   requestAnimationFrame(()=>{ $('flash').style.transition='opacity 2.5s'; $('flash').style.opacity=0; });
   hill.visible=false; base.visible=true; bubble.visible=false; boomLight.intensity=400;
   for(let i=0;i<40;i++){ const m=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(.3,1.1)),M(0x3a2f25)); m.position.set(rand(-6,6),rand(4,10),rand(-6,6)); scene.add(m); debris.push({m,v:new THREE.Vector3(rand(-14,14),rand(10,26),rand(-14,14))}); }
@@ -907,13 +929,25 @@ function lightsOut(){
   redLights.forEach(l=>l.intensity=14);
   hit(80,.6,.5,'sine');
   msg('...and then someone flipped the Sun Switch.',4);
-  setTimeout(()=>{ if(!S||S.over) return; flash.visible=true; handG.visible=true; hit(1800,.05,.3,'noise'); msg('Click. At least you have your flashlight.',3); },2200);
-  setTimeout(()=>{ if(!S||S.over) return; beginPlay(); },5200);
+  setTimeout(()=>{ if(!S||S.over||S.phase!=='lightsout') return; flash.visible=true; handG.visible=true; hit(1800,.05,.3,'noise'); msg('Click. At least you have your flashlight.',3); },2200);
+  setTimeout(()=>{ if(!S||S.over||S.phase!=='lightsout') return; beginPlay(); },5200);
+}
+/* Skip the whole opening: news, boat, Bubble Burster, Sun Switch */
+function skipOpening(){
+  if(S.phase==='intro') hillScene();
+  if(hill.visible) boom(true);
+  for(const d of debris){ d.v.set(0,0,0); d.m.position.y=.3; }
+  $('flash').style.transition='none'; $('flash').style.opacity=0;
+  bubble.visible=false; boomLight.intensity=0;
+  if(hemi.intensity>.5){ hemi.intensity=.3; sun.intensity=0; soft.intensity=20; hutLight.intensity=4; towerGlow.intensity=3; scene.background=new THREE.Color(0x03050a); scene.fog=new THREE.FogExp2(0x03050a,.028); redLights.forEach(l=>l.intensity=14); }
+  flash.visible=true; handG.visible=true; camera.rotation.set(0,0,0);
+  $('skip').classList.add('hidden'); $('msg').textContent='';
+  beginPlay();
 }
 const okCell=(x,z)=>{ const i=gIdx(x,z); return i>=0&&!gBlocked[i]&&gDist[i]<1e9; };
 const nearOk=(x,z)=>{ for(let r=0;r<14;r+=.5) for(let a=0;a<6.28;a+=.35){ const X=x+Math.cos(a)*r, Z=z+Math.sin(a)*r; if(okCell(X,Z)) return {x:X,z:Z}; } return {x,z}; };
 function beginPlay(){
-  S.phase='play'; $('bars').classList.remove('hidden'); $('hotbar').classList.remove('hidden');
+  S.phase='play'; $('skip').classList.add('hidden'); $('bars').classList.remove('hidden'); $('hotbar').classList.remove('hidden');
   bm.g.visible=sp.g.visible=glob.visible=true;
   // make sure nobody (and no paper) starts in a closed-off pocket of rubble
   flood(S.pos.x,S.pos.z);
@@ -923,7 +957,7 @@ function beginPlay(){
   msg('Find 10 radio pieces in the houses. Read the code papers in the base. Climb the radio tower and call for help.',7);
   updObj(); playing=true; if(!isTouch && turnMode==='mouse') $('hint').classList.remove('hidden'); else if(isTouch){ $('touch').classList.remove('hidden'); document.body.classList.add('touchui'); }
 }
-$('skip').onclick=()=>{ if(S && S.ending && !S.ending.done){ $('blink').style.transition='none'; $('blink').style.opacity=1; finishEnding(); return; } if(S && S.phase==='intro'){ hillScene(); } };
+$('skip').onclick=()=>{ if(S && S.ending && !S.ending.done){ $('blink').style.transition='none'; $('blink').style.opacity=1; finishEnding(); return; } if(S && ['intro','boat','turn','bubble','lightsout'].includes(S.phase)){ skipOpening(); } };
 $('bPlay').onclick=()=>{ audio(); unlockAudio(); const h=document.getElementById('homeLink'); if(h) h.style.display='none'; startIntro(); };
 $('seScare').src=SE_SCARE;
 $('bLog').onclick=()=>$('log').classList.remove('hidden');
@@ -1853,7 +1887,7 @@ function update(dt){
   if(S.phone>0){ S.phone-=dt; $('timer').classList.remove('hidden'); $('timer').textContent='🍌 '+Math.ceil(S.phone);
     if(S.phone<=0){ stopGibber(); if(phoneHeld){ camera.remove(phoneHeld); phoneHeld=null; }
       endGame(false,'Your brain exploded.','You answered the Banana Phone. Never answer the Banana Phone.','banana'); return; } }
-  else { const bn=items.find(i=>i.type==='banana'&&!i.taken); if(bn){ S.ringT=(S.ringT||3)-dt; if(S.ringT<=0){ S.ringT=rand(5,9); ringPhone(bn.x,bn.z); } } }
+  else { const bn=items.find(i=>i.type==='banana'&&!i.taken); if(bn){ S.ringT=(S.ringT||3)-dt; if(S.ringT<=0){ S.ringT=rand(5,9); ringPhone(bn.x,bn.z); S.ringShake=1.1; } const bb=bn.m.children[2]; if(bb){ S.ringShake=Math.max(0,(S.ringShake||0)-dt); bb.rotation.z=S.ringShake>0?Math.sin(S.playT*60)*.12:0; bb.position.y=.8+(S.ringShake>0?Math.abs(Math.sin(S.playT*45))*.03:0); } } }
   if(S.over) return;
 
   /* Spikester */
