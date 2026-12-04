@@ -1094,7 +1094,7 @@ function update(dt) {
   }
 
   // jump OVER the void trophy holding a cloud: the cloud catches you... and you can FLY
-  if (inVoid && p.carry === "cloud" && !p.onGround && Math.abs(p.x - VOID_TROPHY_X) < 30 && p.y < 2390 && p.y > 2150) {
+  if (inVoid && p.carry === "cloud" && !p.onGround && Math.abs(p.x - VOID_TROPHY_X) < 40 && p.y < 2392 && p.y > 1600) {   // (a super jump goes WAY up)
     p.fly = true; p.carry = null; p.vy = 0; flash = .3;
     burst(p.x, p.y, "255,255,255");
     popups.push({ text: "The cloud caught you! You can FLY!", x: p.x, y: p.y - 90, life: 2.6 });
