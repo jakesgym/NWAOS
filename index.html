@@ -1581,7 +1581,7 @@ try {
   try { rtdb = (altMode ? alt : main).database(); } catch (e) { console.warn('live games offline', e); }
 } catch (e) { console.warn('Database offline', e); }
 const FV = () => firebase.firestore.FieldValue;
-const DB = { comments: [], picsApproved: {}, picsMine: {}, posts: [], votes: {}, poll: {}, users: [], profiles: {}, grants: {}, golden: {} };
+const DB = { comments: [], picsApproved: {}, picsMine: {}, posts: [], votes: {}, poll: {}, users: [], profiles: {}, grants: {}, golden: {}, anims: [] };
 let ME = null;   // { uid, username, status, admin } when logged in
 const emailFor = name => name.trim().toLowerCase() + '@' + CONFIG.accountDomain;
 
@@ -1627,6 +1627,7 @@ const MORE_GAMES = [
   { id: 'trophy', href: '/trophy/', icon: '🏆', name: 'GET THE TROPHY', cls: 'red' },
   { id: 'sep2', href: '/sep2/', icon: '🧪', name: 'SEP FOUNDATION 2', cls: 'yellow', note: 'approved accounts' },
   { id: 'animate', href: '/makeyourown/', icon: '🎬', name: 'MAKE YOUR OWN NWAOS EPISODE', cls: 'red' },
+  { id: 'animgallery', href: '/makeyourown/?gallery=1', icon: '🌍', name: "WATCH PEOPLE'S NWAOS ANIMATIONS", cls: 'yellow' },
 ];
 function renderPins() {
   const pins = store.get('pins', []) || [];
@@ -1667,6 +1668,11 @@ function startLiveData() {
     DB.grants = {}; q.docs.forEach(d => { DB.grants[d.id] = d.data(); });
     renderComments(); checkNewBadges(); renderLeaderboard();
   }, oops('grants'));
+  // published animations from Make Your Own NWAOS Episode (only the approved ones): heart balloons count for the animation badges
+  db.collection('anims').where('status', '==', 'approved').onSnapshot(q => {
+    DB.anims = q.docs.map(d => { const a = d.data(); return { uid: a.uid, likes: a.likes || {}, ready: a.ready }; });
+    checkNewBadges(); renderLeaderboard();
+  }, oops('anims'));
   db.collection('golden').onSnapshot(q => {   // Golden Clickers the creator gave out
     DB.golden = {}; q.docs.forEach(d => { DB.golden[d.id] = d.data(); });
     goldenChanged();
@@ -4411,6 +4417,10 @@ const BADGES = [
   { id: 'lava-master',        name: 'Lava Master',       how: 'Win 10 rounds of Lava Ball' },
   { id: 'claustrophobic',     name: 'Claustrophobic',    how: 'Pop by getting squished by the wall in Lava Ball' },
   { id: 'crowded-win',        name: 'Crowded Win',       how: 'Win a Lava Ball round with 10 players (at least 3 real people, you included)' },
+  // Make Your Own NWAOS Episode (nwaos.com/makeyourown): heart balloons on animations, not post hearts
+  { id: 'animator',           name: 'Animator',          how: 'Get an animation approved in the 🌍 GALLERY of Make Your Own NWAOS Episode' },
+  { id: 'loved-animation',    name: 'Loved Animation',   how: 'Get 10 heart balloons on one published animation' },
+  { id: 'famous-animator',    name: 'Famous Animator',   how: 'Get 50 heart balloons on all your published animations together' },
   // voice actor badges: the voice actor (and the creator) has it, and can give it to as many people as they want
   { id: 'gd-voice',           name: 'Voice of GD',          how: 'Given by the voice of GD', owner: 'KdFwcEPy3RadC3UzGCALIWHLUP53' },
   { id: 'p2763-voice',        name: 'Voice of Piece 2763',  how: 'Given by the voice of Piece 2763', owner: 'Jw8Q90FYWfWETAzSNZtvkHYNrya2' },
@@ -4496,7 +4506,14 @@ function heartTotals() {
     if (c.starred) picked[c.uid] = true;
     if (c.bobpick) bobpicked[c.uid] = true;
   }
-  return { total, best, artist, picked, bobpicked };
+  // heart balloons on published animations (your own heart doesn't count). Separate from post hearts.
+  const animTotal = {}, animBest = {}, animator = {};
+  for (const a of DB.anims || []) {
+    if (!a.ready) continue;
+    const n = Object.keys(a.likes || {}).filter(u => u !== a.uid).length;
+    animator[a.uid] = true; animTotal[a.uid] = (animTotal[a.uid] || 0) + n; animBest[a.uid] = Math.max(animBest[a.uid] || 0, n);
+  }
+  return { total, best, artist, picked, bobpicked, animTotal, animBest, animator };
 }
 // who holds each "only one person" badge right now (creator never counts; needs an approved account = a profile)
 function badgeHolders() {
@@ -4541,6 +4558,9 @@ function badgesOf(uid, holders = badgeHolders()) {
   if ((s.lavaWins || 0) >= 10) got.push('lava-master');
   if (s.claus) got.push('claustrophobic');
   if (s.crowded) got.push('crowded-win');
+  if (H.animator && H.animator[uid]) got.push('animator');
+  if ((H.animBest && H.animBest[uid] || 0) >= 10) got.push('loved-animation');
+  if ((H.animTotal && H.animTotal[uid] || 0) >= 50) got.push('famous-animator');
   for (const b of BADGES) if (b.owner && (b.owner === uid || DB.grants[b.id + '_' + uid])) got.push(b.id);
   return got;
 }

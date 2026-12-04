@@ -29,6 +29,23 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .tb.lb{flex-direction:column;gap:0;padding:2px 8px;min-width:46px;justify-content:center;line-height:1}
 .tb.lb b{font-size:17px;line-height:1.1}
 .tb.lb small{font-size:7.5px;letter-spacing:.02em;margin-top:2px}
+.tb{position:relative}
+.badge{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;border:2px solid var(--ink);font-style:normal;font-size:11px;line-height:16px;text-align:center;padding:0 4px}
+.gcard{display:flex;gap:10px;align-items:center;border:3px solid var(--ink);border-radius:12px;background:#fff;padding:8px;margin-bottom:8px;flex-wrap:wrap}
+.gcard img{width:128px;height:72px;object-fit:cover;border:2px solid var(--ink);border-radius:6px;background:#fff;flex:0 0 auto}
+.gcard .info{flex:1;min-width:140px}
+.gcard .info b{display:block;font-family:var(--title);font-size:13px}
+.gcard .info small{font-family:var(--hand);font-size:16px}
+.tagw{display:inline-block;font-family:var(--title);font-size:9px;font-weight:900;border:2px solid var(--ink);border-radius:6px;padding:1px 5px;margin-left:4px;background:var(--yellow)}
+.tagw.red{background:var(--red);color:#fff}.tagw.green{background:var(--green);color:#fff}
+.player{width:100%;border:3px solid var(--ink);border-radius:10px;background:#111;display:block}
+.votebox{border:3px solid var(--ink);border-radius:14px;background:#fff7c2;padding:10px 12px;margin-top:10px}
+.votebox .vmsg{font-family:var(--hand);font-size:22px;margin:0 0 8px}
+.vchoice{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.vchoice .tb{flex:0 0 auto}
+.vbar{flex:1;height:22px;border:2px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden;position:relative}
+.vbar div{height:100%;background:var(--green)}
+.vbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-family:var(--title);font-size:11px;font-weight:900}
 .side{grid-area:side;display:none;flex-direction:column;background:#fff;border-left:3px solid var(--ink);overflow:hidden;min-width:0}
 .sideh{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-bottom:3px solid var(--ink);background:var(--yellow)}
 .sideh b{font-family:var(--title);font-size:12px}
@@ -199,6 +216,7 @@ input[type=range]{accent-color:var(--red)}
     <button class="tb lb green" id="playBtn" data-cid="play" title="Play (space)"><b id="playIc">▶</b><small id="playLbl">PLAY</small></button>
     <button class="tb lb" id="fpsBtn" data-cid="fps" title="Speed"><b id="fpsNum">12</b><small>SPEED (FPS)</small></button>
     <button class="tb lb" id="soundBtn" data-cid="sound" title="Sounds and voices"><b>🔊</b><small>SOUND</small></button>
+    <button class="tb lb" id="galBtn" data-cid="gallery" title="Watch animations people published, and publish yours"><b>🌍</b><small>GALLERY</small><i class="badge" id="galCount" hidden></i></button>
     <button class="tb lb" id="bgBtn" data-cid="bg" title="Background"><b>🖼️</b><small>BACKGROUND</small></button>
     <button class="tb lb" id="setBtn" data-cid="settings" title="Settings"><b>⚙️</b><small>SETTINGS</small></button>
     <button class="tb lb" id="moreTop" title="Buttons you hid"><b>⋯</b><small>MORE</small></button>
@@ -263,6 +281,9 @@ input[type=range]{accent-color:var(--red)}
 <div class="toast" id="toast"></div>
 <div id="sheets"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -620,7 +641,7 @@ async function saveNow() {
   if (!P) return;
   P.updated = Date.now();
   const cover = (P.frames.find(f => f.comp && f.thumb) || P.frames[0]).thumb || null;
-  await saveRecord({ id: P.id, v: 2, cover, name: P.name, fps: P.fps, cw: CW, ch: CH, sw: SW, sh: SH, bg: { color: P.bg.color, img: P.bg.img || null, src: P.bg.src || null },
+  await saveRecord({ id: P.id, v: 2, cover, from: P.from || null, name: P.name, fps: P.fps, cw: CW, ch: CH, sw: SW, sh: SH, bg: { color: P.bg.color, img: P.bg.img || null, src: P.bg.src || null },
     layers: P.layers, sel, onion: onion(), sounds: P.sounds.map(x => ({ id: x.id, name: x.name, blob: x.blob, frame: x.frame, vol: x.vol, dur: x.dur, ofs: x.ofs || 0, len: x.len, mute: !!x.mute, lock: !!x.lock })), created: P.created, updated: P.updated,
     frames: P.frames.map(f => ({ id: f.id, hold: f.hold, cam: f.cam, data: f.data, comp: f.comp, view: f.view, thumb: f.thumb, stale: f.stale, vstale: f.vstale })) });
 }
@@ -2563,9 +2584,12 @@ function openExport() {
       <button class="tb red" id="goVid">🎬 MAKE VIDEO</button></div>` : `<p class="note">(This browser can't make videos. Try a GIF!)</p>`}
     <h3>🖼️ GIF</h3><p class="note">A picture that moves, and loops forever. (No sound.)</p>
     <div class="row"><select id="gsz"><option value="0.5">SMALL (half size)</option><option value="1">BIG (full size)</option></select><button class="tb blue" id="goGif">🖼️ MAKE GIF</button></div>
+    <h3>🌍 PUBLISH TO THE NWAOS GALLERY</h3><div class="row"><button class="tb red" id="goPub">📤 PUBLISH</button><button class="tb" id="goGal">🌍 SEE THE GALLERY</button></div>
     <h3>📷 JUST THIS FRAME</h3><div class="row"><button class="tb" id="goPng">📷 SAVE FRAME ${cur.i + 1}</button></div>
     <div id="exOut"></div>`);
   const out = b.querySelector('#exOut');
+  b.querySelector('#goPub').onclick = () => { b.close(); publishSheet(); };
+  b.querySelector('#goGal').onclick = () => { b.close(); gallerySheet('all'); };
   const busy = on => b.querySelectorAll('#goVid,#goGif,#goPng').forEach(x => x.disabled = on);
   const bar = () => { out.innerHTML = `<div class="progress"><div id="pbar"></div></div><p class="note" id="pmsg">Making it…</p>`; return p => { const d = out.querySelector('#pbar'); if (d) d.style.width = Math.round(p * 100) + '%'; }; };
   const done = (blob, ext) => {
@@ -2656,6 +2680,314 @@ function lzw(ix, min) {
   return out;
 }
 
+
+/* =====================================================================
+   🌍 GALLERY: publish your animation; an admin (Eli or Bob) approves it,
+   then everyone can watch it. Makers can add a vote under it.
+   Stored in Firestore: anims/{id} (+ chunks with the pictures and sound, + votes).
+   ===================================================================== */
+const FB = { apiKey: 'AIzaSyB5w-Jf6PyAUIVlRA7YrroTd3gokDiUIKE', authDomain: 'nwaos-65265.firebaseapp.com', projectId: 'nwaos-65265', storageBucket: 'nwaos-65265.firebasestorage.app',
+  messagingSenderId: '479121092839', appId: '1:479121092839:web:c5d09145b026db384db242' };
+const MODS = ['nwaosmaker372', 'bob'];
+let ME = null, fdb = null;
+try {
+  const app = firebase.initializeApp(FB); fdb = app.firestore();
+  app.auth().onAuthStateChanged(async u => {
+    if (!u) { ME = null; galBadge(); return; }
+    let name = (u.email || '').split('@')[0], status = 'new';
+    try { const d = await fdb.collection('users').doc(u.uid).get(); if (d.exists) { name = d.data().username || name; status = d.data().status || 'new'; } } catch {}
+    ME = { uid: u.uid, username: name, status, mod: MODS.includes((u.email || '').split('@')[0].toLowerCase()) };
+    galBadge();
+  });
+} catch (e) { console.warn('accounts offline', e); }
+async function galBadge() {
+  const el = $('#galCount'); if (!el) return;
+  if (!ME || !ME.mod || !fdb) { el.hidden = true; return; }
+  try { const q = await fdb.collection('anims').where('status', '==', 'waiting').get(); el.textContent = q.size; el.hidden = !q.size; } catch { el.hidden = true; }
+}
+const timeOf = a => a.time && a.time.toMillis ? a.time.toMillis() : 0;
+function ago(ms) {
+  if (!ms) return 'just now'; const s2 = (Date.now() - ms) / 1000, u = [[31536000, 'year'], [2592000, 'month'], [604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'minute']];
+  for (const [n, w] of u) if (s2 >= n) { const k = Math.floor(s2 / n); return `${k} ${w}${k > 1 ? 's' : ''} ago`; }
+  return 'just now';
+}
+const CREDITS = { copied: '⧉ Copied from', parts: '✂️ Uses parts from', inspired: '💡 Inspired by', own: '✓ All their own work' };
+// who it came from: what an admin set, or (if nobody set it) the animation it was copied from in the studio
+function creditLine(a) {
+  const c = a.credit;
+  if (c && c.type === 'own') return `<span class="tagw green">${CREDITS.own}</span>`;
+  if (c && CREDITS[c.type]) return `<span class="tagw">${CREDITS[c.type]} ${esc(c.name || '?')}</span>`;
+  if (a.from) return `<span class="tagw">⧉ Copied from ${esc(a.from.name)}${a.from.title ? '’s “' + esc(a.from.title) + '”' : ''}</span>`;
+  return '';
+}
+const heartsOf = a => Object.keys(a.likes || {}).length;
+const HB = '<img src="/images/pfp/heart-balloon.jpg" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:middle;border:2px solid #111;object-fit:cover">';
+$('#galBtn').onclick = () => gallerySheet('all');
+async function gallerySheet(tab) {
+  if (playing) stopPlay();
+  const b = sheet(`${X}<h2>🌍 GALLERY</h2>
+    <div class="tabs"><button class="tb${tab === 'all' ? ' on' : ''}" data-gt="all">🌍 EVERYONE'S</button>${ME ? `<button class="tb${tab === 'mine' ? ' on' : ''}" data-gt="mine">⭐ MINE</button>` : ''}${ME && ME.mod ? `<button class="tb${tab === 'wait' ? ' on' : ''}" data-gt="wait">⏳ WAITING FOR YOU</button>` : ''}
+      <button class="tb red" id="gPub">📤 PUBLISH "${esc(P.name)}"</button></div>
+    <div id="gList"><p class="note">Loading…</p></div>`);
+  b.querySelectorAll('[data-gt]').forEach(x => x.onclick = () => { b.close(); gallerySheet(x.dataset.gt); });
+  b.querySelector('#gPub').onclick = () => { b.close(); publishSheet(); };
+  const list = b.querySelector('#gList');
+  if (!fdb) { list.innerHTML = '<p class="note">The gallery needs the internet.</p>'; return; }
+  try {
+    let q = fdb.collection('anims');
+    q = tab === 'mine' ? q.where('uid', '==', ME.uid) : q.where('status', '==', tab === 'wait' ? 'waiting' : 'approved');
+    const docs = (await q.get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.ready || tab !== 'all').sort((x, y) => timeOf(y) - timeOf(x));
+    if (!docs.length) { list.innerHTML = `<p class="note">${tab === 'wait' ? 'Nothing waiting. 🎉' : tab === 'mine' ? "You haven't published anything yet. Tap 📤 PUBLISH!" : 'Nothing here yet. Be the first: tap 📤 PUBLISH!'}</p>`; return; }
+    list.innerHTML = docs.map(a => `<div class="gcard"><img src="${esc(a.thumb || '')}" alt=""><div class="info"><b>${esc(a.title)}</b>
+      <small>by ${esc(a.name)} · ${ago(timeOf(a))} · ${a.frames} frames${a.audio ? ' · 🔊' : ''}${a.vote ? ' · 🗳️ vote' : ''} · ${HB} ${heartsOf(a)}${a.copyable ? ' · ⧉ can be copied' : ''}</small> ${creditLine(a)}
+      ${a.status === 'waiting' ? '<span class="tagw">⏳ WAITING FOR APPROVAL</span>' : a.status === 'rejected' ? '<span class="tagw red">NOT APPROVED</span>' : tab === 'mine' ? '<span class="tagw green">✓ PUBLIC</span>' : ''}${!a.ready ? '<span class="tagw red">UPLOAD DIDN\'T FINISH</span>' : ''}</div>
+      <button class="tb green" data-watch="${a.id}">▶ WATCH</button>
+      ${ME && ME.mod && a.status !== 'approved' ? `<button class="tb blue" data-appr="${a.id}">✓ APPROVE</button>` : ''}${ME && ME.mod && a.status === 'waiting' ? `<button class="tb" data-rej="${a.id}">✕ SAY NO</button>` : ''}</div>`).join('');
+    list.querySelectorAll('[data-watch]').forEach(x => x.onclick = () => { b.close(); watchSheet(docs.find(a => a.id === x.dataset.watch), tab); });
+    list.querySelectorAll('[data-appr]').forEach(x => x.onclick = () => { b.close(); creditSheet(docs.find(a => a.id === x.dataset.appr), true, () => gallerySheet(tab)); });
+    list.querySelectorAll('[data-rej]').forEach(x => x.onclick = async () => { x.disabled = true; try { await fdb.collection('anims').doc(x.dataset.rej).update({ status: 'rejected' }); toast('It stays hidden.'); b.close(); galBadge(); gallerySheet(tab); } catch { toast("Couldn't do that."); x.disabled = false; } });
+  } catch (e) { console.warn(e); list.innerHTML = '<p class="note">The gallery couldn\'t load. (It may not be switched on yet.)</p>'; }
+}
+
+/* a vote under an animation: the maker types the message and the choices */
+function voteEditor(box, v) {
+  v = v ? JSON.parse(JSON.stringify(v)) : { msg: 'Vote to save!', choices: ['', ''], show: false, open: true };
+  const paint = () => {
+    box.innerHTML = `<input class="field" data-vm maxlength="120" value="${esc(v.msg)}" placeholder="What should people vote for? (like: Vote to save!)">
+      <div style="margin-top:8px">${v.choices.map((c, i) => `<div class="row" style="margin-bottom:6px"><input class="field" style="flex:1;width:auto" data-vc="${i}" maxlength="30" value="${esc(c)}" placeholder="Choice ${i + 1} (like a character's name)">
+        ${v.choices.length > 2 ? `<button class="tb sm" data-vx="${i}">✕</button>` : ''}</div>`).join('')}</div>
+      <div class="row">${v.choices.length < 12 ? '<button class="tb sm green" data-va>＋ ONE MORE</button>' : ''}</div>
+      <label class="check"><input type="checkbox" data-vs ${v.show ? 'checked' : ''}> SHOW HOW MANY VOTES EACH ONE HAS (off = hidden, so nobody finds out by accident)</label>`;
+    box.querySelector('[data-vm]').oninput = e => v.msg = e.target.value;
+    box.querySelectorAll('[data-vc]').forEach(x => x.oninput = () => v.choices[+x.dataset.vc] = x.value);
+    box.querySelectorAll('[data-vx]').forEach(x => x.onclick = () => { v.choices.splice(+x.dataset.vx, 1); paint(); });
+    const add = box.querySelector('[data-va]'); if (add) add.onclick = () => { v.choices.push(''); paint(); };
+    box.querySelector('[data-vs]').onchange = e => v.show = e.target.checked;
+  };
+  paint();
+  return () => { const ch = v.choices.map(c => c.trim().slice(0, 30)).filter(Boolean); if (ch.length < 2) return null; return { msg: v.msg.trim().slice(0, 120), choices: ch, show: !!v.show, open: v.open !== false }; };
+}
+
+/* 📤 publish: the camera's pictures (small JPEGs) + one mixed sound track, in chunks */
+function publishSheet() {
+  if (!ME) {
+    sheet(`${X}<h2>📤 PUBLISH</h2><p class="note">You need to be logged in to publish. Log in on the NWAOS site (same device), then come back. Your animations are still here.</p>
+      <div class="row"><a class="tb red" href="/">🔑 LOG IN ON NWAOS.COM</a></div>`); return;
+  }
+  if (ME.status === 'banned') { toast("This account can't publish."); return; }
+  const b = sheet(`${X}<h2>📤 PUBLISH</h2><p class="note">${ME.mod ? 'You\'re an admin, so it goes public right away.' : 'It goes to Eli (or Bob) first. Once they approve it, everyone can watch it in the 🌍 GALLERY.'} It goes up as it is now: ${P.frames.length} frames${P.sounds.filter(x => !x.mute).length ? ' with sound' : ''}.</p>
+    <h3>NAME</h3><input class="field" id="pTitle" maxlength="60" value="${esc(P.name)}">
+    ${P.from ? `<p class="note">⧉ This was copied from ${esc(P.from.name)}’s “${esc(P.from.title || '')}”, so it will say that.</p>` : ''}
+    <label class="check"><input type="checkbox" id="pCopy"> LET PEOPLE COPY IT INTO THEIR STUDIO</label>
+    <label class="check"><input type="checkbox" id="pVote"> ADD A VOTE UNDER IT</label>
+    <div id="pVoteBox" hidden></div>
+    <div class="row" style="margin-top:10px"><button class="tb red" id="pGo">📤 PUBLISH IT</button></div><div id="pOut"></div>`);
+  let getVote = null;
+  b.querySelector('#pVote').onchange = e => { const box = b.querySelector('#pVoteBox'); box.hidden = !e.target.checked; if (e.target.checked && !getVote) getVote = voteEditor(box); };
+  b.querySelector('#pGo').onclick = () => {
+    const title = b.querySelector('#pTitle').value.trim().slice(0, 60) || P.name;
+    let vote = null;
+    if (b.querySelector('#pVote').checked) { vote = getVote && getVote(); if (!vote) return toast('A vote needs at least 2 choices.'); }
+    b.querySelector('#pGo').disabled = true; const out = b.querySelector('#pOut');
+    out.innerHTML = '<div class="progress"><div id="pBar"></div></div><p class="note" id="pMsg">Getting it ready…</p>';
+    const prog = (f, m) => { const d = out.querySelector('#pBar'); if (d) d.style.width = Math.round(f * 100) + '%'; if (m) out.querySelector('#pMsg').textContent = m; };
+    run(async () => {
+      const copyable = b.querySelector('#pCopy').checked;
+      try { await publish(title, vote, prog, copyable); b.close(); toast(ME.mod ? '🌍 Published! Everyone can see it.' : '📤 Sent! It shows up for everyone once it\'s approved.', 4000); galBadge(); }
+      catch (e) { console.error(e); prog(0, '😕 It didn\'t publish: ' + (e && e.code === 'permission-denied' ? "the gallery isn't switched on yet, or this account can't publish." : 'maybe the internet dropped. Try again.')); b.querySelector('#pGo').disabled = false; }
+    });
+  };
+}
+async function publish(title, vote, prog, copyable) {
+  clearTimeout(commitT); await commit(); await ensureComps(); await loadSoundBufs();
+  const n = P.frames.length;
+  // pictures: try smaller/lower quality until it fits
+  let frames = null, w = 0, h = 0;
+  for (const [maxW, q] of [[480, .72], [400, .62], [320, .55], [240, .5]]) {
+    w = Math.min(maxW, CW); h = Math.round(w * CH / CW); const c = newCv(w, h), g = c.getContext('2d'); frames = []; let total = 0;
+    for (let i = 0; i < n; i++) { const im = await decode(P.frames[i].view); g.fillStyle = P.bg.color || '#fff'; g.fillRect(0, 0, w, h); if (im) { g.drawImage(im, 0, 0, w, h); im.close && im.close(); } const u = c.toDataURL('image/jpeg', q); frames.push(u); total += u.length; prog(i / n * .5, `Getting the pictures ready (${i + 1}/${n})…`); if (i % 8 === 0) await wait(0); }
+    if (total < 11e6) break;
+  }
+  // sound: everything mixed into one track
+  let audio = '';
+  const live = P.sounds.filter(x => !x.mute && x._buf);
+  if (live.length) {
+    prog(.5, 'Mixing the sound…');
+    const rate = 16000, secs = totalTicks() / P.fps, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OC(1, Math.max(1, Math.ceil(rate * secs)), rate);
+    scheduleSounds(oc, oc.destination, 0, 0, live);
+    const buf = await new Promise((res, rej) => { const p = oc.startRendering(); if (p && p.then) p.then(res, rej); else oc.oncomplete = e => res(e.renderedBuffer); });
+    const blob = wav(buf); audio = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+  }
+  // chunks of up to ~900 KB
+  const chunks = []; let curC = { f: [] }, size = 0;
+  for (const f of frames) { if (size + f.length > 900000 && curC.f.length) { chunks.push(curC); curC = { f: [] }; size = 0; } curC.f.push(f); size += f.length; }
+  chunks.push(curC);
+  for (let i = 0; i < audio.length; i += 900000) chunks.push({ a: audio.slice(i, i + 900000) });
+  if (chunks.length > 20) throw new Error('too big');
+  const tc = newCv(192, Math.round(192 * h / w)), first = P.frames.findIndex(f => f.comp), tim = await decode(P.frames[Math.max(0, first)].view);
+  const tg = tc.getContext('2d'); tg.fillStyle = P.bg.color || '#fff'; tg.fillRect(0, 0, tc.width, tc.height); if (tim) tg.drawImage(tim, 0, 0, tc.width, tc.height);
+  const ref = fdb.collection('anims').doc(), holds = P.frames.map(f => f.hold || 1);
+  const doc = { uid: ME.uid, name: ME.username, title, status: ME.mod ? 'approved' : 'waiting', ready: false, time: firebase.firestore.FieldValue.serverTimestamp(),
+    thumb: tc.toDataURL('image/jpeg', .7), fps: P.fps, w, h, frames: n, holds: holds.some(x => x > 1) ? holds : null, chunks: chunks.length, audio: !!audio, secs: Math.round(totalTicks() / P.fps * 10) / 10 };
+  if (vote) doc.vote = vote;
+  doc.likes = {}; doc.copyable = !!copyable; if (P.from) doc.from = { id: P.from.id, uid: P.from.uid, name: P.from.name, title: P.from.title || '' };
+  prog(.55, 'Uploading…');
+  await ref.set(doc);
+  for (let i = 0; i < chunks.length; i++) { await ref.collection('chunks').doc(String(i).padStart(3, '0')).set(chunks[i]); prog(.55 + (i + 1) / chunks.length * .43, `Uploading (${i + 1}/${chunks.length})…`); }
+  await ref.update({ ready: true }); prog(1, 'Done!');
+}
+
+
+/* 🏷️ admins: say where an animation came from (and approve it) */
+async function creditSheet(a, approving, after) {
+  let people = [];
+  try { people = (await fdb.collection('profiles').get()).docs.map(d => ({ uid: d.id, name: d.data().username })).filter(p => p.name).sort((x, y) => x.name.localeCompare(y.name)); } catch {}
+  const c = a.credit || (a.from ? { type: 'copied', uid: a.from.uid, name: a.from.name } : null);
+  let type = c ? c.type : 'none', who = c && c.uid ? { uid: c.uid, name: c.name } : null;
+  const b = sheet(`${X}<h2>${approving ? '✓ APPROVE' : '🏷️ WHO IT CAME FROM'}: ${esc(a.title)}</h2><p class="note">by ${esc(a.name)}. Did they make it all on their own? This shows under it, so people know.${a.from ? `<br>The studio says it was copied from ${esc(a.from.name)}’s “${esc(a.from.title || '')}”.` : ''}</p>
+    <div class="row">${[['none', 'NOTHING TO SAY'], ['own', '✓ ALL THEIR OWN'], ['copied', '⧉ COPIED FROM…'], ['parts', '✂️ USES PARTS FROM…'], ['inspired', '💡 INSPIRED BY…']].map(([k, t]) => `<button class="tb${type === k ? ' on' : ''}" data-ct="${k}">${t}</button>`).join('')}</div>
+    <div id="cWho"></div>
+    <div class="row" style="margin-top:12px"><button class="tb red" id="cGo">${approving ? '✓ APPROVE IT' : '✓ SAVE'}</button></div>`, null);
+  const whoBox = b.querySelector('#cWho');
+  const paintWho = () => {
+    if (!['copied', 'parts', 'inspired'].includes(type)) { whoBox.innerHTML = ''; return; }
+    whoBox.innerHTML = `<h3>WHICH ACCOUNT?</h3><input class="field" id="cFind" placeholder="Type a name…" value="${who ? esc(who.name) : ''}"><div class="row" id="cList" style="margin-top:6px;max-height:180px;overflow:auto"></div>`;
+    const list = whoBox.querySelector('#cList'), find = whoBox.querySelector('#cFind');
+    const show = () => { const t = find.value.trim().toLowerCase(); list.innerHTML = people.filter(p => !t || p.name.toLowerCase().includes(t)).slice(0, 40).map(p => `<button class="tb sm${who && who.uid === p.uid ? ' on' : ''}" data-pu="${p.uid}">${esc(p.name)}</button>`).join('') || '<span class="note">Nobody with that name. It will say what you typed.</span>';
+      list.querySelectorAll('[data-pu]').forEach(x => x.onclick = () => { const p = people.find(q => q.uid === x.dataset.pu); who = { uid: p.uid, name: p.name }; find.value = p.name; show(); }); };
+    find.oninput = () => { who = null; show(); }; show();
+  };
+  b.querySelectorAll('[data-ct]').forEach(x => x.onclick = () => { type = x.dataset.ct; b.querySelectorAll('[data-ct]').forEach(y => y.classList.toggle('on', y === x)); paintWho(); });
+  paintWho();
+  b.querySelector('#cGo').onclick = async () => {
+    let credit = null;
+    if (type === 'own') credit = { type: 'own' };
+    else if (type !== 'none') { const typed = (b.querySelector('#cFind') || {}).value || ''; if (!who && !typed.trim()) return toast('Pick the account (or type a name).'); credit = { type, uid: who ? who.uid : null, name: who ? who.name : typed.trim().slice(0, 30) }; }
+    const ch = { credit: credit || firebase.firestore.FieldValue.delete() }; if (approving) ch.status = 'approved';
+    try { await fdb.collection('anims').doc(a.id).update(ch); if (credit) a.credit = credit; else delete a.credit; if (approving) a.status = 'approved';
+      toast(approving ? '✓ Approved! Everyone can see it now.' : 'Saved!'); b.close(); galBadge(); after && after(); }
+    catch (e) { console.warn(e); toast("Couldn't save that."); }
+  };
+}
+
+/* ⧉ copy a published animation into your own studio (one layer of pictures + its sound) */
+async function copyIntoStudio(a, imgs, abuf) {
+  if (!imgs.length) return toast("It hasn't loaded yet.");
+  toast('Copying into your studio…', 8000);
+  run(async () => {
+    const ratio = a.w / a.h, size = Object.entries(SIZES).find(([, [w, h]]) => Math.abs(w / h - ratio) < .02);
+    const [cw, ch] = size ? size[1] : [960, Math.round(960 / ratio)], sw = Math.round(cw * STAGE_MUL), sh = Math.round(ch * STAGE_MUL), ox = (sw - cw) / 2, oy = (sh - ch) / 2;
+    const rec = blankProject(('Copy of ' + a.title).slice(0, 40)); Object.assign(rec, { cw, ch, sw, sh, fps: a.fps || 12, from: { id: a.id, uid: a.uid, name: a.name, title: a.title } });
+    const L = rec.layers[0]; L.name = 'Copied from ' + a.name; const top = mkLayer('Layer 2'); rec.layers.push(top); rec.sel = top.id;
+    const c = newCv(sw, sh), g = c.getContext('2d'); rec.frames = [];
+    for (let i = 0; i < imgs.length; i++) {
+      g.clearRect(0, 0, sw, sh); if (imgs[i]) g.drawImage(imgs[i], ox, oy, cw, ch);
+      rec.frames.push({ id: uid(), hold: (a.holds && a.holds[i]) || 1, cam: { x: ox, y: oy, z: 1 }, data: { [L.id]: await toBlob(c) }, comp: null, view: null, thumb: null, stale: true });
+    }
+    if (abuf) { const blob = wav(abuf); rec.sounds = [{ id: uid(), name: 'Sound from ' + a.name, blob, frame: 0, vol: 1, dur: abuf.duration, ofs: 0, len: abuf.duration, mute: false, lock: false }]; }
+    await openProject(rec); await saveNow();
+    toast(`⧉ Copied! It's called "${rec.name}". If you publish it, it will say it was copied from ${a.name}.`, 5000);
+  });
+}
+
+/* ▶ watch one */
+async function watchSheet(a, backTab) {
+  const mine = ME && ME.uid === a.uid, mod = ME && ME.mod;
+  const b = sheet(`<button class="tb close" id="wClose">✕</button><h2>${esc(a.title)}</h2><p class="note">by ${esc(a.name)} · ${ago(timeOf(a))}${a.status !== 'approved' ? ' · <span class="tagw">' + (a.status === 'waiting' ? '⏳ WAITING FOR APPROVAL' : 'NOT APPROVED') + '</span>' : ''} <span id="wCredit">${creditLine(a)}</span></p>
+    <canvas class="player" id="wCv" width="${a.w}" height="${a.h}"></canvas>
+    <div class="row" style="margin-top:8px"><button class="tb green" id="wPlay" disabled>⏳ LOADING…</button>
+      <button class="tb" id="wHeart" ${ME && a.status === 'approved' ? '' : 'disabled'}>${HB} <span id="wHn">${heartsOf(a)}</span></button>
+      ${a.copyable || mine || mod ? '<button class="tb" id="wCopy" disabled>⧉ COPY INTO MY STUDIO</button>' : ''}
+      ${mod && a.status !== 'approved' ? '<button class="tb blue" id="wAppr">✓ APPROVE</button>' : ''}${mod && a.status === 'approved' ? '<button class="tb" id="wHide">🙈 HIDE IT AGAIN</button>' : ''}
+      ${mod ? '<button class="tb" id="wCred">🏷️ WHO IT CAME FROM</button>' : ''}${mine ? `<button class="tb${a.copyable ? ' on' : ''}" id="wCopyable">${a.copyable ? '⧉ PEOPLE CAN COPY IT' : '🔒 NOBODY CAN COPY IT'}</button>` : ''}
+      ${mine || mod ? '<button class="tb" id="wDel">🗑 DELETE</button>' : ''}</div>
+    <p class="note">${a.status === 'approved' ? (ME ? 'Tap the heart balloon to give it one.' : 'Log in on nwaos.com to give heart balloons and vote.') : ''}</p>
+    <div id="wVote"></div>`, () => stopW());
+  b.querySelector('#wClose').onclick = () => { b.close(); gallerySheet(backTab || 'all'); };
+  const cv = b.querySelector('#wCv'), g = cv.getContext('2d'); g.fillStyle = '#111'; g.fillRect(0, 0, cv.width, cv.height);
+  let imgs = [], abuf = null, raf = 0, src = null;
+  const stopW = () => { cancelAnimationFrame(raf); raf = 0; if (src) { try { src.stop(); } catch {} src = null; } const pb = b.querySelector('#wPlay'); if (pb && imgs.length) pb.textContent = '▶ PLAY'; };
+  const holds = a.holds || null, ticks = holds ? holds.reduce((x, y) => x + y, 0) : a.frames;
+  const frameAt = t => { if (!holds) return t; let s2 = 0; for (let i = 0; i < holds.length; i++) { s2 += holds[i]; if (t < s2) return i; } return holds.length - 1; };
+  const play = () => {
+    if (raf) return stopW();
+    b.querySelector('#wPlay').textContent = '■ STOP';
+    const t0 = performance.now();
+    if (abuf) { const c = AC(); src = c.createBufferSource(); src.buffer = abuf; src.loop = true; src.loopEnd = ticks / a.fps; src.connect(c.destination); src.start(); }
+    const tick = () => { const t = Math.floor((performance.now() - t0) / (1000 / a.fps)) % ticks, im = imgs[frameAt(t)]; if (im) g.drawImage(im, 0, 0, cv.width, cv.height); raf = requestAnimationFrame(tick); };
+    tick();
+  };
+  // delete / approve / hide
+  const del = b.querySelector('#wDel');
+  if (del) del.onclick = async () => {
+    if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'SURE? 🗑'; del.classList.add('red'); return; }
+    del.disabled = true; stopW();
+    try { const r = fdb.collection('anims').doc(a.id), ch = await r.collection('chunks').get(); for (const d of ch.docs) await d.ref.delete();
+      try { const vs = await r.collection('votes').get(); for (const d of vs.docs) await d.ref.delete(); } catch {}
+      await r.delete(); toast('Deleted.'); b.close(); galBadge(); gallerySheet(backTab || 'all'); } catch (e) { console.warn(e); toast("Couldn't delete it."); del.disabled = false; }
+  };
+  const ap = b.querySelector('#wAppr'); if (ap) ap.onclick = () => { stopW(); b.close(); creditSheet(a, true, () => gallerySheet(backTab || 'all')); };
+  const cr = b.querySelector('#wCred'); if (cr) cr.onclick = () => { stopW(); b.close(); creditSheet(a, false, () => watchSheet(a, backTab)); };
+  const hb = b.querySelector('#wHeart');
+  if (hb) { const paintH = () => { const on = ME && a.likes && a.likes[ME.uid]; hb.classList.toggle('on', !!on); b.querySelector('#wHn').textContent = heartsOf(a); }; paintH();
+    hb.onclick = async () => { if (!ME) return; const on = a.likes && a.likes[ME.uid], key = 'likes.' + ME.uid;
+      try { await fdb.collection('anims').doc(a.id).update({ [key]: on ? firebase.firestore.FieldValue.delete() : true }); a.likes = { ...(a.likes || {}) }; if (on) delete a.likes[ME.uid]; else a.likes[ME.uid] = true; paintH(); if (!on) toast('🎈 Heart balloon!'); }
+      catch (e) { console.warn(e); toast("Couldn't do that."); } }; }
+  const cy = b.querySelector('#wCopyable'); if (cy) cy.onclick = async () => { try { await fdb.collection('anims').doc(a.id).update({ copyable: !a.copyable }); a.copyable = !a.copyable; cy.classList.toggle('on', a.copyable); cy.textContent = a.copyable ? '⧉ PEOPLE CAN COPY IT' : '🔒 NOBODY CAN COPY IT'; toast(a.copyable ? 'People can copy it into their studio now.' : 'Nobody can copy it now.'); } catch { toast("Couldn't change that."); } };
+  const cp = b.querySelector('#wCopy'); if (cp) cp.onclick = () => { stopW(); b.close(); copyIntoStudio(a, imgs, abuf); };
+  const hd = b.querySelector('#wHide'); if (hd) hd.onclick = async () => { try { await fdb.collection('anims').doc(a.id).update({ status: 'waiting' }); toast('Hidden again.'); hd.remove(); galBadge(); } catch { toast("Couldn't do that."); } };
+  renderVote(b.querySelector('#wVote'), a, mine, mod);
+  // load the pictures and sound
+  try {
+    const q = await fdb.collection('anims').doc(a.id).collection('chunks').get();
+    const docs = q.docs.sort((x, y) => x.id < y.id ? -1 : 1).map(d => d.data()); let au = '';
+    const urls = []; docs.forEach(d => { if (d.f) urls.push(...d.f); if (d.a) au += d.a; });
+    imgs = await Promise.all(urls.map(u => loadImg(u).catch(() => null)));
+    if (imgs[0]) g.drawImage(imgs[0], 0, 0, cv.width, cv.height);
+    if (au) { try { const bin = atob(au.split(',')[1]), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      abuf = await new Promise((res, rej) => { const p = AC().decodeAudioData(arr.buffer, res, rej); if (p && p.then) p.then(res, rej); }); } catch (e) { console.warn('sound', e); } }
+    const pb = b.querySelector('#wPlay'); if (pb) { pb.disabled = false; pb.textContent = '▶ PLAY'; pb.onclick = play; }
+    const cpb = b.querySelector('#wCopy'); if (cpb) cpb.disabled = false;
+  } catch (e) { console.warn(e); const pb = b.querySelector('#wPlay'); if (pb) pb.textContent = "😕 COULDN'T LOAD"; }
+}
+async function renderVote(box, a, mine, mod) {
+  const ref = fdb.collection('anims').doc(a.id), v = a.vote;
+  const canEdit = mine || mod;
+  if (!v) { box.innerHTML = canEdit ? '<div class="row" style="margin-top:10px"><button class="tb" data-vadd>🗳️ ADD A VOTE UNDER IT</button></div>' : ''; const ad = box.querySelector('[data-vadd]'); if (ad) ad.onclick = () => editVote(box, a, mine, mod); return; }
+  const seeAll = v.show || canEdit;
+  let counts = null, myVote = null;
+  try { if (ME) { const d = await ref.collection('votes').doc(ME.uid).get(); if (d.exists) myVote = d.data().c; } } catch {}
+  if (seeAll) { try { counts = v.choices.map(() => 0); (await ref.collection('votes').get()).docs.forEach(d => { const c = d.data().c; if (counts[c] != null) counts[c]++; }); } catch { counts = null; } }
+  const total = counts ? counts.reduce((x, y) => x + y, 0) : 0, canVote = ME && a.status === 'approved' && v.open;
+  box.innerHTML = `<div class="votebox"><p class="vmsg">🗳️ ${esc(v.msg || 'Vote!')}</p>
+    ${v.choices.map((c, i) => `<div class="vchoice"><button class="tb sm${myVote === i ? ' green' : ''}" data-vote="${i}" ${canVote ? '' : 'disabled'}>${myVote === i ? '✓ ' : ''}${esc(c)}</button>
+      ${counts ? `<div class="vbar"><div style="width:${total ? Math.round(counts[i] / total * 100) : 0}%"></div><span>${counts[i]}</span></div>` : ''}</div>`).join('')}
+    <p class="note" style="margin:6px 0 0">${!ME ? 'Log in on nwaos.com to vote.' : !v.open ? '🔒 Voting is closed.' : a.status !== 'approved' ? 'People can vote once it\'s approved.' : myVote != null ? 'You voted! Tap another one to change it.' : 'Tap one to vote.'}
+      ${counts && !v.show ? '<br>🙈 The votes are hidden. Only you' + (mod && !mine ? ' (admins)' : ' and the admins') + ' can see these numbers.' : !counts ? '<br>🙈 The votes are hidden for now.' : ''}</p>
+    ${canEdit ? `<div class="row" style="margin-top:8px"><button class="tb sm${v.show ? ' on' : ''}" data-vshow>${v.show ? '👁 VOTES SHOWN' : '🙈 VOTES HIDDEN'}</button>
+      <button class="tb sm" data-vopen>${v.open ? '🔒 CLOSE VOTING' : '🔓 OPEN VOTING'}</button><button class="tb sm" data-vedit>✏️ CHANGE THE VOTE</button><button class="tb sm" data-vrem>🗑 REMOVE VOTE</button></div>` : ''}</div>`;
+  box.querySelectorAll('[data-vote]').forEach(x => x.onclick = async () => {
+    x.disabled = true;
+    try { await ref.collection('votes').doc(ME.uid).set({ c: +x.dataset.vote, t: firebase.firestore.FieldValue.serverTimestamp() }); toast('🗳️ Voted!'); } catch (e) { console.warn(e); toast("Couldn't vote."); }
+    renderVote(box, a, mine, mod);
+  });
+  const upd = async ch => { try { await ref.update({ vote: ch }); a.vote = ch; } catch (e) { console.warn(e); toast("Couldn't change that."); } renderVote(box, a, mine, mod); };
+  const sh = box.querySelector('[data-vshow]'); if (sh) sh.onclick = () => upd({ ...v, show: !v.show });
+  const op = box.querySelector('[data-vopen]'); if (op) op.onclick = () => upd({ ...v, open: !v.open });
+  const ed = box.querySelector('[data-vedit]'); if (ed) ed.onclick = () => editVote(box, a, mine, mod);
+  const rm = box.querySelector('[data-vrem]'); if (rm) rm.onclick = () => { if (rm.dataset.sure !== '1') { rm.dataset.sure = '1'; rm.textContent = 'SURE? 🗑'; rm.classList.add('red'); return; } upd(null); };
+}
+function editVote(box, a, mine, mod) {
+  box.innerHTML = '<div class="votebox"><p class="vmsg">🗳️ YOUR VOTE</p><div data-ved></div><div class="row" style="margin-top:8px"><button class="tb red" data-vsave>✓ SAVE</button><button class="tb" data-vcancel>✕ CANCEL</button></div></div>';
+  const get = voteEditor(box.querySelector('[data-ved]'), a.vote);
+  box.querySelector('[data-vcancel]').onclick = () => renderVote(box, a, mine, mod);
+  box.querySelector('[data-vsave]').onclick = async () => {
+    const v = get(); if (!v) return toast('A vote needs at least 2 choices.');
+    try { await fdb.collection('anims').doc(a.id).update({ vote: v }); a.vote = v; toast('Saved!'); } catch (e) { console.warn(e); toast("Couldn't save the vote."); }
+    renderVote(box, a, mine, mod);
+  };
+}
+
 /* ---------- keyboard ---------- */
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea,select') || $('#sheets').children.length) return;
@@ -2685,6 +3017,7 @@ run(async () => {
   try { const last = localStorage.getItem('nwaos_anim_last'); if (last) p = await DB.get(last); if (!p) p = (await DB.all()).sort((a, b) => b.updated - a.updated)[0]; } catch (e) { console.warn(e); }
   const first = !p;
   await openProject(p || blankProject());
+  if (/[?&]gallery=1/.test(location.search)) { setTimeout(() => gallerySheet('all'), 300); if (first) await saveNow(); return; }
   if (first) {
     await saveNow();
     sheet(`<h2>MAKE YOUR OWN NWAOS EPISODE! 🐌</h2>

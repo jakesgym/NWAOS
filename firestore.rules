@@ -171,6 +171,61 @@ service cloud.firestore {
       allow read, write: if (isAdmin() && doc == 'alt') || (isBob() && doc == 'bobalt');
     }
 
+    // ---------- published animations (Make Your Own NWAOS Episode, nwaos.com/makeyourown) ----------
+    // Anyone logged in (not banned) can send one in. An admin (Eli or Bob) approves it before everyone can see it.
+    // The frames and sound are split into chunks (anims/{id}/chunks). The animation's maker can add a vote;
+    // votes are hidden from everyone but the maker and the admins until the maker shows them.
+    // Anyone logged in can give it a heart balloon (likes). Only the admins set the credit
+    // ("copied from", "uses parts from", "inspired by" someone). "from" = the animation it was copied from in the studio.
+    function anim(id) { return get(/databases/$(database)/documents/anims/$(id)).data; }
+    function voteOk(v) {
+      return v == null || (v is map && v.keys().hasOnly(['msg', 'choices', 'show', 'open'])
+        && v.msg is string && v.msg.size() <= 120
+        && v.choices is list && v.choices.size() >= 2 && v.choices.size() <= 12
+        && v.show is bool && v.open is bool);
+    }
+    match /anims/{id} {
+      allow read: if resource.data.status == 'approved' || isMod() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if notBanned() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name == me().username
+        && request.resource.data.status == (isMod() ? 'approved' : 'waiting')
+        && request.resource.data.ready == false
+        && request.resource.data.time == request.time
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 60
+        && request.resource.data.thumb is string && request.resource.data.thumb.size() < 80000
+        && request.resource.data.chunks is int && request.resource.data.chunks >= 1 && request.resource.data.chunks <= 20
+        && voteOk(request.resource.data.get('vote', null))
+        && request.resource.data.get('likes', {}) == {}
+        && !('credit' in request.resource.data)
+        && request.resource.data.get('copyable', false) is bool
+        && (request.resource.data.get('from', null) == null || (request.resource.data.from is map && request.resource.data.from.keys().hasOnly(['id', 'uid', 'name', 'title'])))
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'status', 'ready', 'time', 'thumb', 'fps', 'w', 'h', 'frames', 'holds', 'chunks', 'audio', 'vote', 'secs', 'likes', 'copyable', 'from']);
+      allow update: if (isMod() && request.resource.data.uid == resource.data.uid)
+        || (signedIn() && resource.data.uid == request.auth.uid && onlyChanged(['ready', 'vote', 'title', 'copyable'])
+            && voteOk(request.resource.data.get('vote', null))
+            && request.resource.data.get('copyable', false) is bool
+            && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 60)
+        // heart balloon / take it back: only your own heart changes
+        || (notBanned() && resource.data.status == 'approved' && onlyChanged(['likes'])
+            && request.resource.data.likes.diff(resource.data.get('likes', {})).affectedKeys().hasOnly([request.auth.uid]));
+      allow delete: if isMod() || (signedIn() && resource.data.uid == request.auth.uid);
+      match /chunks/{k} {
+        allow read: if anim(id).status == 'approved' || isMod() || (signedIn() && anim(id).uid == request.auth.uid);
+        allow create: if signedIn() && anim(id).uid == request.auth.uid && anim(id).ready == false
+          && request.resource.data.keys().hasOnly(['f', 'a']);
+        allow delete: if isMod() || (signedIn() && anim(id).uid == request.auth.uid);
+      }
+      match /votes/{uid} {
+        allow read: if (signedIn() && request.auth.uid == uid) || isMod() || (signedIn() && anim(id).uid == request.auth.uid)
+          || anim(id).get('vote', {}).get('show', false) == true;
+        allow create, update: if notBanned() && request.auth.uid == uid
+          && anim(id).status == 'approved' && anim(id).get('vote', {}).get('open', false) == true
+          && request.resource.data.keys().hasOnly(['c', 't'])
+          && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c < anim(id).vote.choices.size();
+        allow delete: if (signedIn() && request.auth.uid == uid) || isMod() || (signedIn() && anim(id).uid == request.auth.uid);
+      }
+    }
+
     // ---------- site settings (creator only) ----------
     match /site/{doc} {
       allow read: if true;
