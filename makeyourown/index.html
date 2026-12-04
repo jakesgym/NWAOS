@@ -1543,17 +1543,20 @@ function floodMask(d, x0, y0, tol) {
 }
 // a blurred copy of the picture (box blur, both ways), so small speckles disappear
 function softData(d, r) {
-  const n = SW * SH, a = new Float32Array(n * 4), out = new Uint8ClampedArray(n * 4);
+  // colors are weighted by how see-through they are, so edges next to empty space don't turn dark
+  const n = SW * SH, pm = new Float32Array(n * 4), a = new Float32Array(n * 4), out = new Uint8ClampedArray(n * 4), w = 2 * r + 1;
+  for (let i = 0; i < n; i++) { const k = i * 4, al = d[k + 3] / 255; pm[k] = d[k] * al; pm[k + 1] = d[k + 1] * al; pm[k + 2] = d[k + 2] * al; pm[k + 3] = d[k + 3]; }
   for (let y = 0; y < SH; y++) for (let c = 0; c < 4; c++) {   // across
     let sum = 0; const row = y * SW;
-    for (let x = -r; x <= r; x++) sum += d[(row + clamp(x, 0, SW - 1)) * 4 + c];
-    for (let x = 0; x < SW; x++) { a[(row + x) * 4 + c] = sum / (2 * r + 1); sum += d[(row + Math.min(SW - 1, x + r + 1)) * 4 + c] - d[(row + Math.max(0, x - r)) * 4 + c]; }
+    for (let x = -r; x <= r; x++) sum += pm[(row + clamp(x, 0, SW - 1)) * 4 + c];
+    for (let x = 0; x < SW; x++) { a[(row + x) * 4 + c] = sum / w; sum += pm[(row + Math.min(SW - 1, x + r + 1)) * 4 + c] - pm[(row + Math.max(0, x - r)) * 4 + c]; }
   }
   for (let x = 0; x < SW; x++) for (let c = 0; c < 4; c++) {   // down
     let sum = 0;
     for (let y = -r; y <= r; y++) sum += a[(clamp(y, 0, SH - 1) * SW + x) * 4 + c];
-    for (let y = 0; y < SH; y++) { out[(y * SW + x) * 4 + c] = sum / (2 * r + 1); sum += a[(Math.min(SH - 1, y + r + 1) * SW + x) * 4 + c] - a[(Math.max(0, y - r) * SW + x) * 4 + c]; }
+    for (let y = 0; y < SH; y++) { pm[(y * SW + x) * 4 + c] = sum / w; sum += a[(Math.min(SH - 1, y + r + 1) * SW + x) * 4 + c] - a[(Math.max(0, y - r) * SW + x) * 4 + c]; }
   }
+  for (let i = 0; i < n; i++) { const k = i * 4, al = pm[k + 3], f = al > 0.5 ? 255 / al : 0; out[k] = pm[k] * f; out[k + 1] = pm[k + 1] * f; out[k + 2] = pm[k + 2] * f; out[k + 3] = d[k + 3]; }
   return out;
 }
 // fill in little holes (speckles) inside a mask: grow it, then shrink it back
@@ -1603,6 +1606,43 @@ function doMagic(p) {
   for (const id of lids) { const b = snapRect(id, box); if (b) items.push(b); const g = lcv(id).getContext('2d'); g.globalCompositeOperation = 'destination-out'; g.drawImage(cut, 0, 0); g.globalCompositeOperation = 'source-over'; cur.dirty.add(id); }
   if (items.length) pushUndo({ type: 'px', id: P.frames[cur.i].id, items });
   freeScratch('mask', 'refAll'); commitSoon(); draw(); toast('✂️ Cut!');
+}
+// 🧽 remove background: look at the edges of the picture to find the background color, then wipe out
+// everything that is background (from the edges inwards, plus big background-colored gaps inside)
+function removeBg() {
+  if (playing) return;
+  if (place) commitPlace();
+  const lids = sel === 'ALL' ? drawLayers().filter(l => l.vis).map(l => l.id) : (drawTarget() ? [sel] : []);
+  if (!lids.length) return;
+  const raw = st.magicRef === 'all' ? refData('all') : ctx2(lcv(lids[0])).getImageData(0, 0, SW, SH).data;
+  // what's drawn, and where
+  let bx0 = SW, by0 = SH, bx1 = -1, by1 = -1;
+  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) if (raw[(y * SW + x) * 4 + 3] > 8) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+  if (bx1 < 0) return toast('This layer is empty on this frame.');
+  const d = softData(raw, 3);
+  // the background color = the most common color around the edge of the picture
+  const edge = []; for (let x = bx0; x <= bx1; x++) edge.push(by0 * SW + x, by1 * SW + x); for (let y = by0; y <= by1; y++) edge.push(y * SW + bx0, y * SW + bx1);
+  const buckets = new Map();
+  for (const i of edge) { const k = i * 4; if (d[k + 3] < 128) continue; const key = (d[k] >> 5) << 6 | (d[k + 1] >> 5) << 3 | (d[k + 2] >> 5); const b = buckets.get(key) || [0, 0, 0, 0]; b[0]++; b[1] += d[k]; b[2] += d[k + 1]; b[3] += d[k + 2]; buckets.set(key, b); }
+  if (!buckets.size) return toast("Couldn't find a background (the edges are see-through already).");
+  const top = [...buckets.values()].sort((a, b) => b[0] - a[0])[0], br = top[1] / top[0], bgc = top[2] / top[0], bb = top[3] / top[0];
+  const T = Math.max(30, st.magicTol) * 3, isBg = i => { const k = i * 4; return d[k + 3] < 8 || Math.abs(d[k] - br) + Math.abs(d[k + 1] - bgc) + Math.abs(d[k + 2] - bb) <= T; };
+  // flood in from every edge pixel that looks like background
+  const mask = new Uint8Array(SW * SH), q = new Int32Array(SW * SH); let qh = 0, qt = 0;
+  for (const i of edge) if (!mask[i] && isBg(i)) { mask[i] = 1; q[qt++] = i; }
+  while (qh < qt) { const i = q[qh++], x = i % SW, y = (i - x) / SW;
+    for (const j of [x > bx0 ? i - 1 : -1, x < bx1 ? i + 1 : -1, y > by0 ? i - SW : -1, y < by1 ? i + SW : -1]) if (j >= 0 && !mask[j] && isBg(j)) { mask[j] = 1; q[qt++] = j; } }
+  // gaps inside (like between arms) that are background-colored and not tiny
+  const minHole = Math.max(200, (bx1 - bx0 + 1) * (by1 - by0 + 1) * .01), seen = new Uint8Array(SW * SH);
+  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) { const s0 = y * SW + x; if (mask[s0] || seen[s0] || raw[s0 * 4 + 3] < 8 || !isBg(s0)) continue;
+    qh = qt = 0; q[qt++] = s0; seen[s0] = 1;
+    while (qh < qt) { const i = q[qh++], xx = i % SW, yy = (i - xx) / SW;
+      for (const j of [xx > bx0 ? i - 1 : -1, xx < bx1 ? i + 1 : -1, yy > by0 ? i - SW : -1, yy < by1 ? i + SW : -1]) if (j >= 0 && !seen[j] && !mask[j] && isBg(j)) { seen[j] = 1; q[qt++] = j; } }
+    if (qt >= minHole) for (let k = 0; k < qt; k++) mask[q[k]] = 1; }
+  const box = { x0: bx0 - 2, y0: by0 - 2, x1: bx1 + 3, y1: by1 + 3 }, m2 = closeMask(mask, box, 3), cut = maskCanvas(growMask(m2, box), '#000', true), items = [];
+  for (const id of lids) { const b = snapRect(id, box); if (b) items.push(b); const g = lcv(id).getContext('2d'); g.globalCompositeOperation = 'destination-out'; g.drawImage(cut, 0, 0); g.globalCompositeOperation = 'source-over'; cur.dirty.add(id); }
+  if (items.length) pushUndo({ type: 'px', id: P.frames[cur.i].id, items });
+  freeScratch('mask', 'refAll'); commitSoon(); draw(); toast('🧽 Background removed! (↶ brings it back. Too much or too little? Change "how close colors need to be" in ✂️ settings.)', 5000);
 }
 function pickColor(p, keep) {
   const x = clamp(Math.floor(p.x), 0, SW - 1), y = clamp(Math.floor(p.y), 0, SH - 1), c = newCv(1, 1), g = c.getContext('2d', { willReadFrequently: true });
@@ -1766,7 +1806,9 @@ function refSheet(kind) {
     <p class="note">${kind === 'fill' ? 'Fills the area you tap with your color.' : 'Tap a color (like a background around a character) and that whole area gets cut away. Great for photos and pictures.'}</p>
     <h3>LOOK AT</h3><div class="row"><button class="tb${st[ref] === 'layer' ? ' on' : ''}" data-r="layer">THIS LAYER</button><button class="tb${st[ref] === 'all' ? ' on' : ''}" data-r="all">ALL LAYERS</button></div>
     <p class="note">${kind === 'fill' ? 'ALL LAYERS: color in lines that are on a different layer.' : 'ALL LAYERS: find the area using everything you see.'}</p>
-    <h3>HOW CLOSE COLORS NEED TO BE: <span id="tv">${st[tol]}</span></h3><input type="range" id="tol" min="0" max="120" value="${st[tol]}" style="width:100%">`);
+    <h3>HOW CLOSE COLORS NEED TO BE: <span id="tv">${st[tol]}</span></h3><input type="range" id="tol" min="0" max="120" value="${st[tol]}" style="width:100%">
+    ${kind === 'magic' ? '<h3>🧽 REMOVE BACKGROUND</h3><p class="note">Finds the background around your picture (like the paper around a character) and wipes all of it away in one go.</p><div class="row"><button class="tb red" id="rmBg">🧽 REMOVE BACKGROUND</button></div>' : ''}`);
+  const rb = b.querySelector('#rmBg'); if (rb) rb.onclick = () => { b.close(); removeBg(); };
   b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => { st[ref] = x.dataset.r; saveSt(); b.querySelectorAll('[data-r]').forEach(y => y.classList.toggle('on', y === x)); });
   b.querySelector('#tol').oninput = e => { st[tol] = +e.target.value; b.querySelector('#tv').textContent = st[tol]; saveSt(); };
 }
@@ -3203,7 +3245,7 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=4"></script>
+<script src="flip.js?v=5"></script>
 <script src="tube.js?v=2"></script>
 </body>
 </html>
