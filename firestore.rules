@@ -181,17 +181,42 @@ service cloud.firestore {
     function anim(id) { return get(/databases/$(database)/documents/anims/$(id)).data; }
     // ends = when voting stops by itself (milliseconds, or null). reveal = show the results once it's over.
     // link = the video where the results are revealed: {url, title} (YouTube) or {id, title} (a gallery animation).
+    // polls = up to 4 questions in one vote (like "eliminate" + "rejoin"), each with its choices and how many votes each person gets (per).
+    // oneOf = people vote in only one of them. lock = no changing your vote. dur + start = "ends X after it's published / approved".
+    function pollOk(p) {
+      return p is map && p.keys().hasOnly(['q', 'choices', 'per'])
+        && p.get('q', '') is string && p.get('q', '').size() <= 80
+        && p.choices is list && p.choices.size() >= 2 && p.choices.size() <= 12
+        && p.get('per', 1) is int && p.get('per', 1) >= 1 && p.get('per', 1) <= 5;
+    }
     function voteOk(v) {
-      return v == null || (v is map && v.keys().hasOnly(['msg', 'choices', 'show', 'open', 'ends', 'reveal', 'link'])
+      return v == null || (v is map && v.keys().hasOnly(['msg', 'choices', 'show', 'open', 'ends', 'reveal', 'link', 'polls', 'oneOf', 'lock', 'dur', 'start'])
         && v.msg is string && v.msg.size() <= 120
         && v.choices is list && v.choices.size() >= 2 && v.choices.size() <= 12
+        && (v.get('polls', null) == null || (v.polls is list && v.polls.size() >= 1 && v.polls.size() <= 4 && pollOk(v.polls[0])
+            && (v.polls.size() < 2 || pollOk(v.polls[1])) && (v.polls.size() < 3 || pollOk(v.polls[2])) && (v.polls.size() < 4 || pollOk(v.polls[3]))))
         && v.show is bool && v.open is bool
         && (v.get('ends', null) == null || v.ends is int)
+        && (v.get('dur', null) == null || v.dur is int)
+        && v.get('start', 'publish') in ['publish', 'approve']
+        && v.get('oneOf', false) is bool && v.get('lock', false) is bool
         && v.get('reveal', false) is bool
         && (v.get('link', null) == null || (v.link is map && v.link.keys().hasOnly(['url', 'id', 'title'])
             && v.link.get('url', '') is string && v.link.get('url', '').size() <= 200
             && v.link.get('id', '') is string && v.link.get('id', '').size() <= 60
             && v.link.get('title', '') is string && v.link.get('title', '').size() <= 60)));
+    }
+    function nPolls(v) { return v.get('polls', null) == null ? 1 : v.polls.size(); }
+    function perOf(v, i) { return v.get('polls', null) == null ? 1 : v.polls[i].get('per', 1); }
+    // someone's vote: p0..p3 = the choices they picked in each question (old votes: c = one choice)
+    function picksOk(d, v) {
+      return d.keys().hasOnly(['c', 't', 'p0', 'p1', 'p2', 'p3'])
+        && (!('c' in d) || (d.c is int && d.c >= 0 && d.c < 12))
+        && (!('p0' in d) || (d.p0 is list && d.p0.size() <= perOf(v, 0)))
+        && (!('p1' in d) || (nPolls(v) > 1 && d.p1 is list && d.p1.size() <= perOf(v, 1)))
+        && (!('p2' in d) || (nPolls(v) > 2 && d.p2 is list && d.p2.size() <= perOf(v, 2)))
+        && (!('p3' in d) || (nPolls(v) > 3 && d.p3 is list && d.p3.size() <= perOf(v, 3)))
+        && (v.get('oneOf', false) == false || d.keys().size() <= 2);
     }
     function voteOver(v) { return v.get('open', false) == false || (v.get('ends', null) != null && request.time.toMillis() >= v.ends); }
     match /anims/{id} {
@@ -245,9 +270,10 @@ service cloud.firestore {
         allow create, update: if notBanned() && request.auth.uid == uid
           && anim(id).status == 'approved' && anim(id).get('vote', {}).get('open', false) == true
           && (anim(id).vote.get('ends', null) == null || request.time.toMillis() < anim(id).vote.ends)
-          && request.resource.data.keys().hasOnly(['c', 't'])
-          && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c < anim(id).vote.choices.size();
-        allow delete: if (signedIn() && request.auth.uid == uid) || isMod() || (signedIn() && anim(id).uid == request.auth.uid);
+          && picksOk(request.resource.data, anim(id).vote)
+          && (resource == null || anim(id).vote.get('lock', false) == false);   // locked-in votes can't be changed
+        allow delete: if (signedIn() && request.auth.uid == uid && anim(id).get('vote', {}).get('lock', false) == false && !voteOver(anim(id).vote))
+          || isMod() || (signedIn() && anim(id).uid == request.auth.uid);
       }
     }
 

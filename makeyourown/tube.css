@@ -81,3 +81,7 @@
 }
 .hbi{width:14px;height:15px;object-fit:contain;vertical-align:-2px}
 .chead .hbi{width:16px;height:17px}
+.wfs{position:absolute;right:10px;bottom:10px;width:40px;height:40px;border-radius:10px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:20px;cursor:pointer;z-index:2}
+.wplayer.full{position:fixed;inset:0;z-index:70;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}
+.wplayer.full canvas{width:100vw;height:100vh;max-height:none;object-fit:contain}
+.wplayer:fullscreen canvas{width:100vw;height:100vh;max-height:none;object-fit:contain}

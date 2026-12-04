@@ -783,7 +783,7 @@ function fcTour() {
     ['🎞️', 'Frames', 'Tap ＋ for a new frame (hold it for more). Tap a frame twice or hold it for its menu. Drag the little handle up to see every layer in rows.'],
     ['🎬', 'Make a movie', 'The green share button (or ⋮ → Make movie) saves a video or GIF, or publishes it to the NWAOS gallery.'],
   ];
-  let k = 0;
+  let k = 0; st.fcTour = true; saveSt();   // seen once is enough (even if you close it early)
   const b = fcSheet(`${X}<div id="tIn"></div>`), box = b.querySelector('#tIn');
   const paint = () => { const [ic, t, d] = steps[k];
     box.innerHTML = `<div style="text-align:center;font-size:54px;margin:6px 0">${ic}</div><h2 style="text-align:center">${t}</h2><p style="font:500 15px/1.45 system-ui;text-align:center">${d}</p>

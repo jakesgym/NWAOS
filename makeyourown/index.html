@@ -42,6 +42,8 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .votebox{border:3px solid var(--ink);border-radius:14px;background:#fff7c2;padding:10px 12px;margin-top:10px}
 .votebox .vmsg{font-family:var(--hand);font-size:22px;margin:0 0 8px}
 .vchoice{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.votebox .vq{font-family:var(--title);font-weight:900;font-size:13px;margin:10px 0 6px}.votebox .vq small{font-weight:600;opacity:.7}
+.pollbox{border:2px dashed #bbb;border-radius:12px;padding:8px;margin:8px 0}
 .vchoice .tb{flex:0 0 auto}
 .vbar{flex:1;height:22px;border:2px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden;position:relative}
 .vbar div{height:100%;background:var(--green)}
@@ -286,7 +288,7 @@ input[type=range]{accent-color:var(--red)}
 <div id="sheets"></div>
 
 <link rel="stylesheet" href="flip.css?v=4">
-<link rel="stylesheet" href="tube.css?v=2">
+<link rel="stylesheet" href="tube.css?v=3">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -2994,33 +2996,83 @@ const HB = '<img src="/images/heart-balloon.png" alt="" style="width:22px;height
 $('#galBtn').onclick = () => gallerySheet('all');
 
 /* a vote under an animation: the maker types the message and the choices */
+// a vote can have up to 4 questions (like "vote to eliminate" + "vote to rejoin"); old votes had just one list of choices
+function vPolls(v) { return v && v.polls && v.polls.length ? v.polls : [{ q: '', choices: (v && v.choices) || [], per: 1 }]; }
+// someone's saved vote → what they picked in each question
+function vPicks(d, v) {
+  if (!d) return null; const o = vPolls(v).map((_, i) => Array.isArray(d['p' + i]) ? d['p' + i].filter(n => Number.isInteger(n)) : []);
+  if (d.c != null && !o[0].length) o[0] = [d.c]; return o;
+}
 function voteEditor(box, v) {
-  v = v ? JSON.parse(JSON.stringify(v)) : { msg: 'Vote to save!', choices: ['', ''], show: false, open: true };
+  v = v ? JSON.parse(JSON.stringify(v)) : { msg: 'Vote to save!', show: false, open: true };
+  v.polls = JSON.parse(JSON.stringify(vPolls(v))); if (!v.polls[0].choices.length) v.polls[0].choices = ['', ''];
+  let endMode = v.dur ? 'after' : v.ends ? 'at' : 'none';
+  const durTxt = () => { const d = v.dur || 7 * 864e5; return d % 864e5 === 0 ? [d / 864e5, 'd'] : [Math.round(d / 36e5), 'h']; };
   const paint = () => {
-    box.innerHTML = `<input class="field" data-vm maxlength="120" value="${esc(v.msg)}" placeholder="What should people vote for? (like: Vote to save!)">
-      <div style="margin-top:8px">${v.choices.map((c, i) => `<div class="row" style="margin-bottom:6px"><input class="field" style="flex:1;width:auto" data-vc="${i}" maxlength="30" value="${esc(c)}" placeholder="Choice ${i + 1} (like a character's name)">
-        ${v.choices.length > 2 ? `<button class="tb sm" data-vx="${i}">✕</button>` : ''}</div>`).join('')}</div>
-      <div class="row">${v.choices.length < 12 ? '<button class="tb sm green" data-va>＋ ONE MORE</button>' : ''}</div>
+    const [dn, du] = durTxt();
+    box.innerHTML = `<input class="field" data-vm maxlength="120" value="${esc(v.msg || '')}" placeholder="What's this vote about? (like: NWAOS 6A votes!)">
+      ${v.polls.map((pl, pi) => `<div class="pollbox"><div class="row" style="align-items:center"><b>${v.polls.length > 1 ? 'VOTE ' + (pi + 1) : 'CHOICES'}</b>
+          ${v.polls.length > 1 ? `<input class="field" data-pq="${pi}" maxlength="80" style="flex:1;width:auto" value="${esc(pl.q || '')}" placeholder="Like: Vote to eliminate"><button class="tb sm" data-prm="${pi}">✕</button>` : ''}</div>
+        ${pl.choices.map((c, i) => `<div class="row" style="margin-bottom:6px"><input class="field" style="flex:1;width:auto" data-vc="${pi}|${i}" maxlength="30" value="${esc(c)}" placeholder="Choice ${i + 1} (like a character's name)">
+          ${pl.choices.length > 2 ? `<button class="tb sm" data-vx="${pi}|${i}">✕</button>` : ''}</div>`).join('')}
+        <div class="row">${pl.choices.length < 12 ? `<button class="tb sm green" data-va="${pi}">＋ ONE MORE CHOICE</button>` : ''}
+          <label class="check" style="margin:0">EACH PERSON GETS <select data-per="${pi}">${[1, 2, 3, 4, 5].map(n => `<option ${n === (pl.per || 1) ? 'selected' : ''}>${n}</option>`).join('')}</select> VOTE${(pl.per || 1) > 1 ? 'S' : ''}</label></div></div>`).join('')}
+      ${v.polls.length < 4 ? '<div class="row"><button class="tb sm" data-padd>＋ ANOTHER VOTE (like eliminate + rejoin)</button></div>' : ''}
+      ${v.polls.length > 1 ? `<label class="check"><input type="checkbox" data-one ${v.oneOf ? 'checked' : ''}> PEOPLE CAN ONLY VOTE IN ONE OF THESE (not both)</label>` : ''}
+      <h3>🔒 CAN PEOPLE CHANGE THEIR VOTE?</h3>
+      <label class="check"><input type="radio" name="vlock" data-lk="0" ${v.lock ? '' : 'checked'}> YES, UNTIL VOTING ENDS</label>
+      <label class="check"><input type="radio" name="vlock" data-lk="1" ${v.lock ? 'checked' : ''}> NO, IT'S LOCKED IN (they get an "are you sure?" first)</label>
       <label class="check"><input type="checkbox" data-vs ${v.show ? 'checked' : ''}> SHOW HOW MANY VOTES EACH ONE HAS (off = hidden, so nobody finds out by accident)</label>
       <h3>⏰ WHEN DOES VOTING END?</h3>
-      <div class="row"><label class="check" style="margin:0"><input type="checkbox" data-ve ${v.ends ? 'checked' : ''}> AT A SET TIME:</label>
-        <input type="datetime-local" class="field" data-vt style="width:auto" value="${v.ends ? dtLocal(v.ends) : dtLocal(Date.now() + 7 * 864e5)}" ${v.ends ? '' : 'disabled'}></div>
-      <p class="note">Off = it stays open until you tap 🏁 END VOTING.</p>
+      <label class="check"><input type="radio" name="vend" data-em="none" ${endMode === 'none' ? 'checked' : ''}> WHEN I TAP 🏁 END VOTING</label>
+      <div class="row"><label class="check" style="margin:0"><input type="radio" name="vend" data-em="at" ${endMode === 'at' ? 'checked' : ''}> AT A SET TIME:</label>
+        <input type="datetime-local" class="field" data-vt style="width:auto" value="${v.ends && !v.dur ? dtLocal(v.ends) : dtLocal(Date.now() + 7 * 864e5)}" ${endMode === 'at' ? '' : 'disabled'}></div>
+      <div class="row"><label class="check" style="margin:0"><input type="radio" name="vend" data-em="after" ${endMode === 'after' ? 'checked' : ''}> AFTER</label>
+        <input type="number" class="field" data-dn min="1" max="999" style="width:70px" value="${dn}" ${endMode === 'after' ? '' : 'disabled'}>
+        <select data-du ${endMode === 'after' ? '' : 'disabled'}><option value="h" ${du === 'h' ? 'selected' : ''}>HOURS</option><option value="d" ${du === 'd' ? 'selected' : ''}>DAYS</option></select>
+        <select data-st ${endMode === 'after' ? '' : 'disabled'}><option value="publish" ${v.start !== 'approve' ? 'selected' : ''}>FROM WHEN IT'S PUBLISHED</option><option value="approve" ${v.start === 'approve' ? 'selected' : ''}>FROM WHEN IT'S APPROVED</option></select></div>
       <label class="check"><input type="checkbox" data-vr ${v.reveal ? 'checked' : ''}> WHEN VOTING ENDS, SHOW EVERYONE THE RESULTS (off = they stay hidden, for example so you can reveal them in a video)</label>`;
-    box.querySelector('[data-vm]').oninput = e => v.msg = e.target.value;
-    box.querySelectorAll('[data-vc]').forEach(x => x.oninput = () => v.choices[+x.dataset.vc] = x.value);
-    box.querySelectorAll('[data-vx]').forEach(x => x.onclick = () => { v.choices.splice(+x.dataset.vx, 1); paint(); });
-    const add = box.querySelector('[data-va]'); if (add) add.onclick = () => { v.choices.push(''); paint(); };
-    box.querySelector('[data-vs]').onchange = e => v.show = e.target.checked;
-    const ve = box.querySelector('[data-ve]'), vt = box.querySelector('[data-vt]');
-    const setT = () => { const t = new Date(vt.value).getTime(); v.ends = ve.checked && t ? t : null; vt.disabled = !ve.checked; };
-    ve.onchange = setT; vt.oninput = setT;
-    box.querySelector('[data-vr]').onchange = e => v.reveal = e.target.checked;
+    const q = sel2 => box.querySelector(sel2), qa = sel2 => box.querySelectorAll(sel2);
+    q('[data-vm]').oninput = e => v.msg = e.target.value;
+    qa('[data-pq]').forEach(x => x.oninput = () => v.polls[+x.dataset.pq].q = x.value);
+    qa('[data-vc]').forEach(x => x.oninput = () => { const [pi, i] = x.dataset.vc.split('|').map(Number); v.polls[pi].choices[i] = x.value; });
+    qa('[data-vx]').forEach(x => x.onclick = () => { const [pi, i] = x.dataset.vx.split('|').map(Number); v.polls[pi].choices.splice(i, 1); paint(); });
+    qa('[data-va]').forEach(x => x.onclick = () => { v.polls[+x.dataset.va].choices.push(''); paint(); });
+    qa('[data-per]').forEach(x => x.onchange = () => { v.polls[+x.dataset.per].per = +x.value; paint(); });
+    qa('[data-prm]').forEach(x => x.onclick = () => { v.polls.splice(+x.dataset.prm, 1); paint(); });
+    const pa = q('[data-padd]'); if (pa) pa.onclick = () => { v.polls.push({ q: v.polls.length === 1 ? 'Vote to rejoin' : '', choices: ['', ''], per: 1 }); if (v.polls.length === 2 && !v.polls[0].q) v.polls[0].q = 'Vote to eliminate'; paint(); };
+    const one = q('[data-one]'); if (one) one.onchange = e => v.oneOf = e.target.checked;
+    qa('[data-lk]').forEach(x => x.onchange = () => v.lock = x.dataset.lk === '1');
+    q('[data-vs]').onchange = e => v.show = e.target.checked;
+    const setT = () => {
+      if (endMode === 'at') { const t = new Date(q('[data-vt]').value).getTime(); v.ends = t || null; v.dur = null; delete v.start; }
+      else if (endMode === 'after') { const n = clamp(Math.round(+q('[data-dn]').value || 1), 1, 999); v.dur = n * (q('[data-du]').value === 'd' ? 864e5 : 36e5); v.start = q('[data-st]').value; v.ends = null; }
+      else { v.ends = null; v.dur = null; delete v.start; }
+    };
+    qa('[data-em]').forEach(x => x.onchange = () => { endMode = x.dataset.em; setT(); paint(); });
+    ['[data-vt]', '[data-dn]', '[data-du]', '[data-st]'].forEach(k => { const e = q(k); if (e) e.oninput = e.onchange = setT; });
+    q('[data-vr]').onchange = e => v.reveal = e.target.checked;
   };
   paint();
-  return () => { const ch = v.choices.map(c => c.trim().slice(0, 30)).filter(Boolean); if (ch.length < 2) return null;
-    const out = { msg: v.msg.trim().slice(0, 120), choices: ch, show: !!v.show, open: v.open !== false };
-    if (v.reveal) out.reveal = true; if (v.ends) out.ends = Math.round(v.ends); if (v.link) out.link = v.link; return out; };
+  return () => {
+    const polls = v.polls.map(pl => ({ q: (pl.q || '').trim().slice(0, 80), choices: pl.choices.map(c => c.trim().slice(0, 30)).filter(Boolean), per: clamp(pl.per || 1, 1, 5) }));
+    if (polls.some(pl => pl.choices.length < 2)) return null;
+    polls.forEach(pl => { pl.per = Math.min(pl.per, pl.choices.length); });
+    const out = { msg: (v.msg || '').trim().slice(0, 120), polls, choices: polls[0].choices, show: !!v.show, open: v.open !== false };
+    if (polls.length > 1 && v.oneOf) out.oneOf = true;
+    if (v.lock) out.lock = true;
+    if (v.reveal) out.reveal = true;
+    if (v.dur) { out.dur = Math.round(v.dur); out.start = v.start === 'approve' ? 'approve' : 'publish'; if (v.ends) out.ends = Math.round(v.ends); }
+    else if (v.ends) out.ends = Math.round(v.ends);
+    if (v.link) out.link = v.link;
+    return out;
+  };
+}
+// "after 3 days": work out the end time once the clock starts (published, or approved)
+function voteClock(v, a, approvedNow) {
+  if (!v || !v.dur || v.ends) return v;
+  const started = v.start === 'approve' ? (approvedNow || (a && a.status === 'approved')) : true;
+  return started ? { ...v, ends: Date.now() + v.dur } : v;
 }
 const dtLocal = ms => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
 // voting is over: closed by the maker, or its end time has passed
@@ -3117,7 +3169,7 @@ async function publish(title, vote, prog, copyable) {
   const ref = fdb.collection('anims').doc(), holds = P.frames.map(f => f.hold || 1);
   const doc = { uid: ME.uid, name: ME.username, title, status: ME.mod ? 'approved' : 'waiting', ready: false, time: firebase.firestore.FieldValue.serverTimestamp(),
     thumb: tc.toDataURL('image/jpeg', .7), fps: P.fps, w, h, frames: n, holds: holds.some(x => x > 1) ? holds : null, chunks: chunks.length, audio: !!audio, secs: Math.round(totalTicks() / P.fps * 10) / 10 };
-  if (vote) doc.vote = vote;
+  if (vote) doc.vote = voteClock(vote, null, ME.mod);
   doc.likes = {}; doc.copyable = !!copyable; if (P.from) doc.from = { id: P.from.id, uid: P.from.uid, name: P.from.name, title: P.from.title || '' };
   prog(.55, 'Uploading…');
   await ref.set(doc);
@@ -3152,7 +3204,8 @@ async function creditSheet(a, approving, after) {
     if (type === 'own') credit = { type: 'own' };
     else if (type !== 'none') { const typed = (b.querySelector('#cFind') || {}).value || ''; if (!who && !typed.trim()) return toast('Pick the account (or type a name).'); credit = { type, uid: who ? who.uid : null, name: who ? who.name : typed.trim().slice(0, 30) }; }
     const ch = { credit: credit || firebase.firestore.FieldValue.delete() }; if (approving) ch.status = 'approved';
-    try { await fdb.collection('anims').doc(a.id).update(ch); if (credit) a.credit = credit; else delete a.credit; if (approving) a.status = 'approved';
+    if (approving && a.vote && a.vote.dur && !a.vote.ends) { ch.vote = voteClock(a.vote, a, true); }
+    try { await fdb.collection('anims').doc(a.id).update(ch); if (credit) a.credit = credit; else delete a.credit; if (approving) { a.status = 'approved'; if (ch.vote) a.vote = ch.vote; }
       toast(approving ? '✓ Approved! Everyone can see it now.' : 'Saved!'); b.close(); galBadge(); after && after(); }
     catch (e) { console.warn(e); toast("Couldn't save that."); }
   };
@@ -3179,34 +3232,56 @@ async function copyIntoStudio(a, imgs, abuf) {
 }
 
 /* ▶ watch one */
-async function renderVote(box, a, mine, mod) {
+async function renderVote(box, a, mine, mod, draftPicks) {
   const ref = fdb.collection('anims').doc(a.id), v = a.vote;
   const canEdit = mine;   // hidden votes are the maker's secret: not even the admins see them or can show them
   if (!v) { box.innerHTML = canEdit ? '<div class="row" style="margin-top:10px"><button class="tb" data-vadd>🗳️ ADD A VOTE UNDER IT</button></div>' : ''; const ad = box.querySelector('[data-vadd]'); if (ad) ad.onclick = () => editVote(box, a, mine, mod); return; }
-  const ended = voteEnded(v), seeAll = v.show || canEdit || (ended && v.reveal);
-  let counts = null, myVote = null;
-  try { if (ME) { const d = await ref.collection('votes').doc(ME.uid).get(); if (d.exists) myVote = d.data().c; } } catch {}
-  if (seeAll) { try { counts = v.choices.map(() => 0); (await ref.collection('votes').get()).docs.forEach(d => { const c = d.data().c; if (counts[c] != null) counts[c]++; }); } catch { counts = null; } }
-  const total = counts ? counts.reduce((x, y) => x + y, 0) : 0, canVote = ME && a.status === 'approved' && !ended;
+  const polls = vPolls(v), ended = voteEnded(v), seeAll = v.show || canEdit || (ended && v.reveal);
+  let counts = null, saved = null;
+  try { if (ME) { const d = await ref.collection('votes').doc(ME.uid).get(); if (d.exists) saved = vPicks(d.data(), v); } } catch {}
+  if (seeAll) { try { counts = polls.map(pl => pl.choices.map(() => 0)); (await ref.collection('votes').get()).docs.forEach(d => { (vPicks(d.data(), v) || []).forEach((ps, pi) => ps.forEach(c => { if (counts[pi] && counts[pi][c] != null) counts[pi][c]++; })); }); } catch { counts = null; } }
+  const has = x => x && x.some(ps => ps.length), locked = v.lock && has(saved);
+  const canVote = ME && a.status === 'approved' && !ended && !locked;
+  const picks = draftPicks || (saved ? saved.map(x => x.slice()) : polls.map(() => []));
+  const instant = polls.length === 1 && (polls[0].per || 1) === 1 || (v.oneOf && polls.every(pl => (pl.per || 1) === 1));   // one tap = one vote
+  const dirty = JSON.stringify(picks) !== JSON.stringify(saved || polls.map(() => []));
   const lk = v.link, lkHtml = ended && lk ? `<div class="row" style="margin-top:8px"><button class="tb red" data-vlink>🎬 SEE THE RESULTS: ${esc(lk.title || 'the video')}${lk.url ? ' ↗' : ''}</button></div>` : '';
   box.innerHTML = `<div class="votebox"><p class="vmsg">🗳️ ${esc(v.msg || 'Vote!')}</p>
-    ${v.choices.map((c, i) => `<div class="vchoice"><button class="tb sm${myVote === i ? ' green' : ''}" data-vote="${i}" ${canVote ? '' : 'disabled'}>${myVote === i ? '✓ ' : ''}${esc(c)}</button>
-      ${counts ? `<div class="vbar"><div style="width:${total ? Math.round(counts[i] / total * 100) : 0}%"></div><span>${counts[i]}</span></div>` : ''}</div>`).join('')}
+    ${polls.map((pl, pi) => { const tot = counts ? counts[pi].reduce((x, y) => x + y, 0) : 0, per = pl.per || 1;
+      return `${polls.length > 1 || per > 1 ? `<p class="vq">${esc(pl.q || (polls.length > 1 ? 'Vote ' + (pi + 1) : ''))}${per > 1 ? ` <small>(you get ${per} votes)</small>` : ''}</p>` : ''}
+      ${pl.choices.map((c, i) => { const on = picks[pi].includes(i); return `<div class="vchoice"><button class="tb sm${on ? ' green' : ''}" data-vote="${pi}|${i}" ${canVote ? '' : 'disabled'}>${on ? '✓ ' : ''}${esc(c)}</button>
+        ${counts ? `<div class="vbar"><div style="width:${tot ? Math.round(counts[pi][i] / tot * 100) : 0}%"></div><span>${counts[pi][i]}</span></div>` : ''}</div>`; }).join('')}`; }).join('')}
+    ${!instant && canVote && dirty && has(picks) ? `<div class="row" style="margin-top:8px"><button class="tb red" data-vsend>🗳️ SEND MY VOTE${polls.reduce((n, pl, pi) => n + picks[pi].length, 0) > 1 ? 'S' : ''}</button></div>` : ''}
     ${lkHtml}
-    <p class="note" style="margin:6px 0 0">${ended ? (v.ends && v.open ? '🏁 Voting ended ' + new Date(v.ends).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '🏁 Voting is over.') : v.ends ? '⏰ Voting ends ' + untilTxt(v.ends) + '. ' : ''}
-      ${ended ? '' : !ME ? 'Log in on nwaos.com to vote.' : a.status !== 'approved' ? 'People can vote once it\'s approved.' : myVote != null ? 'You voted! Tap another one to change it.' : 'Tap one to vote.'}
+    <p class="note" style="margin:6px 0 0">${ended ? (v.ends && v.open ? '🏁 Voting ended ' + new Date(v.ends).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '🏁 Voting is over.') : v.ends ? '⏰ Voting ends ' + untilTxt(v.ends) + '. ' : v.dur && v.start === 'approve' && a.status !== 'approved' ? `⏰ Voting lasts ${Math.round(v.dur / 36e5)} hours, starting when it's approved. ` : ''}
+      ${ended ? (has(saved) ? 'You voted.' : '') : !ME ? 'Log in on nwaos.com to vote.' : a.status !== 'approved' ? 'People can vote once it\'s approved.' : locked ? '🔒 Your vote is locked in.'
+        : has(saved) && !dirty ? (v.lock ? '' : 'You voted! Tap to change it.') : v.oneOf && polls.length > 1 ? 'Vote in ONE of these.' : instant ? 'Tap one to vote.' : 'Pick, then tap SEND.'}
+      ${v.lock && !ended && !locked ? '<br>🔒 Once you vote, you can\'t change it.' : ''}
       ${ended && !counts ? '<br>🙈 The results are a secret' + (lk ? ' until you watch the video!' : ' for now.') : counts && !v.show && !(ended && v.reveal) ? '<br>🙈 The votes are hidden. Only you can see these numbers (not even the admins).' : !counts ? '<br>🙈 The votes are hidden for now.' : ''}</p>
     ${canEdit ? `<div class="row" style="margin-top:8px"><button class="tb sm${v.show ? ' on' : ''}" data-vshow>${v.show ? '👁 VOTES SHOWN' : '🙈 VOTES HIDDEN'}</button>
       <button class="tb sm${ended ? '' : ' red'}" data-vopen>${ended ? '🔓 OPEN VOTING AGAIN' : '🏁 END VOTING'}</button>${ended ? `<button class="tb sm" data-vlk>🎬 ${lk ? 'CHANGE THE RESULTS VIDEO' : 'LINK THE RESULTS VIDEO'}</button>` : ''}<button class="tb sm" data-vedit>✏️ CHANGE THE VOTE</button><button class="tb sm" data-vrem>🗑 REMOVE VOTE</button></div>` : ''}</div>`;
-  box.querySelectorAll('[data-vote]').forEach(x => x.onclick = async () => {
-    x.disabled = true;
-    try { await ref.collection('votes').doc(ME.uid).set({ c: +x.dataset.vote, t: firebase.firestore.FieldValue.serverTimestamp() }); toast('🗳️ Voted!'); } catch (e) { console.warn(e); toast("Couldn't vote."); }
-    renderVote(box, a, mine, mod);
+  const send = async ps => {
+    const names = ps.flatMap((x, pi) => x.map(i => polls[pi].choices[i]));
+    if (v.lock && !confirm(`Are you sure you want to vote for ${names.join(' and ')}?\n\nYou can't change it after.`)) return renderVote(box, a, mine, mod, saved ? null : ps);
+    const doc = { t: firebase.firestore.FieldValue.serverTimestamp() }; ps.forEach((x, pi) => { if (x.length) doc['p' + pi] = x; });
+    try { await ref.collection('votes').doc(ME.uid).set(doc); toast(v.lock ? '🔒 Voted! It\'s locked in.' : '🗳️ Voted!'); renderVote(box, a, mine, mod); }
+    catch (e) { console.warn(e); toast(voteEnded(a.vote) ? 'Voting has ended.' : "Couldn't vote."); renderVote(box, a, mine, mod); }
+  };
+  box.querySelectorAll('[data-vote]').forEach(x => x.onclick = () => {
+    const [pi, i] = x.dataset.vote.split('|').map(Number), per = polls[pi].per || 1, ps = picks.map(y => y.slice());
+    if (ps[pi].includes(i)) ps[pi] = ps[pi].filter(n => n !== i);
+    else if (per === 1) ps[pi] = [i];
+    else if (ps[pi].length < per) ps[pi].push(i);
+    else return toast(`You only get ${per} votes here. Tap one of yours to take it back.`);
+    if (v.oneOf && ps[pi].length) ps.forEach((_, k) => { if (k !== pi) ps[k] = []; });
+    if (instant) { if (!has(ps)) return renderVote(box, a, mine, mod, ps); return send(ps); }
+    renderVote(box, a, mine, mod, ps);
   });
+  const sd = box.querySelector('[data-vsend]'); if (sd) sd.onclick = () => send(picks);
   const upd = async ch => { try { await ref.update({ vote: ch }); a.vote = ch; } catch (e) { console.warn(e); toast("Couldn't change that."); } renderVote(box, a, mine, mod); };
   const sh = box.querySelector('[data-vshow]'); if (sh) sh.onclick = () => upd({ ...v, show: !v.show });
   const op = box.querySelector('[data-vopen]');
-  if (op) op.onclick = () => ended ? upd((({ ends, ...r }) => ({ ...r, open: true, ...(ends && Date.now() < ends ? { ends } : {}) }))(v))   // open again (and forget an end time that already passed)
+  if (op) op.onclick = () => ended ? upd((({ ends, dur, start, ...r }) => ({ ...r, open: true, ...(ends && Date.now() < ends ? { ends } : {}) }))(v))   // open again (and forget an end time that already passed)
     : upd({ ...v, open: false, show: v.reveal ? true : v.show });
   const vl = box.querySelector('[data-vlink]'); if (vl) vl.onclick = () => openVoteLink(lk);
   const vk = box.querySelector('[data-vlk]'); if (vk) vk.onclick = () => voteLinkSheet(a, link => { const nv = { ...v }; if (link) nv.link = link; else delete nv.link; upd(nv); });
@@ -3218,7 +3293,11 @@ function editVote(box, a, mine, mod) {
   const get = voteEditor(box.querySelector('[data-ved]'), a.vote);
   box.querySelector('[data-vcancel]').onclick = () => renderVote(box, a, mine, mod);
   box.querySelector('[data-vsave]').onclick = async () => {
-    const v = get(); if (!v) return toast('A vote needs at least 2 choices.');
+    let v = get(); if (!v) return toast('Every vote needs at least 2 choices.');
+    if (v.dur) {   // "after X days": keep the clock if it didn't change, otherwise it starts now (if it's already published/approved)
+      const o = a.vote || {};
+      if (o.ends && o.dur === v.dur && (o.start || 'publish') === v.start) v.ends = o.ends; else { delete v.ends; v = voteClock(v, a); }
+    }
     try { await fdb.collection('anims').doc(a.id).update({ vote: v }); a.vote = v; toast('Saved!'); } catch (e) { console.warn(e); toast("Couldn't save the vote."); }
     renderVote(box, a, mine, mod);
   };
@@ -3249,7 +3328,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-03-2215';
+const BUILD = '2026-12-04-0945';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3282,8 +3361,8 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=6"></script>
-<script src="tube.js?v=2"></script>
-<script src="cloud.js?v=1"></script>
+<script src="flip.js?v=7"></script>
+<script src="tube.js?v=3"></script>
+<script src="cloud.js?v=2"></script>
 </body>
 </html>

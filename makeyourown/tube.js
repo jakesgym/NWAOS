@@ -118,7 +118,7 @@ async function tubeWatch(view) {
   const a = view.a, mine = ME && ME.uid === a.uid, mod = ME && ME.mod, body = $('#tubeBody');
   const p = await tubeProfile(a.uid);
   body.innerHTML = `<div class="watch"><div class="wmain">
-      <div class="wplayer"><canvas id="wCv" width="${a.w}" height="${a.h}"></canvas><button class="wbig" id="wPlay" disabled>⏳</button></div>
+      <div class="wplayer" id="wPl"><canvas id="wCv" width="${a.w}" height="${a.h}"></canvas><button class="wbig" id="wPlay" disabled>⏳</button><button class="wfs" id="wFs" title="Full screen">⛶</button></div>
       <h1 class="wt">${esc(a.title)}</h1>
       <div class="wrow"><img class="av" src="${tubePfp(p)}" data-ch="${a.uid}" alt=""><div class="wch" data-ch="${a.uid}"><b>${esc(a.name)}</b><small id="wSubs"></small></div>
         <span style="flex:1"></span>
@@ -136,7 +136,7 @@ async function tubeWatch(view) {
   const cv = body.querySelector('#wCv'), g = cv.getContext('2d'); g.fillStyle = '#111'; g.fillRect(0, 0, cv.width, cv.height);
   let imgs = [], abuf = null, raf = 0, src = null;
   const pb = body.querySelector('#wPlay');
-  const stopW = () => { cancelAnimationFrame(raf); raf = 0; if (src) { try { src.stop(); } catch {} src = null; } if (imgs.length) { pb.textContent = '▶'; pb.classList.remove('hide'); } };
+  const stopW = () => { if (fsEl()) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch {} cancelAnimationFrame(raf); raf = 0; if (src) { try { src.stop(); } catch {} src = null; } if (imgs.length) { pb.textContent = '▶'; pb.classList.remove('hide'); } };
   TUBE.stop = stopW;
   const holds = a.holds || null, ticks = holds ? holds.reduce((x, y) => x + y, 0) : a.frames;
   const frameAt = t => { if (!holds) return t; let s2 = 0; for (let i = 0; i < holds.length; i++) { s2 += holds[i]; if (t < s2) return i; } return holds.length - 1; };
@@ -149,6 +149,18 @@ async function tubeWatch(view) {
     tick();
   };
   cv.onclick = () => { if (imgs.length) play(); };
+  // full screen (the browser's own if it can, otherwise the player fills the window)
+  const pl = body.querySelector('#wPl'), fsBtn = body.querySelector('#wFs');
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const setFs = on => { pl.classList.toggle('full', on); fsBtn.textContent = on ? '✕' : '⛶'; fsBtn.title = on ? 'Leave full screen' : 'Full screen'; };
+  fsBtn.onclick = e => {
+    e.stopPropagation();
+    if (pl.classList.contains('full')) { setFs(false); if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    setFs(true); const req = pl.requestFullscreen || pl.webkitRequestFullscreen; if (req) try { const r = req.call(pl); if (r && r.catch) r.catch(() => {}); } catch {}
+    if (imgs.length && !raf) play();
+  };
+  const fsChange = () => { if (!fsEl() && pl.classList.contains('full') && document.body.contains(pl)) setFs(false); };
+  document.addEventListener('fullscreenchange', fsChange); document.addEventListener('webkitfullscreenchange', fsChange);
   // heart balloon
   const hb = body.querySelector('#wHeart');
   const paintH = () => { const on = ME && a.likes && a.likes[ME.uid]; hb.classList.toggle('on', !!on); body.querySelector('#wHn').textContent = heartsOf(a); }; paintH();
@@ -265,7 +277,7 @@ async function tubeVoteStats(list) {
   let best = 0, total = 0;
   for (const a of list) {
     if (a.status !== 'approved' || !a.vote) continue;
-    try { const n = (await fdb.collection('anims').doc(a.id).collection('votes').get()).size; best = Math.max(best, n); total += n; } catch {}
+    try { let n = 0; (await fdb.collection('anims').doc(a.id).collection('votes').get()).docs.forEach(d => (vPicks(d.data(), a.vote) || []).forEach(ps => { n += ps.length; })); best = Math.max(best, n); total += n; } catch {}
   }
   const p = await tubeProfile(ME.uid); if (!p) return;
   const s = p.stats || {};

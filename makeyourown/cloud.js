@@ -93,7 +93,7 @@ async function cloudDelete(pid) {
 }
 
 /* ---------- settings: onion, colors, brushes, screen look ---------- */
-const CLOUD_SKIP = new Set(['fcPos', 'fcRowsH', 'tool', 'fcTour', 'fcBotHid']);   // things that belong to this screen only
+const CLOUD_SKIP = new Set(['fcPos', 'fcRowsH', 'tool', 'fcBotHid']);   // (the tour goes to your account too, so you only see it once)   // things that belong to this screen only
 function cloudSettingsText() {
   const o = {}; for (const k in st) if (!CLOUD_SKIP.has(k)) o[k] = st[k];
   return JSON.stringify({ st: o, sw: typeof fcSwg !== 'undefined' ? fcSwg : null });
