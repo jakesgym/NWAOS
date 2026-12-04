@@ -187,7 +187,8 @@ function fcUI() {
   const L = selLayer(), nm = sel === 'ALL' ? 'All layers' : L ? L.name : '';
   $('#fcLayer span').textContent = nm;
   $('#fcClear').classList.toggle('hid', !fcHasDrawing());
-  $('#fcPaste').disabled = !frameClip;
+  $('#fcPaste').disabled = !frameClip && !selClip;
+  $('#fcCopy').title = place && place.kind === 'float' ? 'Copy what you lassoed' : 'Copy this frame';
   if ($('#fcOpt').classList.contains('open')) fcOptRender();
   if ($('#fcLayers').classList.contains('open')) fcLayersRender();
 }
@@ -501,12 +502,13 @@ function fcLayersOpen() {
 function fcLayersRender() {
   const box = $('#fcLayers'), cb = camBox();
   box.innerHTML = `<div class="fcLh"><span>Layers</span><button class="fcb acc" id="fclAdd" title="New layer">＋</button></div><div class="lst">` +
-    P.layers.slice().reverse().map(L => `<div class="fcL${L.id === sel ? ' on' : ''}" data-l="${L.id}"><span>${L.type === 'text' ? '🔤' : L.guide ? '📐' : '📚'}</span><canvas width="112" height="76" data-th="${L.id}"></canvas>
+    P.layers.slice().reverse().map(L => `<div class="fcL${L.id === sel ? ' on' : ''}" data-l="${L.id}"><span class="lgrip" data-lg="${L.id}" title="Drag to move this layer up or down">☰</span><span>${L.type === 'text' ? '🔤' : L.guide ? '📐' : '📚'}</span><canvas width="112" height="76" data-th="${L.id}"></canvas>
       <b>${esc(L.name)}${L.locked ? ' 🔒' : ''}</b><span class="op" data-op="${L.id}" title="Hold and drag for see-through">${Math.round(L.opacity * 100)}%</span>
       <button data-v="${L.id}" title="Show / hide">${L.vis ? '👁' : '🚫'}</button><button data-m="${L.id}" title="Layer menu">⋯</button></div>`).join('') +
     `<div class="fcL${sel === 'ALL' ? ' on' : ''}" data-l="ALL"><span>🗂️</span><canvas width="112" height="76" data-th="ALL"></canvas><b>All layers</b></div></div>`;
   box.querySelectorAll('[data-th]').forEach(c => { const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); const s = c.dataset.th === 'ALL' ? viewComp : cur.cv.get(c.dataset.th); if (s) try { g.drawImage(s, cb.x, cb.y, cb.w, cb.h, 0, 0, c.width, c.height); } catch {} });
   box.querySelector('#fclAdd').onclick = () => { addLayer(); fcLayersRender(); };
+  box.querySelectorAll('[data-lg]').forEach(g => g.addEventListener('pointerdown', fcLayerDrag));
   box.querySelectorAll('[data-l]').forEach(r => r.onclick = e => {
     if (e.target.closest('[data-v],[data-m],[data-op]')) return;
     const id = r.dataset.l; if (dblTap('lay' + id) && id !== 'ALL') return fcLayerMenu(id, r);
@@ -516,6 +518,31 @@ function fcLayersRender() {
   box.querySelectorAll('[data-m]').forEach(x => x.onclick = () => fcLayerMenu(x.dataset.m, x));
   box.querySelectorAll('[data-op]').forEach(x => { const L = layerById(x.dataset.op);
     fcDragChip(x, { get: () => Math.round(L.opacity * 100), set: v => { L.opacity = v / 100; x.textContent = v + '%'; staleAll(); draw(); }, min: 0, max: 100, per: .5, round: 1, fmt: v => `See-through ${v}%`, tap: () => layerSettings(L.id) }); });
+}
+// drag a layer up or down in the list (never below "All layers", which always stays at the bottom)
+function fcLayerDrag(e) {
+  e.preventDefault(); e.stopPropagation();
+  const g = e.currentTarget, row = g.closest('.fcL'), list = row.parentElement, id = g.dataset.lg;
+  const rows = [...list.querySelectorAll('.fcL[data-l]:not([data-l="ALL"])')], r0 = row.getBoundingClientRect(), y0 = e.clientY;
+  let to = rows.indexOf(row);
+  try { g.setPointerCapture(e.pointerId); } catch {}
+  row.classList.add('drag');
+  const mv = ev => {
+    const dy = ev.clientY - y0; row.style.transform = `translateY(${dy}px)`;
+    const mid = r0.top + r0.height / 2 + dy; to = rows.length - 1;
+    for (let k = 0; k < rows.length; k++) { const rr = rows[k].getBoundingClientRect(); if (rows[k] !== row && mid < rr.top + rr.height / 2) { to = k > rows.indexOf(row) ? k - 1 : k; break; } }
+    rows.forEach((x, k) => { if (x === row) return; const from = rows.indexOf(row); let sh = 0;
+      if (from < to && k > from && k <= to) sh = -r0.height - 4; else if (from > to && k < from && k >= to) sh = r0.height + 4; x.style.transform = sh ? `translateY(${sh}px)` : ''; });
+  };
+  const up = () => {
+    g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+    rows.forEach(x => { x.style.transform = ''; }); row.classList.remove('drag');
+    const from = rows.indexOf(row); if (to === from) return;
+    const L = layerById(id), order = P.layers.slice().reverse();   // the list shows the top layer first
+    order.splice(from, 1); order.splice(to, 0, L); P.layers = order.reverse();
+    staleAll(true); draw(); renderTimeline(); saveSoon(); fcLayersRender(); toast(`Moved "${L.name}"`);
+  };
+  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
 }
 function fcLayerMenu(id, anchor) {
   const L = layerById(id); if (!L) return;
@@ -719,10 +746,15 @@ function fcClear() {
 }
 function fcCopy() {
   if (playing) return;
+  if (place && place.kind === 'float') { copySel(place); fcClipKind = 'sel'; updateUI(); toast('📄 Copied what you lassoed. Tap 📋 to paste it (on any frame).'); return; }
+  fcClipKind = 'frame';
   run(async () => { await commit(); const f = P.frames[cur.i]; frameClip = { data: cloneData(f.data), comp: f.comp, view: f.view, thumb: f.thumb, hold: f.hold, cam: { ...f.cam } }; updateUI(); toast('📄 Frame copied. Go to a frame and tap 📋 to paste it on top.'); });
 }
+let fcClipKind = 'frame';
 function fcPaste() {
-  if (playing || !frameClip) return;
+  if (playing) return;
+  if (selClip && (fcClipKind === 'sel' || !frameClip)) { if (place) commitPlace(); if (st.tool !== 'lasso') setTool('lasso'); pasteSel(); return; }
+  if (!frameClip) return;
   run(async () => {
     const f = P.frames[cur.i], items = [];
     for (const [lid, v] of Object.entries(frameClip.data)) {
@@ -1000,3 +1032,6 @@ function fcTileMenu(p, anchor) {
       run(async () => { await deleteProject(p.id); if (typeof cloudDelete === 'function') cloudDelete(p.id); if (P && p.id === P.id) { const rest = (await DB.all()).sort((a, c) => c.updated - a.updated); P = null; await openProject(rest[0] || blankProject()); await saveNow(); } toast('Deleted.'); fcHomeOpen(); }); } },
   ]);
 }
+
+// copying with the little bar's 📄 COPY also makes the bottom 📋 paste the lasso selection
+{ const _copySel = copySel; copySel = function (p) { fcClipKind = 'sel'; return _copySel(p); }; }
