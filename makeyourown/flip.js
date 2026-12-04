@@ -1,0 +1,841 @@
+/* ============================================================
+   FlipaClip-style screen for Make Your Own NWAOS Episode.
+   Uses the studio's own engine (index.html). Everything here is
+   named fc… so it never clashes with the studio's names.
+   ============================================================ */
+'use strict';
+
+const FCI = {
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  first: '<path d="M6 5v14"/><path d="M18 5 9 12l9 7z"/>',
+  last: '<path d="M18 5v14"/><path d="M6 5l9 7-9 7z"/>',
+  play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  share: '<path d="M12 3v13"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  dots: '<circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/>',
+  more: '<circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  trash: '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  paste: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 11h6M9 15h4"/>',
+  fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  brush: '<path d="M15 4l5 5-10 10H5v-5z"/><path d="M13 6l5 5"/>',
+  eraser: '<path d="M8 20h12"/><path d="M3.5 14.5 13 5l6 6-9 9H8z"/><path d="m8.5 9.5 6 6"/>',
+  fill: '<path d="M4 11l7-7 7 7-7 7z"/><path d="M4 11h14"/><path d="M20 14s2 2.6 2 4a2 2 0 0 1-4 0c0-1.4 2-4 2-4z" fill="currentColor"/>',
+  text: '<path d="M5 7V4h14v3"/><path d="M12 4v16"/><path d="M9 20h6"/>',
+  lasso: '<ellipse cx="12" cy="9" rx="8" ry="5" stroke-dasharray="3 3"/><path d="M7 13c-1.5 2.5 0 5 3 5"/>',
+  ruler: '<rect x="2" y="8" width="20" height="8" rx="1" transform="rotate(-30 12 12)"/><path d="m7 13 1.5 2.5M10 11.5l1 1.7M13 9.8l1.5 2.5M16 8.2l1 1.7"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+};
+const fcI = k => `<svg viewBox="0 0 24 24">${FCI[k]}</svg>`;
+const fcGrip = () => `<div class="fcGrip" title="Drag to move"><i>${'<b></b>'.repeat(6)}</i></div>`;
+const FC_MAIN_TOOLS = [['brush', 'Pen / brush'], ['eraser', 'Eraser'], ['fill', 'Fill'], ['text', 'Text'], ['lasso', 'Lasso']];
+const FC_MORE_TOOLS = [['blur', '🌫️', 'Blur'], ['smudge', '👆', 'Smudge'], ['shape', '⬜', 'Shapes'], ['magic', '✂️', 'Magic cut'], ['move', '✋', 'Move'],
+  ['camera', '🎥', 'Camera'], ['picker', '💧', 'Pick a color'], ['ruler', '📏', 'Ruler'], ['chars', '🐌', 'NWAOS characters']];
+const fcOn = () => document.body.classList.contains('fc');
+function fcTheme() {
+  const T = st.theme = Object.assign({ btn: '#ffffff', bg: '#f2f2f2', acc: '#3fb26f' }, st.theme || {});
+  const lum = h => { const [r, g, b] = fcHex2Rgb(h); return (r * 299 + g * 587 + b * 114) / 1000; };
+  const bs = document.body.style;
+  bs.setProperty('--fcBtn', T.btn); bs.setProperty('--fcBg', T.bg); bs.setProperty('--fcAcc', T.acc);
+  bs.setProperty('--fcInk', lum(T.btn) < 120 ? '#ffffff' : '#2b2b2b');
+}
+function fcSheet(html, onClose) { const b = sheet(html, onClose); b.querySelector('.sheet').classList.add('fcs'); return b; }
+let fcSaveT = 0;
+const fcSave = () => { clearTimeout(fcSaveT); fcSaveT = setTimeout(saveSt, 250); };
+
+/* ---------- build the screen ---------- */
+function fcBuild() {
+  const app = $('#app'), stage = $('#stage');
+  const top = document.createElement('header'); top.id = 'fcTop';
+  top.innerHTML = `
+    <div class="fcg" data-g="topL"><button class="fcb" id="fcX" title="Close">${fcI('x')}</button></div>
+    <div class="mid"><div class="fcSeg" data-g="seg"><button data-m="studio">Studio</button><button data-m="classic">Classic</button></div></div>
+    <div class="fcg" data-g="topR"><button class="fcb hid" id="fcFit" title="Fit to screen">${fcI('fit')}</button>
+      <button class="fcb" id="fcShare" title="Make a movie or GIF">${fcI('share')}</button><button class="fcb" id="fcDots" title="Menu">${fcI('dots')}</button></div>`;
+  app.insertBefore(top, app.firstChild);
+  const bot = document.createElement('footer'); bot.id = 'fcBot';
+  bot.innerHTML = `<div class="fcHandle" id="fcHandle" title="Drag up for layer rows"></div>
+    <div class="fcg" data-g="undo"><button class="fcb" id="fcUndo" title="Undo">${fcI('undo')}</button><button class="fcb" id="fcRedo" title="Redo">${fcI('redo')}</button></div>
+    <div class="fcg frames" data-g="frames">
+      <button class="fcb fcLayerBtn" id="fcLayer" title="Layers"><canvas width="68" height="52"></canvas><span>Layer 1</span></button>
+      <button class="fcb" id="fcFirst" title="First frame">${fcI('first')}</button>
+      <div class="fcStrip" id="fcStrip"></div>
+      <button class="fcb acc" id="fcPlay" title="Play">${fcI('play')}</button>
+      <button class="fcb" id="fcLast" title="Last frame">${fcI('last')}</button>
+      <span class="fcTime" id="fcTime">00:00.01</span></div>
+    <div class="fcg" data-g="media"><button class="fcb" id="fcMedia" title="Image / Video">${fcI('image')}</button><button class="fcb" id="fcAudio" title="Add audio">${fcI('music')}</button>
+      <button class="fcb" id="fcClear" title="Clear this layer on this frame">${fcI('trash')}</button></div>
+    <div class="fcg" data-g="clip"><button class="fcb" id="fcCopy" title="Copy this frame">${fcI('copy')}</button><button class="fcb" id="fcPaste" title="Paste onto this frame">${fcI('paste')}</button></div>`;
+  app.appendChild(bot);
+  const tools = document.createElement('div'); tools.id = 'fcTools'; tools.className = 'fcFloat';
+  tools.innerHTML = fcGrip() + FC_MAIN_TOOLS.map(([k, n]) => `<button class="fcb fcTool" data-fct="${k}" title="${n} (tap twice for options)">${fcI(k)}</button>`).join('') +
+    `<button class="fcb fcTool" id="fcMoreT" title="More tools">${fcI('more')}</button>`;
+  stage.appendChild(tools);
+  const opt = document.createElement('div'); opt.id = 'fcOpt'; opt.className = 'fcFloat'; stage.appendChild(opt);
+  const pf = document.createElement('div'); pf.id = 'fcPF'; pf.className = 'fcFloat';
+  pf.innerHTML = fcGrip() + `<button class="fcb" data-pf="undo">${fcI('undo')}</button><button class="fcb" data-pf="redo">${fcI('redo')}</button>
+    <button class="fcb" data-pf="first">${fcI('first')}</button><button class="fcb acc" data-pf="play">${fcI('play')}</button><button class="fcb" data-pf="last">${fcI('last')}</button><span class="fcTime" id="fcTime2"></span>`;
+  stage.appendChild(pf);
+  const rows = document.createElement('div'); rows.id = 'fcRows';
+  rows.innerHTML = `<div class="fcHandle" id="fcHandle2"></div><div class="fcRowsIn" id="fcRowsIn"></div><div class="fcMini" id="fcMini" hidden><canvas id="fcMiniCv"></canvas>
+    <div class="r"><button class="fcb acc" id="fcMiniPlay">${fcI('play')}</button><span class="fcTime" id="fcMiniT"></span><span style="flex:1"></span><button class="fcb" id="fcMiniX" title="Close">${fcI('x')}</button></div></div>`;
+  stage.appendChild(rows);
+  const lay = document.createElement('div'); lay.id = 'fcLayers'; document.body.appendChild(lay);
+  fcWire();
+}
+
+/* ---------- turning it on and off ---------- */
+function fcSet(on) {
+  st.fcUI = on ? 'flip' : 'nwaos'; saveSt();
+  document.body.classList.toggle('fc', on);
+  fcMode(st.fcMode || 'studio', true);
+  requestAnimationFrame(() => { fit(); fcAll(); });
+  if (!on) { document.body.classList.remove('fcRowsOpen'); $('#fcLayers').classList.remove('open'); }
+}
+function fcMode(m, quiet) {
+  st.fcMode = m; fcSave();
+  document.body.classList.toggle('fcClassic', m === 'classic');
+  document.querySelectorAll('#fcTop [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  if (m === 'classic') { document.body.classList.remove('fcRowsOpen'); if (!st.tlBig) { st.tlBig = true; saveSt(); } }
+  if (fcOn() && P) { renderTimeline(); requestAnimationFrame(() => { fit(); fcPlaceAll(); }); }
+  if (!quiet) toast(m === 'classic' ? 'Classic: every layer gets its own row.' : 'Studio');
+}
+
+/* ---------- events from the studio ---------- */
+function fcEvent(k, a) {
+  if (!P) return;
+  if (k === 'tl') { fcStrip(); fcRowsRender(); fcMark(); fcUI(); }
+  else if (k === 'mark') { fcMark(); fcRowsMark(); fcUI(); }
+  else if (k === 'thumb') { fcThumb(a); fcRowsCol(a); fcLayerThumb(); }
+  else if (k === 'ui') fcUI();
+  else if (k === 'play') fcPlayIc(a);
+  else if (k === 'pf') { fcMarkStrip(a); fcTimeSet(a); }
+  else if (k === 'view') $('#fcFit').classList.toggle('hid', !V.custom);
+}
+function fcAll() { if (!P || !fcOn()) return; fcStrip(); fcRowsRender(); fcMark(); fcUI(); fcPlaceAll(); $('#fcFit').classList.toggle('hid', !V.custom); }
+
+/* ---------- frame strip (Studio) ---------- */
+const fcFH = () => innerWidth < 700 ? 40 : 52, fcFW = () => Math.round(clamp(fcFH() * CW / CH, 30, 110));
+function fcStrip() {
+  const s = $('#fcStrip'); if (!s) return; const w = fcFW();
+  s.innerHTML = P.frames.map((f, i) => `<button class="fcFr${i === cur.i ? ' on' : ''}" data-ff="${i}" style="width:${w}px;height:${fcFH()}px">${f.url ? `<img src="${f.url}" alt="">` : ''}<b>${i + 1}</b>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
+    `<button class="fcAdd" id="fcAdd" style="width:${w}px;height:${fcFH()}px" title="New frame (hold for more)">＋</button>`;
+  s.querySelectorAll('[data-ff]').forEach(el => { el._held = onHold(el, () => frameMenu(+el.dataset.ff, el)); });
+  const add = $('#fcAdd'); add._held = onHold(add, () => addMenu(add));
+}
+function fcThumb(i) {
+  const el = document.querySelector(`.fcFr[data-ff="${i}"]`), f = P.frames[i]; if (!el || !f) return;
+  el.innerHTML = (f.url ? `<img src="${f.url}" alt="">` : '') + `<b>${i + 1}</b>` + (f.hold > 1 ? `<u>×${f.hold}</u>` : '');
+}
+function fcMarkStrip(i) {
+  document.querySelectorAll('.fcFr.on').forEach(e => e.classList.remove('on'));
+  const el = document.querySelector(`.fcFr[data-ff="${i}"]`); if (!el) return; el.classList.add('on');
+  const s = $('#fcStrip'), l = el.offsetLeft - s.offsetLeft;
+  if (l < s.scrollLeft || l + el.offsetWidth > s.scrollLeft + s.clientWidth) s.scrollLeft = l - s.clientWidth / 2 + el.offsetWidth / 2;
+}
+function fcTimeTxt(i) {
+  const t = ticksBefore(i), fps = P.fps || 12, sec = Math.floor(t / fps), fr = t % fps + 1;
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}.${String(fr).padStart(2, '0')}`;
+}
+function fcTimeSet(i) { const t = fcTimeTxt(i); $('#fcTime').textContent = t; $('#fcTime2').textContent = t; const m = $('#fcMiniT'); if (m && !fcMiniP) m.textContent = t; }
+function fcMark() { fcMarkStrip(cur.i); fcTimeSet(cur.i); fcLayerThumb(); fcMiniShow(cur.i); }
+function fcPlayIc(on) {
+  const ic = fcI(on ? 'stop' : 'play');
+  $('#fcPlay').innerHTML = ic; document.querySelector('[data-pf="play"]').innerHTML = ic;
+  if (!on) fcMark();
+}
+
+/* ---------- tool bar + option bar ---------- */
+function fcUI() {
+  if (!P || !fcOn()) return;
+  const t = st.tool, more = FC_MORE_TOOLS.find(m => m[0] === t);
+  document.querySelectorAll('[data-fct]').forEach(b => b.classList.toggle('on', b.dataset.fct === t && !place));
+  const mb = $('#fcMoreT'); mb.classList.toggle('on', !!more);
+  mb.innerHTML = more ? `<span class="em">${more[1]}</span>` : fcI('more');
+  $('#fcUndo').disabled = !undoS.length; $('#fcRedo').disabled = !redoS.length;
+  document.querySelector('[data-pf="undo"]').disabled = !undoS.length; document.querySelector('[data-pf="redo"]').disabled = !redoS.length;
+  const L = selLayer(), nm = sel === 'ALL' ? 'All layers' : L ? L.name : '';
+  $('#fcLayer span').textContent = nm;
+  $('#fcClear').classList.toggle('hid', !fcHasDrawing());
+  $('#fcPaste').disabled = !frameClip;
+  if ($('#fcOpt').classList.contains('open')) fcOptRender();
+  if ($('#fcLayers').classList.contains('open')) fcLayersRender();
+}
+function fcHasDrawing() {
+  const f = P.frames[cur.i]; if (!f) return false;
+  const ids = sel === 'ALL' ? P.layers.map(l => l.id) : [sel];
+  return ids.some(id => f.data[id] || cur.dirty.has(id));
+}
+function fcLayerThumb() {
+  const c = $('#fcLayer canvas'); if (!c || !P) return; const g = c.getContext('2d'), cb = camBox();
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  const src = sel === 'ALL' ? viewComp : cur.cv.get(sel); if (src) try { g.drawImage(src, cb.x, cb.y, cb.w, cb.h, 0, 0, c.width, c.height); } catch {}
+}
+function fcToolTap(t, el) {
+  if (playing) return;
+  if (t === 'text') { $('#textBtn').click(); return; }
+  if (t === 'chars') { openStickers('move'); return; }
+  if (t === 'ruler') { fcRulerMenu(el); return; }
+  const again = st.tool === t && !place, dbl = dblTap('tool' + t);
+  if (!again) setTool(t);
+  if (again || dbl) fcOptToggle(true);
+  if (t === 'magic' && !again) toast('Tap a color to cut it away. Tap ✂️ twice for options.');
+  if (t === 'camera' && !again) toast('Drag to move the camera box. Tap 🎥 twice for options.');
+  if ((t === 'blur' || t === 'smudge') && !again) toast(`${t === 'blur' ? '🌫️ Blur' : '👆 Smudge'}: rub over your drawing. Tap twice for size and strength.`);
+}
+function fcOptToggle(open) {
+  const o = $('#fcOpt'); const want = open === undefined ? !o.classList.contains('open') : open;
+  o.classList.toggle('open', want); if (want) { fcOptRender(); fcPlace(o, 'opt', { fx: .5, fy: .16 }); }
+}
+// option bar for the tool you're on
+function fcOptRender() {
+  const o = $('#fcOpt'), t = st.tool;
+  const chip = (id, inner, lbl, title) => `<button class="fcb fcChip" id="${id}" title="${title || lbl}">${inner}<small>${lbl}</small></button>`;
+  const dot = (v, col) => { const d = clamp(v / 3 + 4, 4, 26); return `<i class="dot" style="display:block;width:${d}px;height:${d}px;background:${col}"></i>`; };
+  const swatch = (c, a) => `<span class="sw"><i style="background:${c};opacity:${a}"></i></span>`;
+  let h = fcGrip();
+  if (t === 'brush') h += chip('fcoBrush', `<span style="font-size:20px">${BRUSHES[st.brush].ic}</span>`, BRUSHES[st.brush].n.split(' ')[0].toLowerCase().replace(/^./, c => c.toUpperCase()), 'Brushes') +
+    chip('fcoSize', dot(st.size, '#2b2b2b'), String(st.size), 'Size: hold and drag up/down') + chip('fcoColor', swatch(st.color, st.alpha), Math.round(st.alpha * 100) + '%', 'Color: tap to pick, hold and drag for see-through') +
+    chip('fcoRuler', fcI('ruler'), st.ruler === 'none' ? 'Ruler' : 'On', 'Ruler and shapes');
+  else if (t === 'eraser') h += chip('fcoEk', `<span style="font-size:20px">${{ hard: '⚫', soft: '🌫️', airbrush: '💨', pencil: '✏️' }[st.eraser] || '⚫'}</span>`, { hard: 'Hard', soft: 'Soft', airbrush: 'Airbrush', pencil: 'Pencil' }[st.eraser] || 'Hard', 'Eraser kind') +
+    chip('fcoSize', dot(st.eSize, '#fff;border:2px solid #2b2b2b'), String(st.eSize), 'Size: hold and drag') + chip('fcoEa', `<span style="font-size:18px">💪</span>`, Math.round((st.eAlpha == null ? 1 : st.eAlpha) * 100) + '%', 'Strength: hold and drag');
+  else if (t === 'fill') h += chip('fcoColor', swatch(st.fillColor || st.color, st.fillAlpha == null ? 1 : st.fillAlpha), Math.round((st.fillAlpha == null ? 1 : st.fillAlpha) * 100) + '%', 'Fill color (its own color)') +
+    chip('fcoFillSet', '<span style="font-size:18px">⚙️</span>', st.fillRef === 'all' ? 'All layers' : 'This layer', 'Fill settings') + chip('fcoTol', '<span style="font-size:18px">🎯</span>', String(st.fillTol), 'How close colors need to be (hold and drag)');
+  else if (t === 'blur' || t === 'smudge') h += chip('fcoSize', dot(st.fxSize, '#9ad'), String(st.fxSize), 'Size: hold and drag') + chip('fcoStr', '<span style="font-size:18px">💪</span>', Math.round(st.fxStr * 100) + '%', 'Strength: hold and drag');
+  else if (t === 'shape') h += chip('fcoShape', `<span style="font-size:20px">${{ line: '╱', rect: '▭', oval: '◯', lasso: '🫓' }[st.shape]}</span>`, { line: 'Line', rect: 'Box', oval: 'Circle', lasso: 'Lasso fill' }[st.shape], 'Shape') +
+    chip('fcoSize', dot(st.size, '#2b2b2b'), String(st.size), 'Size') + chip('fcoColor', swatch(st.color, st.alpha), Math.round(st.alpha * 100) + '%', 'Color') + chip('fcoSf', `<span style="font-size:18px">${st.shapeFill ? '⬛' : '⬜'}</span>`, st.shapeFill ? 'Filled' : 'Outline', 'Fill boxes and circles in');
+  else if (t === 'lasso') h += chip('fcoPaste', fcI('paste'), 'Paste', 'Paste what you copied') + chip('fcoLf', '<span style="font-size:18px">🫓</span>', 'Lasso fill', 'Draw around an area to fill it');
+  else if (t === 'magic') h += chip('fcoMs', '<span style="font-size:18px">⚙️</span>', 'Settings', 'Magic cut settings') + chip('fcoMp', '<span style="font-size:18px">📷</span>', 'Photo', 'Magic cut a photo');
+  else if (t === 'camera') h += chip('fcoCam', '<span style="font-size:18px">⚙️</span>', 'Settings', 'Camera settings');
+  else h += `<small style="padding:0 10px;font:600 12px system-ui;color:#777">No options for this tool</small>`;
+  h += `<button class="fcb" id="fcoX" title="Close">${fcI('x')}</button>`;
+  o.innerHTML = h; fcGripWire(o, 'opt');
+  const q = s => o.querySelector(s), on = (s, fn) => { const e = q(s); if (e) e.onclick = fn; };
+  // hold-and-drag chips
+  const sz = q('#fcoSize');
+  if (sz) {
+    const key = t === 'eraser' ? 'eSize' : (t === 'blur' || t === 'smudge') ? 'fxSize' : 'size';
+    fcDragChip(sz, { get: () => st[key], set: v => { st[key] = v; }, min: 1, max: 200, per: .5, round: 1, fmt: v => `<i style="width:${clamp(v / 2, 3, 60)}px;height:${clamp(v / 2, 3, 60)}px"></i>${v}`,
+      tap: () => { if (key === 'fxSize') return; const er = key === 'eSize'; const b = fcSheet(`${X}<h2>${er ? 'Eraser' : 'Brush'} size</h2>${sizeControls(er)}`, updateUI); wireSize(b, er); } });
+  }
+  const col = q('#fcoColor');
+  if (col) {
+    const fill = t === 'fill', ak = fill ? 'fillAlpha' : 'alpha';
+    fcDragChip(col, { get: () => Math.round((st[ak] == null ? 1 : st[ak]) * 100), set: v => { st[ak] = v / 100; }, min: 5, max: 100, per: .5, round: 1,
+      fmt: v => `<i style="width:26px;height:26px;background:${fill ? st.fillColor || st.color : st.color};opacity:${v / 100}"></i>${v}%`, tap: () => fcColor(fill ? 'fill' : 'brush') });
+  }
+  const ea = q('#fcoEa'); if (ea) fcDragChip(ea, { get: () => Math.round((st.eAlpha == null ? 1 : st.eAlpha) * 100), set: v => { st.eAlpha = v / 100; }, min: 5, max: 100, per: .5, round: 1, fmt: v => `Strength ${v}%` });
+  const str = q('#fcoStr'); if (str) fcDragChip(str, { get: () => Math.round(st.fxStr * 100), set: v => { st.fxStr = v / 100; }, min: 5, max: 100, per: .5, round: 1, fmt: v => `Strength ${v}%` });
+  const tol = q('#fcoTol'); if (tol) fcDragChip(tol, { get: () => st.fillTol, set: v => { st.fillTol = v; }, min: 0, max: 120, per: .4, round: 1, fmt: v => `Closeness ${v}`, tap: () => refSheet('fill') });
+  on('#fcoBrush', fcBrushes);
+  on('#fcoRuler', e => fcRulerMenu(e.currentTarget));
+  on('#fcoEk', e => popMenu(e.currentTarget, [['hard', '⚫ Hard'], ['soft', '🌫️ Soft'], ['airbrush', '💨 Airbrush eraser'], ['pencil', '✏️ Pencil eraser']]
+    .map(([k, n]) => ({ t: n, on: st.eraser === k, fn: () => { st.eraser = k; saveSt(); fcOptRender(); } }))));
+  on('#fcoFillSet', () => refSheet('fill'));
+  on('#fcoShape', e => popMenu(e.currentTarget, [['line', '╱ Line'], ['rect', '▭ Box'], ['oval', '◯ Circle'], ['lasso', '🫓 Lasso fill']].map(([k, n]) => ({ t: n, on: st.shape === k, fn: () => { st.shape = k; saveSt(); fcOptRender(); } }))));
+  on('#fcoSf', () => { st.shapeFill = !st.shapeFill; saveSt(); fcOptRender(); });
+  on('#fcoPaste', () => { if (selClip) pasteSel(); else toast('Lasso something, then tap 📄 COPY first.'); });
+  on('#fcoLf', () => { st.shape = 'lasso'; saveSt(); setTool('shape'); });
+  on('#fcoMs', () => refSheet('magic'));
+  on('#fcoMp', () => openStickers('own'));
+  on('#fcoCam', cameraSheet);
+  on('#fcoX', () => fcOptToggle(false));
+}
+// hold a chip and drag up/down (or sideways) to change a number; a plain tap does "tap"
+function fcDragChip(el, o) {
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {}
+    const x0 = e.clientX, y0 = e.clientY, v0 = o.get(); let drag = false, bub = null;
+    const show = () => { bub = document.createElement('div'); bub.className = 'fcBubble'; document.body.appendChild(bub); upd(); };
+    const upd = () => { if (!bub) return; const r = el.getBoundingClientRect(); bub.style.left = r.left + r.width / 2 + 'px'; bub.style.top = r.top + 'px'; bub.innerHTML = o.fmt(o.get()); };
+    const ht = setTimeout(() => { drag = true; show(); }, 320);
+    const mv = ev => {
+      const dy = y0 - ev.clientY, dx = ev.clientX - x0;
+      if (!drag && Math.hypot(dx, dy) > 6) { drag = true; clearTimeout(ht); show(); }
+      if (!drag) return;
+      const v = clamp(Math.round((v0 + (Math.abs(dy) >= Math.abs(dx) ? dy : dx) * o.per) / o.round) * o.round, o.min, o.max);
+      o.set(v); upd(); const sm = el.querySelector('small'); if (sm) sm.textContent = /%/.test(sm.textContent) ? v + '%' : String(v);
+    };
+    const up = () => {
+      clearTimeout(ht); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      if (bub) bub.remove();
+      if (drag) { saveSt(); updateUI(); draw(); } else if (o.tap) o.tap();
+    };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+}
+function fcRulerMenu(anchor) {
+  const r = (k, n) => ({ t: n, on: st.ruler === k, fn: () => { st.ruler = k; saveSt(); if (st.tool !== 'brush' && st.tool !== 'eraser') setTool('brush'); updateUI(); draw(); } });
+  const s = (k, n) => ({ t: n, on: st.tool === 'shape' && st.shape === k, fn: () => { st.shape = k; saveSt(); setTool('shape'); } });
+  popMenu(anchor, [r('none', '🚫 Ruler off'), r('line', '📏 Straight lines'), r('mirrorX', '↔️ Mirror left/right'), r('mirrorY', '↕️ Mirror up/down'), r('mirrorXY', '✳️ Mirror 4 ways'),
+    s('line', '╱ Line shape'), s('rect', '▭ Square / box'), s('oval', '◯ Circle'), s('lasso', '🫓 Lasso fill')]);
+}
+
+/* ---------- brushes list + a settings page for each brush ---------- */
+function fcPickBrush(k) {
+  st.bset = st.bset || {};
+  st.bset[st.brush] = { size: st.size, alpha: st.alpha, stab: st.stab };
+  st.brush = k; const m = st.bset[k]; if (m) Object.assign(st, m);
+  if (st.tool !== 'brush') st.tool = 'brush';
+  saveSt(); updateUI();
+}
+function fcSample(c, k, w) {
+  const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); const B = BRUSHES[k];
+  const S = { B, w: w || 8, color: st.color === '#ffffff' ? '#111' : st.color, box: { x0: 0, y0: 0, x1: 0, y1: 0 }, rem: 0 }; if (B.tex) S.stamp = tinted(TEX[B.tex], S.color);
+  const pts = []; for (let i = 0; i <= 30; i++) { const t = i / 30; pts.push({ x: 12 + t * (c.width - 24), y: c.height / 2 + Math.sin(t * 6.3) * c.height * .25 }); }
+  const tmp = newCv(c.width, c.height); drawSample(tmp.getContext('2d'), S, pts); g.globalAlpha = B.salpha || 1; g.drawImage(tmp, 0, 0); g.globalAlpha = 1;
+}
+function fcBrushes() {
+  const b = fcSheet(`${X}<div id="fcBrIn"></div>`, updateUI), box = b.querySelector('#fcBrIn');
+  const list = () => {
+    box.innerHTML = `<h2>Brushes</h2><div>${Object.entries(BRUSHES).map(([k, B]) => `<div class="fcBr${k === st.brush ? ' on' : ''}" data-k="${k}"><canvas width="300" height="88" data-s="${k}"></canvas><b>${esc(B.n.toLowerCase().replace(/(^|\s|\()(\w)/g, (m, a, c) => a + c.toUpperCase()))}</b><button class="go" data-go="${k}" title="Settings">›</button></div>`).join('')}</div>`;
+    box.querySelectorAll('[data-s]').forEach(c => fcSample(c, c.dataset.s, 9));
+    box.querySelectorAll('[data-k]').forEach(r => r.onclick = e => { if (e.target.closest('[data-go]')) return; fcPickBrush(r.dataset.k); box.querySelectorAll('.fcBr').forEach(x => x.classList.toggle('on', x === r)); });
+    box.querySelectorAll('[data-go]').forEach(x => x.onclick = () => { fcPickBrush(x.dataset.go); page(x.dataset.go); });
+  };
+  const page = k => {
+    const B = BRUSHES[k];
+    box.innerHTML = `<div class="row" style="align-items:center;gap:8px"><button class="fcb" id="fbBack">${fcI('back')}</button><h2 style="margin:0">${esc(B.n)}</h2></div>
+      <canvas id="fbPv" width="560" height="120" style="width:100%;height:120px;border:1px solid #eee;border-radius:12px;margin-top:10px"></canvas>
+      <p class="note">${esc(B.d)}</p>
+      <div class="fcSl"><label>Stabilizer</label><input type="range" id="fbSt" min="0" max="10" value="${st.stab}"><output id="fbStV">${st.stab}</output></div>
+      <div class="fcSl"><label>Thickness</label><input type="range" id="fbTh" min="1" max="200" value="${st.size}"><output id="fbThV">${st.size}</output></div>
+      <div class="fcSl"><label>Opacity</label><input type="range" id="fbOp" min="5" max="100" value="${Math.round(st.alpha * 100)}"><output id="fbOpV">${Math.round(st.alpha * 100)}%</output></div>
+      <div class="fcSl"><label>Color</label><button class="fcb" id="fbCol" style="width:52px;border:1px solid #ddd;background:${st.color}"></button><span style="flex:1"></span></div>
+      <label class="check"><input type="checkbox" id="fbPr" ${st.pressure ? 'checked' : ''}> Press harder = thicker (Apple Pencil / pen)</label>`;
+    const pv = () => { const c = box.querySelector('#fbPv'); fcSample(c, k, Math.min(st.size, 50)); c.style.opacity = st.alpha; };
+    pv();
+    const sl = (id, fn, f) => box.querySelector(id).oninput = e => { fn(+e.target.value); box.querySelector(id + 'V').textContent = f ? f(+e.target.value) : e.target.value; saveSt(); updateUI(); pv(); };
+    sl('#fbSt', v => st.stab = v); sl('#fbTh', v => st.size = v); sl('#fbOp', v => st.alpha = v / 100, v => v + '%');
+    box.querySelector('#fbPr').onchange = e => { st.pressure = e.target.checked; saveSt(); };
+    box.querySelector('#fbCol').onclick = () => { b.close(); fcColor('brush'); };
+    box.querySelector('#fbBack').onclick = list;
+  };
+  list();
+}
+
+/* ---------- color panel ---------- */
+function fcHex2Rgb(h) { h = String(h || '#000').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+const fcRgb2Hex = (r, g, b) => '#' + [r, g, b].map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+function fcRgb2Hsv(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
+function fcHsv2Rgb(h, s, v) { h = ((h % 360) + 360) % 360; const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c; let r, g, b; if (h < 60) [r, g, b] = [c, x, 0]; else if (h < 120) [r, g, b] = [x, c, 0]; else if (h < 180) [r, g, b] = [0, c, x]; else if (h < 240) [r, g, b] = [0, x, c]; else if (h < 300) [r, g, b] = [x, 0, c]; else [r, g, b] = [c, 0, x]; return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
+let fcSwg = (() => { try { return JSON.parse(localStorage.getItem('nwaos_anim_swgroups') || 'null'); } catch { return null; } })();
+if (!fcSwg || !Array.isArray(fcSwg.groups) || !fcSwg.groups.length) fcSwg = { active: 0, groups: [{ name: 'My colors', colors: (typeof swatches !== 'undefined' && swatches ? swatches : DEF_SW).slice() }] };
+const fcSwSave = () => { try { localStorage.setItem('nwaos_anim_swgroups', JSON.stringify(fcSwg)); } catch {} };
+let fcPickFor = null;   // eyedropper: the next tap on the page picks a color for this
+function fcColor(target) {
+  const fill = target === 'fill', ck = fill ? 'fillColor' : 'color', ak = fill ? 'fillAlpha' : 'alpha';
+  const old = { c: st[ck] || st.color, a: st[ak] == null ? 1 : st[ak] };
+  let [H, S, Vv] = fcRgb2Hsv(...fcHex2Rgb(old.c)), A = old.a, tab = st.fcColTab || 'wheel', delMode = false;
+  const b = fcSheet(`${X}<div class="fcCol"><h2>${fill ? 'Fill color' : 'Color'}</h2>
+    <div class="ctop"><button class="fcb" id="ccEye" title="Eyedropper: tap the page to pick">💧</button>
+      <div class="on2" title="Old / new"><i id="ccOld" style="background:${old.c};opacity:${old.a}"></i><i id="ccNew"></i></div>
+      <button class="fcb" id="ccAdd" title="Save this color">＋</button></div>
+    <div class="fcTabs">${[['wheel', 'Wheel'], ['classic', 'Classic'], ['harmony', 'Harmony'], ['value', 'Value'], ['swatch', 'Swatch']].map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div>
+    <div id="ccBody"></div></div>`, () => { saveSt(); updateUI(); });
+  const body = b.querySelector('#ccBody');
+  const hex = () => fcRgb2Hex(...fcHsv2Rgb(H, S, Vv));
+  const apply = () => {
+    st[ck] = hex(); st[ak] = Math.round(A * 100) / 100; fcSave();
+    b.querySelector('#ccNew').style.cssText = `background:${st[ck]};opacity:${A}`;
+    if (!fill && ['eraser', 'picker', 'move', 'camera', 'lasso', 'magic', 'blur', 'smudge'].includes(st.tool)) { st.tool = 'brush'; }
+    updateUI();
+  };
+  b.querySelector('#ccOld').onclick = () => { [H, S, Vv] = fcRgb2Hsv(...fcHex2Rgb(old.c)); A = old.a; apply(); render(); };
+  b.querySelector('#ccEye').onclick = () => { fcPickFor = target; b.close(); toast('💧 Tap the page to pick a color.'); };
+  b.querySelector('#ccAdd').onclick = () => { const G = fcSwg.groups[fcSwg.active] || fcSwg.groups[0]; G.colors.push(hex()); fcSwSave(); toast(`Saved to "${G.name}"`); if (tab === 'swatch') render(); };
+  b.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { tab = st.fcColTab = x.dataset.tab; fcSave(); render(); });
+  // a draggable slider bar
+  const bar = (cls, bg, val, set) => {
+    const el = document.createElement('div'); el.className = cls; el.innerHTML = `<i style="background:${bg}"></i><div class="fcKnob" style="left:${val * 100}%"></div>`;
+    const go = e => { const r = el.getBoundingClientRect(), v = clamp((e.clientX - r.left) / r.width, 0, 1); el.querySelector('.fcKnob').style.left = v * 100 + '%'; set(v); apply(); };
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); go(e); el.onpointermove = go; });
+    el.addEventListener('pointerup', () => { el.onpointermove = null; }); return el;
+  };
+  const alphaBar = () => bar('fcAlphaBar', `linear-gradient(90deg,transparent,${hex()})`, A, v => { A = Math.max(.05, v); });
+  const pad = (w, h, drawFn, pick) => {
+    const c = document.createElement('canvas'); c.className = 'pad'; c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px';
+    const redraw = () => { const g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, w, h); drawFn(g); };
+    const go = (e, first) => { const r = c.getBoundingClientRect(); if (pick((e.clientX - r.left) * w / r.width, (e.clientY - r.top) * h / r.height, first)) { apply(); redraw(); syncBars(); } };
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); go(e, true); c.onpointermove = ev => go(ev, false); });
+    c.addEventListener('pointerup', () => { c.onpointermove = null; c._mode = null; });
+    redraw(); c._redraw = redraw; return c;
+  };
+  let syncBars = () => {};
+  const knob = (g, x, y) => { g.lineWidth = 3; g.strokeStyle = '#fff'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.stroke(); g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(x, y, 10.5, 0, 7); g.stroke(); };
+  const svSquare = (g, x, y, w, h) => {
+    g.fillStyle = fcRgb2Hex(...fcHsv2Rgb(H, 1, 1)); g.fillRect(x, y, w, h);
+    let gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+    gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+    knob(g, x + S * w, y + (1 - Vv) * h);
+  };
+  const render = () => {
+    b.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
+    body.innerHTML = ''; syncBars = () => {};
+    if (tab === 'wheel') {
+      const R = 130, ri = 104, sq = Math.floor(ri * 1.3);
+      body.appendChild(pad(R * 2, R * 2, g => {
+        for (let a = 0; a < 360; a += 1) { g.beginPath(); g.strokeStyle = `hsl(${a},100%,50%)`; g.lineWidth = R - ri; g.arc(R, R, (R + ri) / 2, (a - 91) * Math.PI / 180, (a - 89) * Math.PI / 180); g.stroke(); }
+        svSquare(g, R - sq / 2, R - sq / 2, sq, sq);
+        const ang = (H - 90) * Math.PI / 180; knob(g, R + Math.cos(ang) * (R + ri) / 2, R + Math.sin(ang) * (R + ri) / 2);
+      }, (x, y, first) => {
+        const d = Math.hypot(x - R, y - R);
+        if (first) pick.mode = d > ri - 4 ? 'h' : 'sv';
+        if (pick.mode === 'h') { H = (Math.atan2(y - R, x - R) * 180 / Math.PI + 90 + 360) % 360; return true; }
+        S = clamp((x - (R - sq / 2)) / sq, 0, 1); Vv = clamp(1 - (y - (R - sq / 2)) / sq, 0, 1); return true;
+      }));
+      const ab = alphaBar(); body.appendChild(ab); syncBars = () => { ab.querySelector('i').style.background = `linear-gradient(90deg,transparent,${hex()})`; };
+    } else if (tab === 'classic') {
+      const w = 300, h = 190;
+      const p = pad(w, h, g => svSquare(g, 0, 0, w, h), (x, y) => { S = clamp(x / w, 0, 1); Vv = clamp(1 - y / h, 0, 1); return true; });
+      body.appendChild(p);
+      const hb = bar('fcHueBar', 'transparent', H / 360, v => { H = v * 360; p._redraw(); syncBars(); });
+      body.appendChild(hb); const ab = alphaBar(); body.appendChild(ab);
+      syncBars = () => { ab.querySelector('i').style.background = `linear-gradient(90deg,transparent,${hex()})`; };
+    } else if (tab === 'harmony') {
+      const R = 120;
+      const disc = pad(R * 2, R * 2, g => {
+        for (let a = 0; a < 360; a += 2) { const gr = g.createRadialGradient(R, R, 0, R, R, R); gr.addColorStop(0, '#fff'); gr.addColorStop(1, `hsl(${a},100%,50%)`); g.fillStyle = gr; g.beginPath(); g.moveTo(R, R); g.arc(R, R, R, (a - 91) * Math.PI / 180, (a - 88) * Math.PI / 180); g.fill(); }
+        g.fillStyle = `rgba(0,0,0,${1 - Vv})`; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill();
+        const dots = [[H, 4], [H + 180, 0], [H + 120, 0], [H + 240, 0]];
+        dots.forEach(([h, big]) => { const a = (h - 90) * Math.PI / 180; const x = R + Math.cos(a) * S * R, y = R + Math.sin(a) * S * R; if (big) knob(g, x, y); else { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); } });
+      }, (x, y) => { const dx = x - R, dy = y - R; H = (Math.atan2(dy, dx) * 180 / Math.PI + 90 + 360) % 360; S = clamp(Math.hypot(dx, dy) / R, 0, 1); return true; });
+      body.appendChild(disc);
+      const vb = bar('fcValBar', `linear-gradient(90deg,#000,${fcRgb2Hex(...fcHsv2Rgb(H, S, 1))})`, Vv, v => { Vv = v; disc._redraw(); syncBars(); });
+      body.appendChild(vb);
+      const hm = document.createElement('div'); hm.className = 'fcHarm'; body.appendChild(hm);
+      const paintH = () => { hm.innerHTML = [['Complement', 180], ['Triad', 120], ['Triad', 240], ['Next to it', 30], ['Next to it', -30]].map(([n, d]) => `<button title="${n}" data-hd="${d}" style="background:${fcRgb2Hex(...fcHsv2Rgb(H + d, S, Vv))}"></button>`).join('');
+        hm.querySelectorAll('[data-hd]').forEach(x => x.onclick = () => { H = (H + +x.dataset.hd + 360) % 360; apply(); render(); }); };
+      const ab = alphaBar(); body.appendChild(ab); paintH();
+      syncBars = () => { vb.querySelector('i').style.background = `linear-gradient(90deg,#000,${fcRgb2Hex(...fcHsv2Rgb(H, S, 1))})`; ab.querySelector('i').style.background = `linear-gradient(90deg,transparent,${hex()})`; paintH(); };
+    } else if (tab === 'value') {
+      const [r, g, bb] = fcHsv2Rgb(H, S, Vv).map(Math.round);
+      body.innerHTML = `<div class="fcNums" style="grid-template-columns:2fr 1fr"><label>HEX<input id="vHex" value="${hex().toUpperCase()}" maxlength="7"></label><label>ALPHA %<input id="vA" type="number" min="5" max="100" value="${Math.round(A * 100)}"></label></div>
+        <div class="fcNums" style="margin-top:10px;grid-template-columns:repeat(3,1fr)"><label>H<input id="vH" type="number" min="0" max="360" value="${Math.round(H)}"></label><label>S %<input id="vS" type="number" min="0" max="100" value="${Math.round(S * 100)}"></label><label>V %<input id="vV" type="number" min="0" max="100" value="${Math.round(Vv * 100)}"></label></div>
+        <div class="fcNums" style="margin-top:10px;grid-template-columns:repeat(3,1fr)"><label>R<input id="vR" type="number" min="0" max="255" value="${r}"></label><label>G<input id="vG" type="number" min="0" max="255" value="${g}"></label><label>B<input id="vB" type="number" min="0" max="255" value="${bb}"></label></div>`;
+      const v = id => +body.querySelector(id).value || 0;
+      body.querySelector('#vHex').onchange = e => { const t = e.target.value.trim(); if (/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(t)) { [H, S, Vv] = fcRgb2Hsv(...fcHex2Rgb(t)); apply(); render(); } };
+      body.querySelector('#vA').onchange = () => { A = clamp(v('#vA'), 5, 100) / 100; apply(); render(); };
+      ['#vH', '#vS', '#vV'].forEach(id => body.querySelector(id).onchange = () => { H = clamp(v('#vH'), 0, 360); S = clamp(v('#vS'), 0, 100) / 100; Vv = clamp(v('#vV'), 0, 100) / 100; apply(); render(); });
+      ['#vR', '#vG', '#vB'].forEach(id => body.querySelector(id).onchange = () => { [H, S, Vv] = fcRgb2Hsv(clamp(v('#vR'), 0, 255), clamp(v('#vG'), 0, 255), clamp(v('#vB'), 0, 255)); apply(); render(); });
+    } else {
+      const cur0 = hex();
+      body.innerHTML = fcSwg.groups.map((G, gi) => `<div class="fcGrp${gi === fcSwg.active ? ' act' : ''}"><div class="gh">
+          <button class="chk${gi === fcSwg.active ? ' on' : ''}" data-act="${gi}" title="Use this group (＋ saves here)">✓</button>
+          <input data-nm="${gi}" value="${esc(G.name)}" maxlength="30" title="Name this group">
+          <button data-gadd="${gi}" title="Save the color into this group">＋</button>${fcSwg.groups.length > 1 ? `<button data-gdel="${gi}" title="Delete this group">🗑</button>` : ''}</div>
+        <div class="fcSws${delMode ? ' del' : ''}">${G.colors.map((c, k) => `<button data-sw="${gi}|${k}" class="${c.toLowerCase() === cur0 ? 'on' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div></div>`).join('') +
+        `<div class="row"><button class="tb sm" id="gNew">＋ NEW GROUP</button><button class="tb sm${delMode ? ' on' : ''}" id="gDelM">${delMode ? '✓ DONE' : '✏️ REMOVE COLORS'}</button></div>`;
+      body.querySelectorAll('[data-act]').forEach(x => x.onclick = () => { fcSwg.active = +x.dataset.act; fcSwSave(); render(); });
+      body.querySelectorAll('[data-nm]').forEach(x => x.oninput = () => { fcSwg.groups[+x.dataset.nm].name = x.value.slice(0, 30) || 'Colors'; fcSwSave(); });
+      body.querySelectorAll('[data-gadd]').forEach(x => x.onclick = () => { fcSwg.groups[+x.dataset.gadd].colors.push(hex()); fcSwSave(); render(); });
+      body.querySelectorAll('[data-gdel]').forEach(x => x.onclick = () => { const gi = +x.dataset.gdel; if (!confirm(`Delete the group "${fcSwg.groups[gi].name}"?`)) return; fcSwg.groups.splice(gi, 1); fcSwg.active = Math.min(fcSwg.active, fcSwg.groups.length - 1); fcSwSave(); render(); });
+      body.querySelectorAll('[data-sw]').forEach(x => x.onclick = () => {
+        const [gi, k] = x.dataset.sw.split('|').map(Number);
+        if (delMode) { fcSwg.groups[gi].colors.splice(k, 1); fcSwSave(); render(); return; }
+        [H, S, Vv] = fcRgb2Hsv(...fcHex2Rgb(fcSwg.groups[gi].colors[k])); apply(); render();
+      });
+      body.querySelector('#gNew').onclick = () => { fcSwg.groups.push({ name: 'Group ' + (fcSwg.groups.length + 1), colors: [] }); fcSwg.active = fcSwg.groups.length - 1; fcSwSave(); render(); };
+      body.querySelector('#gDelM').onclick = () => { delMode = !delMode; render(); };
+      const ab = alphaBar(); body.appendChild(ab);
+    }
+  };
+  const pick = {};   // remembers what the wheel drag started on
+  b.querySelector('#ccNew').style.cssText = `background:${old.c};opacity:${old.a}`;
+  render();
+}
+// eyedropper from the color panel: the next tap on the page picks
+$('#view').addEventListener('pointerdown', e => {
+  if (!fcPickFor || !P) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const p = toDoc(e), x = clamp(Math.floor(p.x), 0, SW - 1), y = clamp(Math.floor(p.y), 0, SH - 1), c = newCv(1, 1), g = c.getContext('2d', { willReadFrequently: true });
+  g.translate(-x, -y); drawBg(g); g.drawImage(viewComp, 0, 0);
+  const [r, gg, b] = g.getImageData(0, 0, 1, 1).data, hex = fcRgb2Hex(r, gg, b), t = fcPickFor; fcPickFor = null;
+  if (t === 'fill') st.fillColor = hex; else st.color = hex; saveSt(); updateUI();
+  toast(`💧 Picked ${hex.toUpperCase()}`); fcColor(t);
+}, true);
+
+/* ---------- layers popover ---------- */
+function fcLayersOpen() {
+  const L = $('#fcLayers'); if (L.classList.contains('open')) { L.classList.remove('open'); return; }
+  L.classList.add('open'); fcLayersRender();
+  const r = $('#fcLayer').getBoundingClientRect();
+  L.style.left = clamp(r.left, 6, innerWidth - L.offsetWidth - 6) + 'px'; L.style.top = Math.max(6, r.top - L.offsetHeight - 10) + 'px';
+  setTimeout(() => addEventListener('pointerdown', function off(e) { if (!L.contains(e.target) && !e.target.closest('#fcLayer,.menu,.back')) { L.classList.remove('open'); removeEventListener('pointerdown', off, true); } }, true), 0);
+}
+function fcLayersRender() {
+  const box = $('#fcLayers'), cb = camBox();
+  box.innerHTML = `<div class="fcLh"><span>Layers</span><button class="fcb acc" id="fclAdd" title="New layer">＋</button></div><div class="lst">` +
+    P.layers.slice().reverse().map(L => `<div class="fcL${L.id === sel ? ' on' : ''}" data-l="${L.id}"><span>${L.type === 'text' ? '🔤' : L.guide ? '📐' : '📚'}</span><canvas width="112" height="76" data-th="${L.id}"></canvas>
+      <b>${esc(L.name)}${L.locked ? ' 🔒' : ''}</b><span class="op" data-op="${L.id}" title="Hold and drag for see-through">${Math.round(L.opacity * 100)}%</span>
+      <button data-v="${L.id}" title="Show / hide">${L.vis ? '👁' : '🚫'}</button><button data-m="${L.id}" title="Layer menu">⋯</button></div>`).join('') +
+    `<div class="fcL${sel === 'ALL' ? ' on' : ''}" data-l="ALL"><span>🗂️</span><canvas width="112" height="76" data-th="ALL"></canvas><b>All layers</b></div></div>`;
+  box.querySelectorAll('[data-th]').forEach(c => { const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); const s = c.dataset.th === 'ALL' ? viewComp : cur.cv.get(c.dataset.th); if (s) try { g.drawImage(s, cb.x, cb.y, cb.w, cb.h, 0, 0, c.width, c.height); } catch {} });
+  box.querySelector('#fclAdd').onclick = () => { addLayer(); fcLayersRender(); };
+  box.querySelectorAll('[data-l]').forEach(r => r.onclick = e => {
+    if (e.target.closest('[data-v],[data-m],[data-op]')) return;
+    const id = r.dataset.l; if (dblTap('lay' + id) && id !== 'ALL') return fcLayerMenu(id, r);
+    sel = id; updateUI(); saveSoon(); if (st.tlBig) markTimeline(); fcLayersRender();
+  });
+  box.querySelectorAll('[data-v]').forEach(x => x.onclick = () => { const L = layerById(x.dataset.v); L.vis = !L.vis; staleAll(); draw(); renderTimeline(); saveSoon(); fcLayersRender(); });
+  box.querySelectorAll('[data-m]').forEach(x => x.onclick = () => fcLayerMenu(x.dataset.m, x));
+  box.querySelectorAll('[data-op]').forEach(x => { const L = layerById(x.dataset.op);
+    fcDragChip(x, { get: () => Math.round(L.opacity * 100), set: v => { L.opacity = v / 100; x.textContent = v + '%'; staleAll(); draw(); }, min: 0, max: 100, per: .5, round: 1, fmt: v => `See-through ${v}%`, tap: () => layerSettings(L.id) }); });
+}
+function fcLayerMenu(id, anchor) {
+  const L = layerById(id); if (!L) return;
+  const ls = () => { layerSettings(id); return layerSettings.last; };
+  popMenu(anchor, [
+    { t: '✏️ Rename', fn: () => { const b = ls(); const i = b.querySelector('#lName'); i.focus(); i.select(); } },
+    { t: `🔒 Lock${L.locked ? ' ✓' : ''}`, on: L.locked, fn: () => { L.locked = !L.locked; updateUI(); saveSoon(); toast(L.locked ? `🔒 "${L.name}" is locked` : 'Unlocked'); } },
+    { t: `📐 Guide layer${L.guide ? ' ✓' : ''}`, on: L.guide, fn: () => { L.guide = !L.guide; staleAll(true); draw(); updateUI(); saveSoon(); toast(L.guide ? '📐 Guide layer: you see it, the movie doesn\'t.' : 'Back in the movie'); } },
+    { t: '🎛 Blending mode', fn: () => ls().querySelector('#lBl').focus() },
+    { t: '🌫 Opacity', fn: () => ls().querySelector('#lOp').focus() },
+    { t: '🔐 Alpha lock', fn: () => ls().querySelector('#lLk').focus() },
+    { t: '✂ Clipping mask', fn: () => ls().querySelector('#lCl').focus() },
+    { t: '✨ Glow', fn: () => ls().querySelector('#gOn').focus() },
+    { t: '⧉ Duplicate', fn: () => ls().querySelector('#lDup').click() },
+    { t: '⤓ Merge down', fn: () => ls().querySelector('#lMerge').click() },
+    { t: '🗑 Delete', fn: () => ls().querySelector('#lDel').click() },
+  ]);
+}
+
+/* ---------- rows panel: drag the handle up ---------- */
+const fcUrls = new WeakMap();
+const fcUrl = b => { let u = fcUrls.get(b); if (!u) { u = URL.createObjectURL(b); fcUrls.set(b, u); } return u; };
+function fcRowsSet(frac) {
+  frac = clamp(frac, 0, 1); st.fcRowsH = frac; fcSave();
+  const open = frac > .05 && !document.body.classList.contains('fcClassic');
+  document.body.classList.toggle('fcRowsOpen', open);
+  $('#fcRows').style.height = Math.round(frac * 100) + '%';
+  $('#fcMini').hidden = frac < .9;
+  if (open) { fcRowsRender(); fcMiniShow(cur.i); } else fcMiniStop();
+}
+function fcHandleWire(h) {
+  h.addEventListener('pointerdown', e => {
+    e.preventDefault(); h.setPointerCapture(e.pointerId);
+    const sr = $('#stage').getBoundingClientRect(), y0 = e.clientY; let moved = false;
+    const mv = ev => { if (Math.abs(ev.clientY - y0) > 6) moved = true; if (!moved) return; const f = (sr.bottom - ev.clientY) / sr.height; document.body.classList.add('fcRowsOpen'); $('#fcRows').style.height = clamp(f, 0, 1) * 100 + '%'; };
+    const up = ev => {
+      h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+      if (!moved) return fcRowsSet(st.fcRowsH > .05 && document.body.classList.contains('fcRowsOpen') ? 0 : .5);
+      const f = (sr.bottom - ev.clientY) / sr.height; fcRowsSet(f < .22 ? 0 : f < .75 ? .5 : 1);
+    };
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  });
+}
+function fcCellW() { return Math.round(clamp(66 * CW / CH, 48, 140)); }
+function fcCellHtml(f, i, L, w) {
+  const v = f.data[L.id];
+  if (i === cur.i && L.type !== 'text') return `<canvas width="${w * 2}" height="92" data-cc="${L.id}" style="left:0;top:0;width:100%;height:100%"></canvas>`;
+  if (!v) return '';
+  if (L.type === 'text' || !(v instanceof Blob)) return '<span class="t">T</span>';
+  const cb = camBox(f), k = w / cb.w;
+  return `<img loading="lazy" src="${fcUrl(v)}" alt="" style="width:${SW * k}px;height:${SH * k}px;left:${-cb.x * k}px;top:${-cb.y * k}px">`;
+}
+function fcRowsRender() {
+  if (!P || !document.body.classList.contains('fcRowsOpen')) return;
+  const box = $('#fcRowsIn'), w = fcCellW(), sx = box.scrollLeft, sy = box.scrollTop;
+  const nums = `<div class="fcRow fcNumRow"><div class="fcRH" style="font:700 11px system-ui;color:#888">Frames</div><div class="fcCells">${P.frames.map((f, i) => `<span style="width:${w + 4}px" class="${i === cur.i ? 'cur' : ''}" data-n="${i}">${i + 1}</span>`).join('')}</div></div>`;
+  const rows = P.layers.slice().reverse().map(L => `<div class="fcRow${L.id === sel ? ' sel' : ''}" data-rl="${L.id}"><div class="fcRH"><span class="ic">${L.type === 'text' ? '🔤' : L.guide ? '📐' : '📚'}</span>
+      <button class="nm" data-rn="${L.id}">${esc(L.name)}${L.locked ? ' 🔒' : ''}</button><button class="eye" data-rv="${L.id}">${L.vis ? '👁' : '🚫'}</button></div>
+      <div class="fcCells">${P.frames.map((f, i) => `<button class="fcCell${i === cur.i ? ' cur' : ''}" style="width:${w}px" data-rc="${i}|${L.id}">${fcCellHtml(f, i, L, w)}</button>`).join('')}</div></div>`).join('');
+  const step = w + 4, snd = P.sounds.map(s => { sndNorm(s); const x = s.frame * step + 4, ww = Math.max(30, (sndEndF(s) - s.frame) * step - 4);
+    return `<div class="fcRow"><div class="fcRH"><span class="ic">🔊</span><button class="nm" data-sn="${s.id}">${esc(s.name)}</button><button class="eye" data-sm="${s.id}">${s.mute ? '🔇' : '🔈'}</button></div>
+      <div class="fcSnd" style="width:${(P.frames.length + 2) * step}px"><div class="bar${s.mute ? ' mute' : ''}" data-sn="${s.id}" style="left:${x}px;width:${ww}px">${s.lock ? '🔒' : '🔊'} ${esc(s.name)}</div></div></div>`; }).join('');
+  box.innerHTML = nums + rows + snd + `<div class="fcRow"><div class="fcRH"><button class="nm" id="frAddL" style="text-align:center">＋ Layer</button><button class="nm" id="frAddS" style="text-align:center">＋ Sound</button></div></div>`;
+  box.scrollLeft = sx; box.scrollTop = sy;
+  fcRowsCur();
+}
+function fcRowsCur() {
+  const cb = camBox();
+  document.querySelectorAll('#fcRowsIn [data-cc]').forEach(c => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); const s = cur.cv.get(c.dataset.cc); if (s) try { g.drawImage(s, cb.x, cb.y, cb.w, cb.h, 0, 0, c.width, c.height); } catch {} });
+}
+function fcRowsCol(i) {
+  if (!document.body.classList.contains('fcRowsOpen') || !P.frames[i]) return;
+  const w = fcCellW();
+  P.layers.forEach(L => { const el = document.querySelector(`#fcRowsIn [data-rc="${i}|${L.id}"]`); if (el) el.innerHTML = fcCellHtml(P.frames[i], i, L, w); });
+  if (i === cur.i) fcRowsCur();
+}
+let fcRowsLast = -1;
+function fcRowsMark() {
+  if (!document.body.classList.contains('fcRowsOpen')) return;
+  if (fcRowsLast !== cur.i && fcRowsLast >= 0 && fcRowsLast < P.frames.length) { const was = fcRowsLast; fcRowsLast = cur.i; fcRowsCol(was); }
+  fcRowsLast = cur.i;
+  document.querySelectorAll('#fcRowsIn .cur').forEach(e => e.classList.remove('cur'));
+  document.querySelectorAll(`#fcRowsIn [data-rc^="${cur.i}|"], #fcRowsIn [data-n="${cur.i}"]`).forEach(e => e.classList.add('cur'));
+  document.querySelectorAll('#fcRowsIn [data-rl]').forEach(r => r.classList.toggle('sel', r.dataset.rl === sel));
+  fcRowsCol(cur.i);
+  const el = document.querySelector(`#fcRowsIn [data-n="${cur.i}"]`), box = $('#fcRowsIn');
+  const hw = (box.querySelector('.fcRH') || {}).offsetWidth || 170;
+  if (el) { const l = el.offsetLeft - hw; if (l < box.scrollLeft || l + el.offsetWidth > box.scrollLeft + box.clientWidth - hw) box.scrollLeft = l - (box.clientWidth - hw) / 2; }
+}
+// little player in the corner when the rows fill the screen
+let fcMiniP = null;
+function fcMiniShow(i) {
+  const c = $('#fcMiniCv'); if (!c || $('#fcMini').hidden || fcMiniP) return;
+  c.width = 376; c.height = Math.round(376 * CH / CW);
+  const f = P.frames[i], g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  if (i === cur.i && viewComp) { const cb = camBox(); drawBgCam(g, c, cb); try { g.drawImage(viewComp, cb.x, cb.y, cb.w, cb.h, 0, 0, c.width, c.height); } catch {} }
+  else if (f && f.url) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, c.width, c.height); im.src = f.url; }
+  $('#fcMiniT').textContent = fcTimeTxt(i);
+}
+function drawBgCam(g, c, cb) { g.save(); g.scale(c.width / cb.w, c.height / cb.h); g.translate(-cb.x, -cb.y); try { drawBg(g); } catch {} g.restore(); }
+function fcMiniStop() { if (fcMiniP) { clearTimeout(fcMiniP.t); fcMiniP = null; $('#fcMiniPlay').innerHTML = fcI('play'); } }
+function fcMiniPlay() {
+  if (fcMiniP) { fcMiniStop(); fcMiniShow(cur.i); return; }
+  const c = $('#fcMiniCv'), g = c.getContext('2d'), imgs = P.frames.map(f => { if (!f.url) return null; const im = new Image(); im.src = f.url; return im; });
+  fcMiniP = { i: 0 }; $('#fcMiniPlay').innerHTML = fcI('stop');
+  const step = () => {
+    if (!fcMiniP) return; const i = fcMiniP.i % P.frames.length, im = imgs[i];
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); if (im && im.complete) g.drawImage(im, 0, 0, c.width, c.height);
+    $('#fcMiniT').textContent = fcTimeTxt(i);
+    fcMiniP.i++; fcMiniP.t = setTimeout(step, 1000 / P.fps * (P.frames[i].hold || 1));
+  };
+  step();
+}
+
+/* ---------- bottom bar actions ---------- */
+function fcMediaMenu(anchor) {
+  const pickFile = (accept, capture, fn) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (capture) i.setAttribute('capture', capture); i.onchange = () => { const f = i.files[0]; if (f) fn(f); }; i.click(); };
+  const img = async f => { if (!drawTarget()) return; try { const im = await loadImg(f), plain = plainCopy(im); startPlace({ kind: 'img', img: plain, plain, orig: im, cut: false, w: plain.width, h: plain.height }); } catch { toast("Couldn't open that picture."); } };
+  const any = f => /^video\//.test(f.type) ? videoSheet(f) : img(f);
+  popMenu(anchor, [
+    { t: '🖼️ Photos / images', fn: () => pickFile('image/*', null, img) },
+    { t: '🎞️ Videos', fn: () => pickFile('video/*', null, videoSheet) },
+    { t: '📷 Photo camera', fn: () => pickFile('image/*', 'environment', img) },
+    { t: '🎥 Video camera', fn: () => pickFile('video/*', 'environment', videoSheet) },
+    { t: '📁 Files', fn: () => pickFile('image/*,video/*', null, any) },
+    { t: '✨ Magic cut a photo', fn: () => pickFile('image/*', null, magicCutSheet) },
+    { t: '🐌 NWAOS characters', fn: () => openStickers('move') },
+  ]);
+}
+function fcAudioMenu(anchor) {
+  popMenu(anchor, [
+    { t: '🎤 Record voice', fn: startRecording },
+    { t: '🎵 Sound effects', fn: sfxSheet },
+    { t: '📁 Sound file', fn: () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*,video/*'; i.onchange = async () => { const f = i.files[0]; if (!f) return; const s = await addSound(f, f.name.replace(/\.[^.]+$/, ''), cur.i); if (s) toast(`🔊 Added at frame ${cur.i + 1}`); }; i.click(); } },
+    { t: `🔊 My sounds (${P.sounds.length})`, fn: soundSheet },
+  ]);
+}
+function fcClear() {
+  if (playing) return;
+  run(async () => {
+    const f = P.frames[cur.i], ids = sel === 'ALL' ? drawLayers().filter(l => l.vis && !l.locked).map(l => l.id) : [sel];
+    const L = layerById(ids[0]); if (!ids.length) return;
+    if (sel !== 'ALL' && L && L.locked) return toast('🔒 This layer is locked.');
+    if (sel !== 'ALL' && L && L.type === 'text') { await commit(); const snap = snapFrame(f); delete f.data[L.id]; pushUndo({ type: 'multi', items: [snap], added: [], at: cur.i }); f.stale = true; await loadFrame(cur.i); await ensureComps(); saveSoon(); return toast('Cleared'); }
+    const items = ids.map(id => snapRect(id)).filter(Boolean);
+    ids.forEach(id => { ctx2(lcv(id)).clearRect(0, 0, SW, SH); markDirty(id); });
+    if (items.length) pushUndo({ type: 'px', id: f.id, items });
+    draw(); updateUI(); toast('🗑 Cleared (↶ brings it back)');
+  });
+}
+function fcCopy() {
+  if (playing) return;
+  run(async () => { await commit(); const f = P.frames[cur.i]; frameClip = { data: cloneData(f.data), comp: f.comp, view: f.view, thumb: f.thumb, hold: f.hold, cam: { ...f.cam } }; updateUI(); toast('📄 Frame copied. Go to a frame and tap 📋 to paste it on top.'); });
+}
+function fcPaste() {
+  if (playing || !frameClip) return;
+  run(async () => {
+    const f = P.frames[cur.i], items = [];
+    for (const [lid, v] of Object.entries(frameClip.data)) {
+      const L = layerById(lid); if (!L || L.type !== 'draw' || !(v instanceof Blob) || L.locked) continue;
+      const bm = await createImageBitmap(v); items.push(snapRect(lid)); lcv(lid).getContext('2d').drawImage(bm, 0, 0); bm.close && bm.close(); markDirty(lid);
+    }
+    if (!items.length) return toast('Nothing to paste here.');
+    pushUndo({ type: 'px', id: f.id, items: items.filter(Boolean) }); draw(); updateUI(); toast('📋 Pasted on top of this frame');
+  });
+}
+
+/* ---------- ⋮ menu ---------- */
+function fcDots() {
+  const O = onion(), G = st.grid || (st.grid = { on: false, size: 60, color: '#2f6bff', alpha: .3 });
+  const li = (id, i, t, extra = '<span class="ar">›</span>') => `<button class="fcLi" id="${id}"><span class="i">${i}</span><span class="t">${t}</span>${extra}</button>`;
+  const sw = (id, on) => `<span class="fcSw${on ? ' on' : ''}" id="${id}"></span>`;
+  const b = fcSheet(`${X}<h2>${esc(P.name || 'My NWAOS Episode')}</h2><div class="fcList">
+    ${li('mPs', '⚙️', 'Project settings')}${li('mFv', '🎞️', 'Frames viewer')}
+    <div class="fcLi"><span class="i">🧅</span><span class="t">Onion skin</span><button class="tb sm" id="mOe">Edit</button>${sw('mOs', O.on)}</div>
+    <div class="fcLi"><span class="i">#️⃣</span><span class="t">Grid</span><button class="tb sm" id="mGe">Edit</button>${sw('mGs', G.on)}</div>
+    ${li('mMc', '✂️', 'Magic cut')}${li('mAi', '🖼️', 'Add image')}${li('mAv', '🎞️', 'Add video')}${li('mSd', '🔊', 'Sounds')}${li('mFps', '⏱', `Speed (${P.fps} fps)`)}${li('mBg', '🌄', 'Background')}
+    ${li('mCh', '🐌', 'NWAOS characters')}${li('mGal', '🌍', 'Gallery')}${li('mCz', '🎨', 'Customize screen')}${li('mTour', '❓', 'Quick tour')}${li('mOld', '🧰', 'Switch to the NWAOS editor')}
+    </div><button class="fcBig" id="mMovie">🎬 Make movie</button>`);
+  const on = (id, fn) => b.querySelector('#' + id).onclick = () => { b.close(); fn(); };
+  on('mPs', () => $('#setBtn').click()); on('mFv', fcFramesViewer); on('mOe', onionSheet); on('mGe', fcGridSheet);
+  b.querySelector('#mOs').onclick = e => { O.on = !O.on; e.currentTarget.classList.toggle('on', O.on); run(buildOnion).then(draw); updateUI(); saveSoon(); };
+  b.querySelector('#mGs').onclick = e => { G.on = !G.on; e.currentTarget.classList.toggle('on', G.on); saveSt(); draw(); };
+  on('mMc', () => fcToolTap('magic')); on('mAi', () => fcMediaMenu($('#fcMedia'))); on('mAv', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.onchange = () => i.files[0] && videoSheet(i.files[0]); i.click(); });
+  on('mSd', soundSheet); on('mFps', () => $('#fpsBtn').click()); on('mBg', () => $('#bgBtn').click()); on('mCh', () => openStickers('move')); on('mGal', () => gallerySheet('all'));
+  on('mCz', fcCustomize); on('mTour', fcTour); on('mOld', () => { fcSet(false); toast('NWAOS editor. Get back with ⋯ MORE → 📱 FlipaClip screen.', 4500); });
+  on('mMovie', () => $('#exportBtn').click());
+}
+function fcGridSheet() {
+  const G = st.grid;
+  const b = fcSheet(`${X}<h2>Grid</h2><div class="fcLi"><span class="t">Show the grid</span><span class="fcSw${G.on ? ' on' : ''}" id="gOn"></span></div>
+    <div class="fcSl"><label>Size</label><input type="range" id="gSz" min="10" max="240" value="${G.size}"><output id="gSzV">${G.size}</output></div>
+    <div class="fcSl"><label>Opacity</label><input type="range" id="gOp" min="5" max="100" value="${Math.round(G.alpha * 100)}"><output id="gOpV">${Math.round(G.alpha * 100)}%</output></div>
+    <div class="fcSl"><label>Color</label><input type="color" id="gCol" value="${G.color}"></div><p class="note">The grid is only a helper. It isn't in your movie.</p>`, () => { saveSt(); draw(); });
+  b.querySelector('#gOn').onclick = e => { G.on = !G.on; e.currentTarget.classList.toggle('on', G.on); draw(); };
+  b.querySelector('#gSz').oninput = e => { G.size = +e.target.value; b.querySelector('#gSzV').textContent = G.size; G.on = true; b.querySelector('#gOn').classList.add('on'); draw(); };
+  b.querySelector('#gOp').oninput = e => { G.alpha = e.target.value / 100; b.querySelector('#gOpV').textContent = e.target.value + '%'; draw(); };
+  b.querySelector('#gCol').oninput = e => { G.color = e.target.value; draw(); };
+}
+function fcFramesViewer() {
+  const b = fcSheet(`${X}<h2>Frames viewer</h2><p class="note">Tap a frame to go to it. Hold it (or tap it twice) for copy, hold longer, move and delete.</p>
+    <div class="fcFrGrid">${P.frames.map((f, i) => `<button class="${i === cur.i ? 'on' : ''}" data-v="${i}">${f.url ? `<img src="${f.url}" alt="">` : ''}<b>${i + 1}${f.hold > 1 ? ' ×' + f.hold : ''}</b></button>`).join('')}</div>`);
+  b.querySelectorAll('[data-v]').forEach(x => {
+    const held = onHold(x, () => { b.close(); frameMenu(+x.dataset.v, $('#fcStrip')); });
+    x.onclick = () => { if (held()) return; const i = +x.dataset.v; if (dblTap('fv' + i)) { b.close(); return frameMenu(i, $('#fcStrip')); } b.close(); run(() => goTo(i)); };
+  });
+}
+function fcTour() {
+  const steps = [
+    ['🖌️', 'Tools', 'The white bar floats. Drag its six dots to put it anywhere. Tap a tool twice to see its options (size, color, brush).'],
+    ['👆', 'Hold and drag', 'Hold SIZE or COLOR in the options bar and drag up or down to change the size or the see-through.'],
+    ['💧', 'Pick a color', 'Hold your finger still on the drawing to pick that color. On the fill tool it picks the fill color.'],
+    ['🤏', 'Zoom and turn', 'Pinch to zoom, twist two fingers to turn the page, tap two fingers to undo. The ⛶ button at the top fits it back.'],
+    ['🎞️', 'Frames', 'Tap ＋ for a new frame (hold it for more). Tap a frame twice or hold it for its menu. Drag the little handle up to see every layer in rows.'],
+    ['🎬', 'Make a movie', 'The green share button (or ⋮ → Make movie) saves a video or GIF, or publishes it to the NWAOS gallery.'],
+  ];
+  let k = 0;
+  const b = fcSheet(`${X}<div id="tIn"></div>`), box = b.querySelector('#tIn');
+  const paint = () => { const [ic, t, d] = steps[k];
+    box.innerHTML = `<div style="text-align:center;font-size:54px;margin:6px 0">${ic}</div><h2 style="text-align:center">${t}</h2><p style="font:500 15px/1.45 system-ui;text-align:center">${d}</p>
+      <div class="row" style="justify-content:space-between;margin-top:14px"><button class="tb sm" id="tP" ${k ? '' : 'disabled'}>‹ Back</button><span style="font:700 12px system-ui;color:#888">${k + 1} / ${steps.length}</span>
+      <button class="tb sm green" id="tN">${k === steps.length - 1 ? 'Done' : 'Next ›'}</button></div>`;
+    box.querySelector('#tP').onclick = () => { k--; paint(); }; box.querySelector('#tN').onclick = () => { if (k === steps.length - 1) { b.close(); st.fcTour = true; saveSt(); } else { k++; paint(); } }; };
+  paint();
+}
+
+/* ---------- customize: move buttons anywhere + colors ---------- */
+function fcCustomize() {
+  const T = st.theme, presets = [['Classic', '#ffffff', '#f2f2f2', '#3fb26f'], ['Night', '#2b2b2b', '#1a1a1a', '#3fb26f'], ['NWAOS', '#ffd400', '#fffdf3', '#ff3b30'], ['Red + green', '#18b84a', '#ff3b30', '#ffd400'], ['Ocean', '#e6f3ff', '#9fd3ff', '#2f6bff'], ['Candy', '#ffe0f0', '#ff6fb5', '#8b3cff']];
+  const b = fcSheet(`${X}<h2>Customize screen</h2>
+    <button class="fcBig" id="czMove" style="margin-top:4px">✋ Move buttons around</button>
+    <p class="note">Drag any group of buttons anywhere (for example undo to the side or the top). Tap DONE when you're finished.</p>
+    <h3>Colors</h3>
+    <div class="fcSl"><label>Buttons</label><input type="color" id="czBtn" value="${T.btn}"></div>
+    <div class="fcSl"><label>Background</label><input type="color" id="czBg" value="${T.bg}"></div>
+    <div class="fcSl"><label>Picked (green)</label><input type="color" id="czAcc" value="${T.acc}"></div>
+    <div class="row">${presets.map(([n, a, c, d], k) => `<button class="tb sm" data-pr="${k}" style="background:${c};color:${a === '#2b2b2b' ? '#fff' : '#111'}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${a};border:1px solid #0003"></span> ${n}</button>`).join('')}</div>
+    <h3>Put it back</h3><div class="row"><button class="tb sm" id="czRp">↺ BUTTONS BACK WHERE THEY WERE</button><button class="tb sm" id="czRc">↺ NORMAL COLORS</button></div>`);
+  const set = (k, v) => { T[k] = v; saveSt(); fcTheme(); };
+  b.querySelector('#czBtn').oninput = e => set('btn', e.target.value);
+  b.querySelector('#czBg').oninput = e => set('bg', e.target.value);
+  b.querySelector('#czAcc').oninput = e => set('acc', e.target.value);
+  b.querySelectorAll('[data-pr]').forEach(x => x.onclick = () => { const [, a, c, d] = presets[+x.dataset.pr]; Object.assign(T, { btn: a, bg: c, acc: d }); saveSt(); fcTheme(); b.querySelector('#czBtn').value = a; b.querySelector('#czBg').value = c; b.querySelector('#czAcc').value = d; });
+  b.querySelector('#czRp').onclick = () => { st.fcPos = {}; saveSt(); document.querySelectorAll('.fcg.moved').forEach(e => { e.classList.remove('moved'); e.style.left = e.style.top = ''; }); fcPlaceAll(); toast('Buttons are back.'); };
+  b.querySelector('#czRc').onclick = () => { Object.assign(T, { btn: '#ffffff', bg: '#f2f2f2', acc: '#3fb26f' }); saveSt(); fcTheme(); b.close(); };
+  b.querySelector('#czMove').onclick = () => { b.close(); fcMoveMode(true); };
+}
+function fcMoveMode(on) {
+  document.body.classList.toggle('fcMove', on);
+  document.querySelectorAll('.fcMoveBar').forEach(e => e.remove());
+  if (!on) { fcPlaceAll(); return; }
+  const bar = document.createElement('div'); bar.className = 'fcMoveBar';
+  bar.innerHTML = `✋ Drag the button groups anywhere <button class="tb sm green" id="mvDone">DONE</button>`; document.body.appendChild(bar);
+  bar.querySelector('#mvDone').onclick = () => fcMoveMode(false);
+}
+document.addEventListener('pointerdown', e => {
+  if (!document.body.classList.contains('fcMove')) return;
+  const g = e.target.closest('.fcg[data-g]'); if (!g) return;
+  e.preventDefault(); e.stopPropagation();
+  const r = g.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  g.classList.add('moved'); g.style.left = r.left + 'px'; g.style.top = r.top + 'px';
+  const mv = ev => { g.style.left = clamp(ev.clientX - dx, 0, innerWidth - r.width) + 'px'; g.style.top = clamp(ev.clientY - dy, 0, innerHeight - r.height) + 'px'; };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+    const rr = g.getBoundingClientRect(); st.fcPos = st.fcPos || {}; st.fcPos['g_' + g.dataset.g] = { fx: rr.left / Math.max(1, innerWidth - rr.width), fy: rr.top / Math.max(1, innerHeight - rr.height) }; saveSt(); requestAnimationFrame(fit); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+}, true);
+
+/* ---------- floating things: placing and dragging ---------- */
+function fcPlace(el, key, def) {
+  const sr = $('#stage').getBoundingClientRect(), p = (st.fcPos && st.fcPos[key]) || def;
+  if (key === 'tools') el.classList.toggle('vert', !!(st.fcPos && st.fcPos.toolsVert));
+  const w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = clamp(p.fx, 0, 1) * Math.max(0, sr.width - w) + 'px'; el.style.top = clamp(p.fy, 0, 1) * Math.max(0, sr.height - h) + 'px';
+}
+function fcPlaceAll() {
+  if (!fcOn()) return;
+  fcPlace($('#fcTools'), 'tools', { fx: .5, fy: .02 });
+  if ($('#fcOpt').classList.contains('open')) fcPlace($('#fcOpt'), 'opt', { fx: .5, fy: .16 });
+  if (document.body.classList.contains('fcClassic')) fcPlace($('#fcPF'), 'pf', { fx: .98, fy: .97 });
+  for (const [k, p] of Object.entries(st.fcPos || {})) {
+    if (!k.startsWith('g_')) continue; const g = document.querySelector(`.fcg[data-g="${k.slice(2)}"]`); if (!g) continue;
+    g.classList.add('moved'); const w = g.offsetWidth, h = g.offsetHeight;
+    g.style.left = clamp(p.fx, 0, 1) * Math.max(0, innerWidth - w) + 'px'; g.style.top = clamp(p.fy, 0, 1) * Math.max(0, innerHeight - h) + 'px';
+  }
+}
+function fcGripWire(el, key) {
+  const grip = el.querySelector('.fcGrip'); if (!grip) return;
+  grip.addEventListener('pointerdown', e => {
+    e.preventDefault(); grip.setPointerCapture(e.pointerId);
+    const sr = $('#stage').getBoundingClientRect(), r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    const mv = ev => { el.style.left = clamp(ev.clientX - sr.left - dx, 0, sr.width - el.offsetWidth) + 'px'; el.style.top = clamp(ev.clientY - sr.top - dy, 0, sr.height - el.offsetHeight) + 'px'; };
+    const up = () => {
+      grip.removeEventListener('pointermove', mv); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+      st.fcPos = st.fcPos || {};
+      if (key === 'tools') {   // pushed against the left/right side = stand up tall
+        const l = parseFloat(el.style.left), edge = l < 24 || l > sr.width - el.offsetWidth - 24, mid = parseFloat(el.style.top) > 30 && parseFloat(el.style.top) < sr.height - el.offsetHeight - 30;
+        const vert = edge && (mid || el.classList.contains('vert')); if (vert !== el.classList.contains('vert')) { el.classList.toggle('vert', vert); }
+        st.fcPos.toolsVert = vert;
+      }
+      const l = clamp(parseFloat(el.style.left), 0, sr.width - el.offsetWidth), t = clamp(parseFloat(el.style.top), 0, sr.height - el.offsetHeight);
+      st.fcPos[key] = { fx: l / Math.max(1, sr.width - el.offsetWidth), fy: t / Math.max(1, sr.height - el.offsetHeight) }; saveSt(); fcPlace(el, key, st.fcPos[key]);
+    };
+    grip.addEventListener('pointermove', mv); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  });
+}
+
+/* ---------- wiring ---------- */
+function fcWire() {
+  $('#fcX').onclick = e => popMenu(e.currentTarget, [
+    { t: '📁 My animations', fn: () => $('#projBtn').click() }, { t: '🌍 Gallery', fn: () => gallerySheet('all') }, { t: '← Back to the NWAOS site', fn: () => { location.href = '/'; } }]);
+  document.querySelectorAll('#fcTop [data-m]').forEach(b => b.onclick = () => fcMode(b.dataset.m));
+  $('#fcFit').onclick = centerOnCam;
+  $('#fcShare').onclick = () => $('#exportBtn').click();
+  $('#fcDots').onclick = fcDots;
+  $('#fcUndo').onclick = undo; $('#fcRedo').onclick = redo;
+  $('#fcLayer').onclick = fcLayersOpen;
+  $('#fcFirst').onclick = () => { if (!playing && cur.i > 0) run(() => goTo(0)); };
+  $('#fcLast').onclick = () => { if (!playing && cur.i < P.frames.length - 1) run(() => goTo(P.frames.length - 1)); };
+  $('#fcPlay').onclick = togglePlay;
+  $('#fcMedia').onclick = e => fcMediaMenu(e.currentTarget);
+  $('#fcAudio').onclick = e => fcAudioMenu(e.currentTarget);
+  $('#fcClear').onclick = fcClear; $('#fcCopy').onclick = fcCopy; $('#fcPaste').onclick = fcPaste;
+  $('#fcStrip').addEventListener('click', e => {
+    const a = e.target.closest('#fcAdd'); if (a) { if (a._held && a._held()) return; return addFrame(st.addMode || 'empty'); }
+    const b = e.target.closest('[data-ff]'); if (!b || playing) return; if (b._held && b._held()) return;
+    const i = +b.dataset.ff; if (dblTap('ff' + i)) return frameMenu(i, b);
+    if (i !== cur.i) run(() => goTo(i));
+  });
+  document.querySelectorAll('[data-fct]').forEach(b => b.onclick = () => fcToolTap(b.dataset.fct, b));
+  $('#fcMoreT').onclick = e => popMenu(e.currentTarget, FC_MORE_TOOLS.map(([k, ic, n]) => ({ t: `${ic} ${n}`, on: st.tool === k, fn: () => fcToolTap(k, $('#fcMoreT')) })));
+  fcGripWire($('#fcTools'), 'tools'); fcGripWire($('#fcPF'), 'pf');
+  $('#fcPF').addEventListener('click', e => { const b = e.target.closest('[data-pf]'); if (!b) return; ({ undo, redo, play: togglePlay, first: () => $('#fcFirst').click(), last: () => $('#fcLast').click() })[b.dataset.pf](); });
+  fcHandleWire($('#fcHandle')); fcHandleWire($('#fcHandle2'));
+  $('#fcRowsIn').addEventListener('click', e => {
+    const t = e.target;
+    if (t.closest('#frAddL')) { addLayer(); return; }
+    if (t.closest('#frAddS')) return fcAudioMenu(t.closest('#frAddS'));
+    const v = t.closest('[data-rv]'); if (v) { const L = layerById(v.dataset.rv); L.vis = !L.vis; staleAll(); draw(); renderTimeline(); saveSoon(); return; }
+    const n = t.closest('[data-rn]'); if (n) { const id = n.dataset.rn; if (sel === id || dblTap('rn' + id)) return fcLayerMenu(id, n); sel = id; updateUI(); fcRowsMark(); saveSoon(); return; }
+    const sm = t.closest('[data-sm]'); if (sm) { const s = P.sounds.find(x => x.id === sm.dataset.sm); s.mute = !s.mute; renderTimeline(); saveSoon(); return; }
+    if (t.closest('[data-sn]')) return soundSheet();
+    const c = t.closest('[data-rc]'); if (!c || playing) return;
+    const [i, lid] = c.dataset.rc.split('|'); if (dblTap('rc' + i)) return frameMenu(+i, c);
+    sel = lid; updateUI(); if (+i !== cur.i) run(() => goTo(+i)); else fcRowsMark();
+  });
+  $('#fcMiniPlay').onclick = fcMiniPlay; $('#fcMiniX').onclick = () => { fcMiniStop(); fcRowsSet(.5); };
+  addEventListener('resize', () => requestAnimationFrame(fcPlaceAll));
+}
+
+/* ---------- start ---------- */
+fcBuild(); fcTheme();
+if (st.fcUI !== 'nwaos') { document.body.classList.add('fc'); fcMode(st.fcMode || 'studio', true); }
+requestAnimationFrame(() => { fit(); fcAll(); if (st.fcRowsH > .05) fcRowsSet(st.fcRowsH); });
+(function waitP() { if (!P) return setTimeout(waitP, 200); fcAll(); if (fcOn() && !st.fcTour) (function tourWhenFree() { if (st.fcTour) return; if (document.querySelector('#sheets .back')) return setTimeout(tourWhenFree, 700); fcTour(); })(); })();

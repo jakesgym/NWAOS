@@ -250,6 +250,7 @@ input[type=range]{accent-color:var(--red)}
     <div class="tag" id="frameTag">FRAME 1 / 1</div>
     <div class="tag" id="layerTag">LAYER 1</div>
     <button class="tag" id="zoomTag" title="Back to the camera">100%</button>
+    <button class="tb fitbtn hid" id="fitBtn" title="Fit to screen">⛶ FIT</button>
     <button class="tb blue pastebtn" id="pasteBtn" hidden>📋 PASTE</button>
     <button class="tb red recbar" id="recBar" hidden>■ STOP RECORDING</button>
     <div class="countdown" id="countdown" hidden></div>
@@ -281,6 +282,7 @@ input[type=range]{accent-color:var(--red)}
 <div class="toast" id="toast"></div>
 <div id="sheets"></div>
 
+<link rel="stylesheet" href="flip.css?v=1">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -416,6 +418,8 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 const st = {
   tool: 'brush', brush: 'pen', eraser: 'hard', color: '#111111', size: 6, eSize: 24, alpha: 1, shape: 'line', shapeFill: false, pressure: true, stab: 2,
   ruler: 'none', fillRef: 'layer', fillTol: 40, magicRef: 'layer', magicTol: 40, camAll: false, textEdit: true, swSize: 44,
+  fillColor: '#111111', fillAlpha: 1, eAlpha: 1, fxSize: 30, fxStr: .5, rotate: true, recPlay: true, recHear: false,
+  grid: { on: false, size: 60, color: '#2f6bff', alpha: .3 }, theme: { accent: '#3fb26f', bg: '#f2f2f2' }, fcMode: 'studio', fcRowsH: 0, fcPos: {}, fcHidden: [],
   ...(() => { try { return JSON.parse(localStorage.getItem('nwaos_anim_settings') || '{}'); } catch { return {}; } })()
 };
 const saveSt = () => { try { localStorage.setItem('nwaos_anim_settings', JSON.stringify(st)); } catch {} };
@@ -440,13 +444,14 @@ function lcv(id) { let c = cur.cv.get(id); if (!c) { c = newCv(); cur.cv.set(id,
 // which layer gets new drawing: the one you're on, or (on ALL LAYERS) the top drawing layer
 function drawTarget(quiet) {
   if (sel === 'ALL') {
-    const d = drawLayers().filter(l => l.vis); const L = d[d.length - 1];
+    const d = drawLayers().filter(l => l.vis && !l.locked); const L = d[d.length - 1];
     if (L) return L;
     if (!quiet) toast('Make a drawing layer first (📚).'); return null;
   }
   const L = selLayer(); if (!L) return null;
   if (L.type !== 'draw') { if (!quiet) toast('This is a text layer. Pick a drawing layer in 📚 (or tap 🔤 to change the words).'); return null; }
   if (!L.vis) { if (!quiet) toast(`"${L.name}" is hidden. Tap 📚 to show it.`); return null; }
+  if (L.locked) { if (!quiet) toast(`🔒 "${L.name}" is locked. Unlock it in its layer menu.`); return null; }
   return L;
 }
 
@@ -489,12 +494,12 @@ function drawGlow(g, c, G) {
   g.restore();
 }
 // getC(layerId) -> canvas of that layer (or null). Draws the whole picture into "out".
-function composeTo(out, getC) {
+function composeTo(out, getC, finished) {
   const g = out.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, out.width, out.height);
   let below = null, allC = null;
   const all = () => allC || (allC = mergeRaw(getC, 'cAll'));
   for (const L of P.layers) {
-    if (!L.vis) continue;
+    if (!L.vis || (finished && L.guide)) continue;
     let c = getC(L.id);
     if (!c) { below = L; continue; }
     if (L.clip.mode !== 'none') {
@@ -556,7 +561,7 @@ async function commit() {
   const f = P.frames[cur.i];
   for (const id of cur.dirty) { const L = layerById(id); if (L && L.type === 'draw') f.data[id] = await blobOf(lcv(id)); }
   cur.dirty.clear();
-  const comp = composeTo(scratch('commit'), id => cur.cv.get(id) || null);
+  const comp = composeTo(scratch('commit'), id => cur.cv.get(id) || null, true);
   f.comp = await blobOf(comp); f.stale = false;
   await makeViews(f, comp); freeScratch('commit');
   updateThumb(cur.i); renderSide(); saveSoon();
@@ -590,7 +595,7 @@ async function ensureComps(prog) {
     if (f === P.frames[cur.i] && cur.dirty.size) { await commit(); }
     else if (f.stale) {
       const pc = new Map(); await decodeFrame(f, id => { if (!pc.has(id)) pc.set(id, scratch('dec' + id)); return pc.get(id); });
-      const comp = composeTo(scratch('ens'), id => pc.get(id) || null);
+      const comp = composeTo(scratch('ens'), id => pc.get(id) || null, true);
       f.comp = await blobOf(comp); f.stale = false; await makeViews(f, comp);
       for (const id of pc.keys()) delete pool['dec' + id];
     } else {
@@ -678,13 +683,14 @@ async function openProject(data) {
     if (fd.thumb) setThumb(f, fd.thumb); P.frames.push(f);
   }
   if (!P.frames.length) P.frames.push(frameObj());
+  cur.i = 0;
   if (!P.layers || !P.layers.length) P.layers = [mkLayer('Layer 1')];
   sel = data.sel && (data.sel === 'ALL' || layerById(data.sel)) ? data.sel : P.layers[P.layers.length - 1].id;
   undoS.length = 0; redoS.length = 0; sndBufs.clear();
   await loadBg();
   try { localStorage.setItem('nwaos_anim_last', P.id); } catch {}
   $('#projName').textContent = P.name; $('#fpsNum').textContent = P.fps;
-  V.z = 1; V.px = 0; V.py = 0; fit();
+  fit();
   renderTimeline(); await loadFrame(0); updateUI(); centerOnCam();
   if (P.frames.some(f => f.stale || !f.view)) { await ensureComps(); await saveNow(); }
 }
@@ -723,20 +729,27 @@ async function loadBg() {
 
 /* ---------- the screen ---------- */
 const view = $('#view'), vg = view.getContext('2d');
-const V = { z: 1, px: 0, py: 0, s: 1, ox: 0, oy: 0, dpr: 1, w: 1, h: 1 };
+// screen = center + turn(r) * (o + s * point - center)
+const V = { s: 1, ox: 0, oy: 0, r: 0, base: 1, dpr: 1, w: 1, h: 1, ready: false, custom: false };
 let stroke = null, place = null, playing = null, drawQ = false;
 function draw() { if (!drawQ) { drawQ = true; requestAnimationFrame(paint); } }
 function fit() {
   const r = view.getBoundingClientRect(); V.dpr = Math.min(window.devicePixelRatio || 1, 2);
-  view.width = Math.round(r.width * V.dpr); view.height = Math.round(r.height * V.dpr);
-  V.w = r.width; V.h = r.height; layout();
+  view.width = Math.max(1, Math.round(r.width * V.dpr)); view.height = Math.max(1, Math.round(r.height * V.dpr));
+  const ow = V.w, oh = V.h; V.w = Math.max(1, r.width); V.h = Math.max(1, r.height);
+  const pad = 30; V.base = Math.max(.01, Math.min((V.w - pad * 2) / CW, (V.h - pad * 2) / CH));
+  if (!V.ready) { V.ready = true; if (P) centerOnCam(); } else if (!V.custom && P) centerOnCam(); else { V.ox += (V.w - ow) / 2; V.oy += (V.h - oh) / 2; }
+  viewChanged();
 }
-function layout() {     // the camera box fills the screen; the stage stays centered
-  const pad = 34, s0 = Math.min((V.w - pad * 2) / CW, (V.h - pad * 2) / CH);
-  V.s = Math.max(.05, s0 * V.z); V.ox = V.w / 2 - SW * V.s / 2 + V.px; V.oy = V.h / 2 - SH * V.s / 2 + V.py;
-  $('#zoomTag').textContent = Math.round(V.z * 100) + '%';
-  draw();
+const layout = () => viewChanged();
+function viewChanged() {
+  $('#zoomTag').textContent = Math.round(V.s / V.base * 100) + '%';
+  const fb = document.getElementById('fitBtn'); if (fb) fb.classList.toggle('hid', !V.custom);
+  fcHook('view'); draw();
 }
+const rot = (x, y, a) => ({ x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) });
+function scrToDoc(x, y) { const cx = V.w / 2, cy = V.h / 2, q = rot(x - cx, y - cy, -V.r); return { x: (q.x + cx - V.ox) / V.s, y: (q.y + cy - V.oy) / V.s }; }
+function anchorAt(d, sx, sy) { const cx = V.w / 2, cy = V.h / 2, q = rot(sx - cx, sy - cy, -V.r); V.ox = q.x + cx - V.s * d.x; V.oy = q.y + cy - V.s * d.y; }
 const viewComp = newCv(), mixes = new Map();
 function camOf() { return P.frames[cur.i].cam; }
 function camBox(f = P.frames[cur.i]) { const c = f.cam, z = c.z || 1; return { x: c.x, y: c.y, w: CW * z, h: CH * z, z }; }
@@ -744,7 +757,9 @@ function paint() {
   drawQ = false; if (!P) return;
   if (viewComp.width !== SW || viewComp.height !== SH) { viewComp.width = SW; viewComp.height = SH; }
   const g = vg; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, view.width, view.height);
-  g.setTransform(V.dpr * V.s, 0, 0, V.dpr * V.s, V.dpr * V.ox, V.dpr * V.oy);
+  g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  if (V.r) { g.translate(V.w / 2, V.h / 2); g.rotate(V.r); g.translate(-V.w / 2, -V.h / 2); }
+  g.translate(V.ox, V.oy); g.scale(V.s, V.s);
   if (playing) {
     const cb = camBox(P.frames[playing.fi]);
     g.fillStyle = '#1b1b1b'; g.fillRect(0, 0, SW, SH);
@@ -780,6 +795,12 @@ function paint() {
     for (const [hx, hy] of camCorners(cam)) { g.fillStyle = '#fff'; g.strokeStyle = '#ff3b30'; g.lineWidth = 3 / V.s; g.beginPath(); g.arc(hx, hy, 11 / V.s, 0, 7); g.fill(); g.stroke(); }
   }
   g.restore();
+  if (st.grid && st.grid.on) {
+    const G = st.grid, gs = Math.max(4, G.size) * (cam.z || 1); g.save(); g.globalAlpha = G.alpha; g.strokeStyle = G.color; g.lineWidth = 1.2 / V.s; g.beginPath();
+    for (let x = cam.x + gs; x < cam.x + cam.w - .5; x += gs) { g.moveTo(x, cam.y); g.lineTo(x, cam.y + cam.h); }
+    for (let y = cam.y + gs; y < cam.y + cam.h - .5; y += gs) { g.moveTo(cam.x, y); g.lineTo(cam.x + cam.w, y); }
+    g.stroke(); g.restore();
+  }
   // ruler guides
   if (st.ruler.startsWith('mirror')) {
     const cx = cam.x + cam.w / 2, cy = cam.y + cam.h / 2; g.save(); g.setLineDash([10 / V.s, 8 / V.s]); g.strokeStyle = '#2f6bff'; g.lineWidth = 2 / V.s; g.beginPath();
@@ -791,7 +812,7 @@ function paint() {
   }
   if (place) drawPlaceHandles(g);
 }
-function toDoc(e) { const r = view.getBoundingClientRect(); return { x: (e.clientX - r.left - V.ox) / V.s, y: (e.clientY - r.top - V.oy) / V.s }; }
+function toDoc(e) { const r = view.getBoundingClientRect(); return scrToDoc(e.clientX - r.left, e.clientY - r.top); }
 
 /* ---------- timeline ---------- */
 // frame i sits at slot i; the ＋ button takes slot n; dashed "not made yet" frames come after it
@@ -834,8 +855,9 @@ function renderTimeline() {
   const add = $('#addFrame'); addHold = onHold(add, () => addMenu(add));
   tl.querySelectorAll('[data-fr]').forEach(el => { el._held = onHold(el, () => frameMenu(+el.dataset.fr, el)); });
   tl.querySelectorAll('.sb').forEach(wireBar);
-  markTimeline();
+  markTimeline(); fcHook('tl');
 }
+function fcHook(k, a) { if (typeof fcOn === 'function' && fcOn()) fcEvent(k, a); }
 const renderSoundRow = renderTimeline;
 function barHtml(s, step, top) {
   const x = slotX(s.frame, step), w = Math.max(40, slotX(sndEndF(s), step) - x);
@@ -868,6 +890,7 @@ function updateThumb(i) {
   const el = document.querySelector(`.fr[data-fr="${i}"]`); if (!el) return;
   const f = P.frames[i]; el.innerHTML = (f.url ? `<img src="${f.url}" alt="">` : '') + `<i>${i + 1}</i>` + (f.hold > 1 ? `<u>×${f.hold}</u>` : '');
   document.querySelectorAll(`.lc[data-c^="${i}|"]`).forEach(c => { const L = layerById(c.dataset.c.split('|')[1]); c.textContent = L && f.data[L.id] ? (L.type === 'text' ? 'T' : '●') : ''; });
+  fcHook('thumb', i);
 }
 function markTimeline() {
   document.querySelectorAll('.fr.on').forEach(e => e.classList.remove('on'));
@@ -876,7 +899,7 @@ function markTimeline() {
   document.querySelectorAll('.lrow').forEach(r => r.classList.toggle('sel', !!r.querySelector(`[data-lvis="${sel}"]`)));
   const el = document.querySelector(`.fr[data-fr="${cur.i}"]`);
   if (el) { el.classList.add('on'); const b = $('#frames'), hw = st.tlBig ? TLH : 0, l = el.offsetLeft - b.offsetLeft; if (l - hw < b.scrollLeft || l + el.offsetWidth > b.scrollLeft + b.clientWidth) b.scrollLeft = l - hw - (b.clientWidth - hw) / 2 + el.offsetWidth / 2; }
-  $('#frameTag').textContent = `FRAME ${cur.i + 1} / ${P.frames.length}`;
+  $('#frameTag').textContent = `FRAME ${cur.i + 1} / ${P.frames.length}`; fcHook('mark');
 }
 $('#tlIn').addEventListener('click', e => {
   const t = e.target;
@@ -890,8 +913,12 @@ $('#tlIn').addEventListener('click', e => {
   const c = t.closest('[data-c]'); if (c) { const [i, lid] = c.dataset.c.split('|'); sel = lid; updateUI(); if (+i !== cur.i) run(() => goTo(+i)); else markTimeline(); return; }
   const b = t.closest('[data-fr]'); if (!b) return;
   if (b._held && b._held()) return;
-  const i = +b.dataset.fr; if (i !== cur.i) run(() => goTo(i));
+  const i = +b.dataset.fr; if (dblTap('fr' + i)) return frameMenu(i, b);
+  if (i !== cur.i) run(() => goTo(i));
 });
+// two quick taps on the same thing
+let lastTap = { k: null, t: 0 };
+function dblTap(k) { const now = performance.now(), d = lastTap.k === k && now - lastTap.t < 380; lastTap = d ? { k: null, t: 0 } : { k, t: now }; return d; }
 $('#tlBigBtn').onclick = () => { st.tlBig = !st.tlBig; saveSt(); $('#tlBigBtn').classList.toggle('on', st.tlBig); renderTimeline(); requestAnimationFrame(fit); };
 function popMenu(anchor, items) {
   document.querySelectorAll('.menu').forEach(m => m.remove());
@@ -1061,6 +1088,8 @@ $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
 /* ---------- tools ---------- */
 const BRUSHES = {
   pen: { n: 'PEN', ic: '🖊️', kind: 'line', d: 'Smooth and solid.' },
+  penSoft: { n: 'PEN (SOFT)', ic: '🖊️', kind: 'stamp', tex: 'soft', sp: .05, flow: .7, d: 'A pen with soft, fuzzy edges.' },
+  penChoppy: { n: 'PEN (CHOPPY)', ic: '🖊️', kind: 'stamp', tex: 'hard', sp: .42, flow: 1, d: 'A bumpy pen made of round dots.' },
   ink: { n: 'INK', ic: '✒️', kind: 'line', taper: true, d: 'Gets thinner when you draw fast. Great for outlines.' },
   pencil: { n: 'PENCIL', ic: '✏️', kind: 'stamp', tex: 'grain', sp: .18, flow: .75, d: 'Grainy, like a real pencil.' },
   sketch: { n: 'SKETCH', ic: '🗒️', kind: 'sketch', d: 'Light, messy lines for planning.' },
@@ -1068,6 +1097,7 @@ const BRUSHES = {
   marker: { n: 'MARKER', ic: '🖌️', kind: 'line', salpha: .6, d: "See-through, but doesn't get darker in one stroke." },
   highlighter: { n: 'HIGHLIGHT', ic: '🟨', kind: 'line', cap: 'butt', salpha: .45, gco: 'multiply', d: 'See-through, colors stuff underneath.' },
   airbrush: { n: 'AIRBRUSH', ic: '💨', kind: 'stamp', tex: 'soft', sp: .08, flow: .1, d: 'Soft spray for shading.' },
+  airDark: { n: 'AIRBRUSH (DARKER)', ic: '💨', kind: 'stamp', tex: 'soft', sp: .06, flow: .32, d: 'A stronger airbrush.' },
   spray: { n: 'SPRAY', ic: '🫧', kind: 'spray', d: 'Spray paint dots.' },
   calligraphy: { n: 'CALLIGRAPHY', ic: '🪶', kind: 'stamp', tex: 'nib', sp: .04, flow: 1, norot: true, d: 'Thick and thin, like a flat pen.' },
   neon: { n: 'NEON', ic: '💡', kind: 'neon', d: 'A glowing line with a white middle.' },
@@ -1119,7 +1149,7 @@ function updateUI() {
   $('#undoBtn').disabled = !undoS.length; $('#redoBtn').disabled = !redoS.length;
   view.style.cursor = st.tool === 'move' || st.tool === 'camera' ? 'move' : 'crosshair';
   $('#pasteBtn').hidden = !(selClip && st.tool === 'lasso' && !place);
-  renderSide();
+  renderSide(); fcHook('ui');
 }
 
 /* ---------- pointers: draw with one finger / pen, pinch with two ---------- */
@@ -1168,30 +1198,35 @@ view.addEventListener('wheel', e => {
   if (e.ctrlKey || e.metaKey || !e.shiftKey) zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)));
 }, { passive: false });
 function zoomAt(mx, my, k) {
-  const dx = (mx - V.ox) / V.s, dy = (my - V.oy) / V.s;
-  V.z = clamp(V.z * k, .05, 40); layout();
-  V.px += mx - (dx * V.s + V.ox); V.py += my - (dy * V.s + V.oy); layout();
+  const d = scrToDoc(mx, my); V.s = clamp(V.s * k, V.base * .05, V.base * 40); anchorAt(d, mx, my); V.custom = true; viewChanged();
 }
+// two fingers: move, pinch to zoom, twist to turn the page
 function startGesture() {
-  const ps = [...ptrs.values()];
+  const ps = [...ptrs.values()], c = center(ps);
   gesture = { fingers: Math.max(gesture ? gesture.fingers : 0, ps.length), moved: gesture ? gesture.moved : false, t: gesture ? gesture.t : performance.now(),
-    c0: center(ps), d0: dist(ps), z0: V.z, px0: V.px, py0: V.py, mouse: gesture && gesture.mouse };
+    c0: c, d0: dist(ps), a0: angle(ps), s0: V.s, r0: V.r, doc: scrToDoc(c.x, c.y), mouse: gesture && gesture.mouse };
 }
 function center(ps) { const r = view.getBoundingClientRect(); let x = 0, y = 0; ps.forEach(p => { x += p.x; y += p.y; }); return { x: x / ps.length - r.left, y: y / ps.length - r.top }; }
 function dist(ps) { return ps.length < 2 ? 0 : Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y); }
+function angle(ps) { return ps.length < 2 ? 0 : Math.atan2(ps[1].y - ps[0].y, ps[1].x - ps[0].x); }
 function moveGesture() {
   const ps = [...ptrs.values()], c = center(ps), g = gesture;
   if (Math.hypot(c.x - g.c0.x, c.y - g.c0.y) > 8 || (g.d0 && Math.abs(dist(ps) - g.d0) > 10)) g.moved = true;
-  V.z = g.z0; V.px = g.px0; V.py = g.py0; layout();
   if (ps.length >= 2 && g.d0 > 0) {
-    const k = dist(ps) / g.d0, dx = (g.c0.x - V.ox) / V.s, dy = (g.c0.y - V.oy) / V.s;
-    V.z = clamp(g.z0 * k, .05, 40); layout(); V.px += g.c0.x - (dx * V.s + V.ox); V.py += g.c0.y - (dy * V.s + V.oy);
+    V.s = clamp(g.s0 * dist(ps) / g.d0, V.base * .05, V.base * 40);
+    if (st.rotate !== false) {
+      let r = g.r0 + (angle(ps) - g.a0); r = Math.atan2(Math.sin(r), Math.cos(r));
+      for (const snap of [0, Math.PI / 2, -Math.PI / 2, Math.PI, -Math.PI]) if (Math.abs(r - snap) < .07) r = snap;   // little "click" at straight
+      if (Math.abs(r - g.r0) > .02) g.moved = true;
+      V.r = r;
+    }
   }
-  V.px += c.x - g.c0.x; V.py += c.y - g.c0.y; layout();
+  anchorAt(g.doc, c.x, c.y); V.custom = true; viewChanged();
 }
-function centerOnCam() { const c = camBox(); V.z = c.z; V.px = 0; V.py = 0; layout(); V.px = (SW / 2 - (c.x + c.w / 2)) * V.s; V.py = (SH / 2 - (c.y + c.h / 2)) * V.s; layout(); }
+// fit the camera box to the screen again, straight
+function centerOnCam() { if (!P) return; const c = camBox(); V.r = 0; V.s = V.base / c.z; anchorAt({ x: c.x + c.w / 2, y: c.y + c.h / 2 }, V.w / 2, V.h / 2); V.custom = false; viewChanged(); }
 const camCorners = c => [[c.x, c.y], [c.x + c.w, c.y], [c.x, c.y + c.h], [c.x + c.w, c.y + c.h]];
-$('#zoomTag').onclick = centerOnCam;
+$('#zoomTag').onclick = centerOnCam; $('#fitBtn').onclick = centerOnCam;
 
 /* ---------- the drawing engine ---------- */
 const strokeCv = newCv(), symCv = newCv();
@@ -1207,7 +1242,12 @@ function startStroke(e) {
   }
   if (t === 'lasso') { if (!lassoTargets().length) return; stroke = { tool: 'lasso', start: p, pts: [p] }; return; }
   if (t === 'magic') return doMagic(p);
-  if (t === 'fill') return doFill(p);
+  if (t === 'fill') { stroke = { tool: 'fillwait', start: p, sx: e.clientX, sy: e.clientY }; armHold(e, p); return; }
+  if (t === 'blur' || t === 'smudge') {
+    const T = drawTarget(); if (!T) return;
+    stroke = { tool: t, start: p, last: p, lids: [T.id], before: [snapRect(T.id)], moved: false, sx: e.clientX, sy: e.clientY, rem: 0, w: st.fxSize, buf: null };
+    fxStep(stroke, p.x, p.y); armHold(e, p); draw(); return;
+  }
   const L = selLayer();
   if (L && L.type === 'text' && (t === 'move' || t === 'brush' || t === 'eraser' || t === 'shape')) {
     const o = f.data[L.id];
@@ -1225,14 +1265,46 @@ function startStroke(e) {
   if (erase && sel === 'ALL') lids = drawLayers().filter(l => l.vis).map(l => l.id);
   else { const T = drawTarget(); if (!T) return; lids = [T.id]; }
   if (!lids.length) return;
-  const B = erase ? (st.eraser === 'soft' ? BRUSHES.airbrush : BRUSHES.pen) : t === 'shape' ? BRUSHES.pen : BRUSHES[st.brush];
-  const S = stroke = { tool: t, B, start: p, raw: p, sp: { ...p }, last: p, live: true, erase, lids, moved: false,
-    alpha: erase ? 1 : st.alpha * (B.salpha || 1), gco: (!erase && B.gco) || 'source-over', box: { x0: p.x, y0: p.y, x1: p.x, y1: p.y }, pts: [p], rem: 0 };
+  const B = erase ? (ERASERS[st.eraser] || BRUSHES.pen) : t === 'shape' ? BRUSHES.pen : BRUSHES[st.brush];
+  const S = stroke = { tool: t, B, start: p, raw: p, sp: { ...p }, last: p, live: true, erase, lids, moved: false, sx: e.clientX, sy: e.clientY,
+    alpha: erase ? (st.eAlpha == null ? 1 : st.eAlpha) : st.alpha * (B.salpha || 1), gco: (!erase && B.gco) || 'source-over', box: { x0: p.x, y0: p.y, x1: p.x, y1: p.y }, pts: [p], rem: 0 };
   S.w = erase ? st.eSize : st.size; S.color = erase ? '#000' : st.color;
   if (B.tex) S.stamp = tinted(TEX[B.tex], S.color);
   strokeCv.getContext('2d').clearRect(0, 0, SW, SH);
   if (t === 'brush' || t === 'eraser') { S.lw = widthFor(S, e, 0); engDot(S, p.x, p.y, S.lw); }
+  armHold(e, p);
   draw();
+}
+// hold your finger still on the page = pick up that color (for the brush, or the fill if you're on fill)
+let holdT = 0;
+function armHold(e, p) {
+  clearTimeout(holdT); if (e.pointerType === 'mouse' && !e.altKey) return;
+  const S = stroke;
+  holdT = setTimeout(() => { if (stroke !== S || S.moved2) return; cancelStroke(); paint(); pickColor(p, true); }, 520);
+}
+const ERASERS = {
+  hard: BRUSHES.pen, soft: { n: 'SOFT', kind: 'stamp', tex: 'soft', sp: .06, flow: .35 }, airbrush: BRUSHES.airbrush, pencil: BRUSHES.pencil,
+};
+// blur and smudge change the layer right away (undo puts it back)
+const fxTmp = () => scratch('fxA', 2, 2);
+function fxStep(S, x, y) {
+  const g = lcv(S.lids[0]).getContext('2d'), w = Math.max(4, S.w), r = Math.ceil(w / 2), k = clamp(st.fxStr, .05, 1);
+  const sx = Math.round(x - r), sy = Math.round(y - r), size = r * 2;
+  const reg = scratch('fxR', size, size), rg = reg.getContext('2d'); rg.drawImage(lcv(S.lids[0]), sx, sy, size, size, 0, 0, size, size);
+  let src;
+  if (S.tool === 'blur') {
+    const sm = Math.max(2, Math.round(size / (2 + k * 6))), a = scratch('fxS', sm, sm); a.getContext('2d').drawImage(reg, 0, 0, sm, sm);
+    src = scratch('fxB', size, size); const bg = src.getContext('2d'); bg.imageSmoothingQuality = 'high'; bg.drawImage(a, 0, 0, size, size);
+  } else {
+    if (!S.buf || S.buf.width !== size) { S.buf = newCv(size, size); S.buf.getContext('2d').drawImage(reg, 0, 0); return; }
+    src = S.buf;
+  }
+  // mix = old * (1-k) + new * k, only inside a circle
+  const mix = scratch('fxM', size, size), mg = mix.getContext('2d');
+  mg.globalAlpha = 1 - k; mg.drawImage(reg, 0, 0); mg.globalCompositeOperation = 'lighter'; mg.globalAlpha = k; mg.drawImage(src, 0, 0);
+  mg.globalCompositeOperation = 'source-over'; mg.globalAlpha = 1;
+  g.save(); g.beginPath(); g.arc(sx + r, sy + r, r, 0, Math.PI * 2); g.clip(); g.clearRect(sx, sy, size, size); g.drawImage(mix, sx, sy); g.restore();
+  if (S.tool === 'smudge') { const bg = S.buf.getContext('2d'); bg.clearRect(0, 0, size, size); bg.drawImage(mix, 0, 0); }
 }
 function widthFor(S, e, speed) {
   let w = S.w;
@@ -1287,6 +1359,14 @@ function engTo(S, p, e) {
 function moveStroke(e) {
   const S = stroke, p = toDoc(e);
   if (Math.hypot(p.x - S.start.x, p.y - S.start.y) > 1.5) S.moved = true;
+  if (S.sx != null && Math.hypot(e.clientX - S.sx, e.clientY - S.sy) > 8) { S.moved2 = true; clearTimeout(holdT); }
+  if (S.tool === 'fillwait') return;
+  if (S.tool === 'blur' || S.tool === 'smudge') {
+    const d = Math.hypot(p.x - S.last.x, p.y - S.last.y), step = Math.max(1, S.w / 5); let t = step;
+    while (t <= d) { const x = S.last.x + (p.x - S.last.x) * t / d, y = S.last.y + (p.y - S.last.y) * t / d; fxStep(S, x, y); t += step; }
+    if (d >= step) S.last = { x: S.last.x + (p.x - S.last.x) * (t - step) / d, y: S.last.y + (p.y - S.last.y) * (t - step) / d };
+    cur.dirty.add(S.lids[0]); return;
+  }
   if (S.tool === 'camera') {
     if (S.corner >= 0) {   // grow / shrink from the opposite corner (keeps the shape)
       const [ax, ay] = S.anchor, z = clamp(Math.max(Math.abs(p.x - ax) / CW, Math.abs(p.y - ay) / CH), .1, Math.min(SW / CW, SH / CH));
@@ -1347,7 +1427,9 @@ function finalStroke(S) {
   return symCv;
 }
 function endStroke() {
-  const S = stroke;
+  const S = stroke; clearTimeout(holdT);
+  if (S.tool === 'fillwait') { stroke = null; doFill(S.start); return; }
+  if (S.tool === 'blur' || S.tool === 'smudge') { stroke = null; pushUndo({ type: 'px', id: P.frames[cur.i].id, items: S.before.filter(Boolean) }); markDirty(S.lids[0]); freeScratch('fxR', 'fxB', 'fxM', 'fxS'); draw(); return; }
   if (S.tool === 'camera') { stroke = null; if (S.moved) { S.cams.forEach(c => c.fr.vstale = true); clearTimeout(refreshT); refreshT = setTimeout(() => run(async () => { await ensureComps(); saveSoon(); }), 400); } draw(); return; }
   if (S.tool === 'lasso') { stroke = null; draw(); if (S.pts.length > 4) cutLasso(S.pts); return; }
   if (S.tool === 'movetext') { stroke = null; if (S.moved) { pushUndo({ type: 'txt', id: P.frames[cur.i].id, lid: S.lid, before: S.o0 }); markDirty(S.lid); } draw(); return; }
@@ -1372,7 +1454,8 @@ function endStroke() {
   draw(); commitSoon();
 }
 function cancelStroke() {
-  const S = stroke; stroke = null; if (!S) return;
+  const S = stroke; stroke = null; clearTimeout(holdT); if (!S) return;
+  if ((S.tool === 'blur' || S.tool === 'smudge') && S.before) S.before.forEach(b => b && ctx2(lcv(b.lid)).putImageData(b.img, b.x, b.y));
   if (S.tool === 'move') S.before.forEach(b => b && ctx2(lcv(b.lid)).putImageData(b.img, b.x, b.y));
   if (S.tool === 'camera') S.cams.forEach(c => { c.fr.cam.x = c.x; c.fr.cam.y = c.y; c.fr.cam.z = c.z; });
   if (S.tool === 'movetext') { P.frames[cur.i].data[S.lid] = S.o0; renderText(S.lid, S.o0); }
@@ -1422,11 +1505,11 @@ function doFill(p) {
   const T = drawTarget(); if (!T) return;
   const ref = st.fillRef, d = ref === 'all' ? refData('all') : ctx2(lcv(T.id)).getImageData(0, 0, SW, SH).data;
   const { mask, box } = floodMask(d, x0, y0, st.fillTol), g2 = growMask(mask, box);
-  const fillC = maskCanvas(g2, st.color, true), fg = fillC.getContext('2d');
+  const fcOwn = typeof fcOn === 'function' && fcOn(), fcol = (fcOwn && st.fillColor) || st.color, fillC = maskCanvas(g2, fcol, true), fg = fillC.getContext('2d');
   if (T.lock.mode !== 'none') { const t = lockTarget(T, id => cur.cv.get(id) || null); fg.globalCompositeOperation = T.lock.mode === 'alpha' ? 'destination-in' : 'destination-out'; if (t) fg.drawImage(t, 0, 0); else if (T.lock.mode === 'alpha') fg.clearRect(0, 0, SW, SH); fg.globalCompositeOperation = 'source-over'; }
   const before = snapRect(T.id, box), g = lcv(T.id).getContext('2d');
-  g.globalAlpha = st.alpha; g.globalCompositeOperation = ref === 'all' ? 'source-over' : 'destination-over'; g.drawImage(fillC, 0, 0);
-  if (ref !== 'all') { g.globalCompositeOperation = 'source-over'; const core = maskCanvas(mask, st.color, false); g.drawImage(core, 0, 0); }
+  g.globalAlpha = fcOwn ? (st.fillAlpha == null ? 1 : st.fillAlpha) : st.alpha; g.globalCompositeOperation = ref === 'all' ? 'source-over' : 'destination-over'; g.drawImage(fillC, 0, 0);
+  if (ref !== 'all') { g.globalCompositeOperation = 'source-over'; const core = maskCanvas(mask, fcol, false); g.drawImage(core, 0, 0); }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   if (before) pushUndo({ type: 'px', id: P.frames[cur.i].id, items: [before] });
   freeScratch('mask', 'refAll', 'lockAll'); markDirty(T.id); draw();
@@ -1442,12 +1525,16 @@ function doMagic(p) {
   if (items.length) pushUndo({ type: 'px', id: P.frames[cur.i].id, items });
   freeScratch('mask', 'refAll'); commitSoon(); draw(); toast('✂️ Cut!');
 }
-function pickColor(p) {
+function pickColor(p, keep) {
   const x = clamp(Math.floor(p.x), 0, SW - 1), y = clamp(Math.floor(p.y), 0, SH - 1), c = newCv(1, 1), g = c.getContext('2d', { willReadFrequently: true });
   g.translate(-x, -y); drawBg(g); g.drawImage(viewComp, 0, 0);
   const [r, gg, b] = g.getImageData(0, 0, 1, 1).data;
-  st.color = '#' + [r, gg, b].map(v => v.toString(16).padStart(2, '0')).join(''); saveSt();
-  setTool('brush'); toast('Picked a color!');
+  const hex = '#' + [r, gg, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  const toFill = keep && st.tool === 'fill' && typeof fcOn === 'function' && fcOn();
+  if (toFill) st.fillColor = hex; else st.color = hex;
+  saveSt(); if (!keep) setTool('brush'); else updateUI();
+  toast(`💧 Picked ${hex.toUpperCase()}${toFill ? ' for the fill' : ''}`);
+  if (typeof fcRefresh === 'function') fcRefresh();
 }
 
 /* lasso: cut part of the drawing out so you can move it */
@@ -1483,7 +1570,7 @@ const X = '<button class="tb close" data-close>✕</button>';
 const DEF_SW = ['#111111', '#ffffff', '#7a7a7a', '#c9c9c9', '#ff3b30', '#ff8a00', '#ffd400', '#18b84a', '#0b7a35', '#2f6bff', '#6fc9fb', '#1b2a8a', '#8b3cff', '#ff6fb5', '#8a5a2b', '#f2c79b',
   '#ffe4b5', '#e63b8a', '#00b3a4', '#b6ff3b', '#5a0000', '#3a3a3a', '#ffb3b3', '#c1f0c1'];
 if (!swatches) swatches = DEF_SW.slice();
-$('#colorBtn').onclick = colorSheet;
+$('#colorBtn').onclick = () => typeof fcColor === 'function' ? fcColor('brush') : colorSheet();
 function colorSheet() {
   let editing = false;
   const b = sheet(`${X}<h2>COLOR</h2>
@@ -1643,7 +1730,7 @@ function applyUI() {
 function moreMenu(anchor) {
   const U = uiCfg();
   popMenu(anchor, [...U.hidden.map(id => cidEl(id)).filter(e => e && !e.classList.contains('sep')).map(e => { const n = cidName(e); return { t: `${n.ic} ${n.t}`, fn: () => e.click() }; }),
-    { t: '🧩 CUSTOMIZE MY SCREEN', fn: customizeSheet }]);
+    { t: '🧩 CUSTOMIZE MY SCREEN', fn: customizeSheet }, { t: '📱 SWITCH TO THE FLIPACLIP SCREEN', fn: () => fcSet(true) }]);
 }
 $('#moreTools').onclick = e => moreMenu(e.currentTarget);
 $('#moreTop').onclick = e => moreMenu(e.currentTarget);
@@ -1749,6 +1836,8 @@ function layerSettings(id) {
       <label>SEE-THROUGH</label><input type="range" id="lOp" min="0" max="100" value="${Math.round(L.opacity * 100)}">
       <label>BLENDING</label><select id="lBl">${opts(L.blend, BLENDS)}</select>
     </div>
+    <label class="check"><input type="checkbox" id="lLock" ${L.locked ? 'checked' : ''}> 🔒 LOCK THIS LAYER (no drawing or erasing on it)</label>
+    <label class="check"><input type="checkbox" id="lGuide" ${L.guide ? 'checked' : ''}> 📐 GUIDE LAYER (you see it while drawing, but it's not in the movie)</label>
     <h3>🔒 ALPHA LOCK</h3><p class="note">Alpha lock: you can only draw on top of what's already there (color inside the lines). Anti alpha lock: only on the empty parts.</p>
     <div class="kv"><label>MODE</label><select id="lLk">${opts(L.lock.mode, [['none', 'Off'], ['alpha', 'Alpha lock'], ['anti', 'Anti alpha lock']])}</select>
       <label>LOCKED TO</label><select id="lLkTo">${opts(L.lock.to, toList([['self', 'This layer'], ['all', 'All layers together']]))}</select></div>
@@ -1764,10 +1853,13 @@ function layerSettings(id) {
       <label>SEE-THROUGH</label><input type="range" id="gOp" min="5" max="100" value="${Math.round(G.opacity * 100)}"></div>
     <h3>MORE</h3><div class="row">
       <button class="tb" id="lUp">⬆ FORWARD</button><button class="tb" id="lDn">⬇ BACK</button><button class="tb" id="lDup">⧉ COPY LAYER</button>
-      <button class="tb" id="lMerge">⤓ MERGE DOWN</button><button class="tb" id="lDel">🗑 DELETE LAYER</button></div>`, () => { updateUI(); saveSoon(); });
+      <button class="tb" id="lMerge">⤓ MERGE DOWN</button><button class="tb" id="lDel">🗑 DELETE LAYER</button></div>`, () => { updateUI(); saveSoon(); if (st.tlBig) renderTimeline(); });
+  layerSettings.last = b;
   const ch = () => { staleAll(); draw(); saveSoon(); };
   b.querySelector('#lName').oninput = e => { L.name = e.target.value.slice(0, 30) || 'Layer'; updateUI(); };
   b.querySelector('#lOp').oninput = e => { L.opacity = e.target.value / 100; ch(); };
+  b.querySelector('#lLock').onchange = e => { L.locked = e.target.checked; updateUI(); saveSoon(); };
+  b.querySelector('#lGuide').onchange = e => { L.guide = e.target.checked; staleAll(true); ch(); toast(L.guide ? '📐 Guide layer: it won\'t be in your movie.' : 'Back in the movie.'); };
   b.querySelector('#lBl').onchange = e => { L.blend = e.target.value; ch(); };
   b.querySelector('#lLk').onchange = e => { L.lock.mode = e.target.value; updateUI(); saveSoon(); };
   b.querySelector('#lLkTo').onchange = e => { L.lock.to = e.target.value; saveSoon(); };
@@ -2366,6 +2458,7 @@ function soundSheet() {
     <div class="row"><button class="tb red" id="sRec">🎤 RECORD VOICE</button><label class="tb blue">📁 ADD A SOUND FILE<input type="file" accept="audio/*,video/*" id="sFile" hidden></label><button class="tb green" id="sFx">🎵 SOUND EFFECTS</button></div>
     <label class="check"><input type="checkbox" id="rPlay" ${st.recPlay !== false ? 'checked' : ''}> PLAY THE ANIMATION WHILE I RECORD (from frame ${cur.i + 1})</label>
     <label class="check"><input type="checkbox" id="rCount" ${st.recCount !== false ? 'checked' : ''}> 3-2-1 COUNTDOWN FIRST</label>
+    <label class="check"><input type="checkbox" id="rHear" ${st.recHear ? 'checked' : ''}> ALSO PLAY MY OTHER SOUNDS WHILE I RECORD (use headphones)</label>
     <p class="note">No need to hold anything: tap 🎤 once, then ■ STOP when you're done (it keeps going after the last frame). In the timeline, drag a pink sound bar to move it, or drag its ends to cut it shorter. Tap ⬆ ROWS to see every sound on its own row.</p>
     <div id="sList"></div>`, renderSoundRow);
   const list = b.querySelector('#sList');
@@ -2397,6 +2490,7 @@ function soundSheet() {
   paintList();
   b.querySelector('#rPlay').onchange = e => { st.recPlay = e.target.checked; saveSt(); };
   b.querySelector('#rCount').onchange = e => { st.recCount = e.target.checked; saveSt(); };
+  b.querySelector('#rHear').onchange = e => { st.recHear = e.target.checked; saveSt(); };
   b.querySelector('#sFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; const s = await addSound(f, f.name.replace(/\.[^.]+$/, '') || 'Sound'); if (s) { toast(`Added at frame ${s.frame + 1}`); paintList(); } };
   b.querySelector('#sFx').onclick = () => { b.close(); sfxSheet(); };
   b.querySelector('#sRec').onclick = () => { b.close(); startRecording(); };
@@ -2456,27 +2550,36 @@ function sfxSheet() {
   });
 }
 let recState = null;
+// recording: the microphone's sound is collected straight from Web Audio and saved as a WAV
+// (the browser's own recorder sometimes came out choppy on iPads)
 async function startRecording() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') return toast("This browser can't record. Try ADD A SOUND FILE.");
-  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { return toast('🎤 The microphone is blocked. Allow it in your browser settings.'); }
-  const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
-  const rec = new MediaRecorder(stream, type ? { mimeType: type } : {}), chunks = [], start = cur.i;
-  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-  rec.onstop = async () => {
-    stream.getTracks().forEach(t => t.stop()); $('#recBar').hidden = true;
-    const blob = new Blob(chunks, { type: (type || 'audio/webm').split(';')[0] });
-    const n = P.sounds.filter(s => /^Voice/.test(s.name)).length + 1;
-    const s = await addSound(blob, 'Voice ' + n, start); if (s) toast(`🎤 Recorded ${s.dur.toFixed(1)} s at frame ${start + 1}`);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("This browser can't record. Try ADD A SOUND FILE.");
+  const ctx = AC(); try { await ctx.resume(); } catch {}
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { return toast('🎤 The microphone is blocked. Allow it in your browser settings.'); }
+  const start = cur.i, chunks = [];
+  const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain(); mute.gain.value = 0;
+  let on = false, stopped = false;
+  proc.onaudioprocess = ev => { if (on) chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0))); };
+  src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+  recState = {
+    stop: async () => {
+      if (stopped) return; stopped = true; on = false;
+      try { src.disconnect(); proc.disconnect(); mute.disconnect(); } catch {}
+      stream.getTracks().forEach(t => t.stop()); $('#recBar').hidden = true; document.body.classList.remove('recording');
+      const n = chunks.reduce((a, c) => a + c.length, 0); if (n < ctx.sampleRate * .15) { toast('🎤 That was too short.'); return; }
+      const buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0); let o = 0; for (const c of chunks) { d.set(c, o); o += c.length; }
+      const k = P.sounds.filter(x => /^Voice/.test(x.name)).length + 1;
+      const s2 = await addSound(wav(buf), 'Voice ' + k, start); if (s2) toast(`🎤 Recorded ${s2.dur.toFixed(1)} s at frame ${start + 1}`);
+      if (typeof fcRefresh === 'function') fcRefresh();
+    }
   };
-  recState = rec;
-  if (st.recCount !== false) { const cd = $('#countdown'); cd.hidden = false; for (const n of ['3', '2', '1']) { cd.textContent = n; await wait(800); } cd.hidden = true; }
-  $('#recBar').hidden = false;
-  rec.start();
-  if (st.recPlay !== false) { toast('🎤 Recording! Talk while it plays.'); startPlay({ once: true, rec: true }); }
+  if (st.recCount !== false) { const cd = $('#countdown'); cd.hidden = false; for (const x of ['3', '2', '1']) { cd.textContent = x; await wait(800); } cd.hidden = true; }
+  $('#recBar').hidden = false; document.body.classList.add('recording'); on = true;
+  if (st.recPlay !== false) { toast('🎤 Recording! Talk while it plays.'); startPlay({ once: true, rec: true, silent: !st.recHear }); }
   else toast('🎤 Recording! Tap STOP when you\'re done.');
 }
 $('#recBar').onclick = () => { if (playing) stopPlay(); else stopRecording(); };
-function stopRecording() { if (recState && recState.state !== 'inactive') recState.stop(); recState = null; }
+function stopRecording() { const r = recState; recState = null; if (playing && playing.rec) stopPlay(); if (r) r.stop(); }
 
 /* ---------- playing ---------- */
 function togglePlay() { if (playing) stopPlay(); else startPlay(); }
@@ -2487,8 +2590,8 @@ function startPlay(opt = {}) {
     const ctx = P.sounds.length ? AC() : null;
     const t0 = ticksBefore(cur.i);
     playing = { start: cur.i, fi: cur.i, img: null, t0, tStart: performance.now(), lastTick: -1, cache: new Map(), once: !!opt.once, rec: !!opt.rec, srcs: [], loop: 0 };
-    if (ctx) playing.srcs = scheduleSounds(ctx, ctx.destination, t0, ctx.currentTime + .03);
-    $('#playIc').textContent = '■'; $('#playLbl').textContent = 'STOP'; $('#playBtn').classList.replace('green', 'red');
+    if (ctx && !opt.silent) playing.srcs = scheduleSounds(ctx, ctx.destination, t0, ctx.currentTime + .03);
+    $('#playIc').textContent = '■'; $('#playLbl').textContent = 'STOP'; $('#playBtn').classList.replace('green', 'red'); fcHook('play', true);
     onionOK = false;
     const tick = async () => {
       const p = playing; if (!p) return;
@@ -2500,14 +2603,14 @@ function startPlay(opt = {}) {
         requestAnimationFrame(tick); return;
       }
       const loop = Math.floor(abs / total), t = Math.floor(abs % total);
-      if (loop !== p.loop && ctx) { p.loop = loop; p.srcs.forEach(s => { try { s.stop(); } catch {} }); p.srcs = scheduleSounds(ctx, ctx.destination, 0, ctx.currentTime + .01); }
+      if (loop !== p.loop && ctx && !opt.silent) { p.loop = loop; p.srcs.forEach(s => { try { s.stop(); } catch {} }); p.srcs = scheduleSounds(ctx, ctx.destination, 0, ctx.currentTime + .01); }
       if (t !== p.lastTick) {
         p.lastTick = t; const fi = frameAtTick(t);
         if (fi !== p.fi || !p.img) {
           p.fi = fi; p.img = await playImg(p, fi); if (playing !== p) return;
           document.querySelectorAll('.fr.on').forEach(e => e.classList.remove('on'));
           const fe = document.querySelector(`.fr[data-fr="${fi}"]`); if (fe) fe.classList.add('on');
-          $('#frameTag').textContent = `${p.rec ? '🎤' : '▶'} FRAME ${fi + 1} / ${P.frames.length}`; draw();
+          $('#frameTag').textContent = `${p.rec ? '🎤' : '▶'} FRAME ${fi + 1} / ${P.frames.length}`; fcHook('pf', fi); draw();
           // get the next few frames ready
           for (let k = 1; k <= 4; k++) playImg(p, (fi + k) % P.frames.length);
           for (const key of p.cache.keys()) if (Math.abs(key - fi) > 6 && !(fi > P.frames.length - 6 && key < 6)) { p.cache.get(key).then(im => im && im.close && im.close()); p.cache.delete(key); }
@@ -2524,7 +2627,7 @@ function stopPlay() {
   p.srcs.forEach(s => { try { s.stop(); } catch {} });
   for (const v of p.cache.values()) v.then(im => im && im.close && im.close());
   if (p.rec) stopRecording();
-  $('#playIc').textContent = '▶'; $('#playLbl').textContent = 'PLAY'; $('#playBtn').classList.replace('red', 'green');
+  $('#playIc').textContent = '▶'; $('#playLbl').textContent = 'PLAY'; $('#playBtn').classList.replace('red', 'green'); fcHook('play', false);
   markTimeline(); run(buildOnion).then(draw);
 }
 $('#playBtn').onclick = togglePlay;
@@ -3033,5 +3136,6 @@ run(async () => {
   }
 });
 </script>
+<script src="flip.js?v=1"></script>
 </body>
 </html>
