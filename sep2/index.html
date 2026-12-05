@@ -131,6 +131,49 @@ button.on{background:#e7c46a;color:#111;border-color:#e7c46a}
 })();
 </script>
 
+<!-- nwaos.com lock: only approved accounts (and the admins) can play SEP Foundation 2 -->
+<div id="nwLock" style="position:fixed;inset:0;z-index:99999;background:#07080a;color:#e8e2d2;display:flex;align-items:center;justify-content:center;font:16px Inter,system-ui,sans-serif;text-align:center;padding:20px">
+  <div style="max-width:360px;width:100%">
+    <h2 style="margin:0 0 8px;font-size:26px">SEP Foundation 2</h2>
+    <p id="nwLockMsg" style="color:#bdb4a0">Checking your nwaos.com account...</p>
+    <div id="nwLockForm" style="display:none">
+      <p><input id="nwU" placeholder="nwaos.com username" autocomplete="username" style="width:100%;padding:10px;border-radius:8px;border:1px solid #3a3530;background:#0b0b0c;color:#e8e2d2;font:16px Inter,sans-serif"></p>
+      <p><input id="nwP" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;padding:10px;border-radius:8px;border:1px solid #3a3530;background:#0b0b0c;color:#e8e2d2;font:16px Inter,sans-serif"></p>
+      <button id="nwGo" style="background:#e0423a;color:#fff;border:0;border-radius:10px;padding:12px 26px;font:800 16px Inter,sans-serif;cursor:pointer">Log in</button>
+    </div>
+    <p style="margin-top:18px"><a href="/" style="color:#a79d84">🏠 Back to nwaos.com</a></p>
+  </div>
+</div>
+<script>
+(function(){
+  var CFG={apiKey:'AIzaSyB5w-Jf6PyAUIVlRA7YrroTd3gokDiUIKE',authDomain:'nwaos-65265.firebaseapp.com',projectId:'nwaos-65265',storageBucket:'nwaos-65265.firebasestorage.app',messagingSenderId:'479121092839',appId:'1:479121092839:web:c5d09145b026db384db242',databaseURL:'https://nwaos-65265-default-rtdb.firebaseio.com'};
+  var ADMINS=['nwaosmaker372@fans.nwaos.com','bob@fans.nwaos.com'];
+  var el=function(id){ return document.getElementById(id); };
+  function say(t){ el('nwLockMsg').textContent=t; }
+  function load(src){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+  var mods=['app','auth','firestore','database'], p=Promise.resolve();
+  mods.forEach(function(m){ p=p.then(function(){ return load('https://www.gstatic.com/firebasejs/10.12.2/firebase-'+m+'-compat.js'); }); });
+  p.then(function(){
+    var alt=localStorage.getItem('nwaos_mode')==='alt', app;
+    try{ app=alt?firebase.app('alt'):firebase.app(); }catch(e){ app=firebase.initializeApp(CFG,alt?'alt':undefined); }
+    var auth=app.auth(), fs=app.firestore();
+    function check(u){
+      if(!u){ say('Log in with your nwaos.com account to play.'); el('nwLockForm').style.display='block'; return; }
+      var email=(u.email||'').toLowerCase();
+      if(ADMINS.indexOf(email)>=0){ el('nwLock').remove(); return; }
+      fs.collection('users').doc(u.uid).get().then(function(d){ var s=d.exists?d.data().status:null;
+        if(s==='approved') el('nwLock').remove();
+        else { say(s==='banned'?'This account is banned.':'Your nwaos.com account has to be approved by the creator before you can play.'); el('nwLockForm').style.display='block'; }
+      }).catch(function(){ say('Couldn\'t check your account. Try again in a moment.'); });
+    }
+    var first=auth.onAuthStateChanged(function(u){ first(); check(u); });
+    function go(){ var n=el('nwU').value.trim().toLowerCase(), pw=el('nwP').value; if(!n||!pw) return; say('Logging in...');
+      auth.signInWithEmailAndPassword(n+'@fans.nwaos.com',pw).then(function(c){ check(c.user); }).catch(function(){ say('Wrong username or password.'); }); }
+    el('nwGo').onclick=go; el('nwP').addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+  }).catch(function(){ say('Couldn\'t connect to nwaos.com. Check your internet and reload.'); });
+})();
+</script>
+
 <div id="bg"></div>
 <canvas id="static"></canvas>
 
@@ -143,12 +186,19 @@ button.on{background:#e7c46a;color:#111;border-color:#e7c46a}
     <button id="bGuard" onclick="location.href='guard.html'">Be an SEP or Guard</button>
     <button disabled>Regular mode (coming soon)</button>
   </div>
-  <p class="small">Version 1D · Be an SEP or Guard</p>
+  <p class="small">Version 1E · Multiplayer</p>
   <button id="bLog">📜 Update log</button>
 </div>
 
 <div id="log" class="screen hidden"><div id="logBox">
-  <h2>1D · Be an SEP or Guard</h2>
+  <h2>1E · Multiplayer</h2>
+  <ul style="margin-top:0">
+    <li><b>Be an SEP or Guard is online!</b> Log in with your nwaos.com account and play with everyone who's on. Nobody hosts: just jump in.</li>
+    <li>Real people play the guards and SEPs now (practice bots are still there if you want to play alone).</li>
+    <li>Press <b>Tab</b> to see who's online.</li>
+    <li>Faster: only the lights near you shine, so it runs much better on iPads.</li>
+  </ul>
+  <h2 style="margin-top:18px">1D · Be an SEP or Guard</h2>
   <ul style="margin-top:0">
     <li><b>New mode: Be an SEP or Guard!</b> Everyone starts as a guard. Shoot SEPs to earn <b>damage</b> (your money for upgrades). Your chance to become an SEP goes up the longer you play. When it pops up, pick an SEP or press X to pass.</li>
     <li><b>8 SEPs to play:</b> Glob, the Scuba Diver, Emmett, the Yeast, Blink Man, the Soul Eater, the Orange Stick Man and the Unseen, each with their own powers.</li>
