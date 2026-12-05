@@ -2985,7 +2985,7 @@ function updateDark(dt) {
 function dkDie() { if (!DK.dying) { DK.dying = .001; shake = 1; flash = .4; } }
 function drawDark(dt) {
   const d = DK, W = innerWidth, H = innerHeight, k = Math.min(W / 800, H / 600);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  { const dpr = window.devicePixelRatio || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }   // (phones have extra pixels)
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   ctx.save();
   const sx = shake ? (Math.random() - .5) * shake * 10 : 0, sy = shake ? (Math.random() - .5) * shake * 10 : 0;
@@ -3090,7 +3090,7 @@ function updateUnoRev(dt) {
 function drawUnoRev(dt) {
   const e = ur.t, W = innerWidth, H = innerHeight, k = Math.min(W / 800, H / 600);
   canvas.style.transform = "";
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  { const dpr = window.devicePixelRatio || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }   // (phones have extra pixels)
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1e1b4b"); g.addColorStop(1, "#4c1d95");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-400, -300);
@@ -3187,7 +3187,7 @@ function updateMini(dt) {
 function drawMini(dt) {
   const m = MN, W = innerWidth, H = innerHeight, k = Math.min(W / 800, H / 600);
   canvas.style.transform = "";
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  { const dpr = window.devicePixelRatio || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }   // (phones have extra pixels)
   let bg = ["#064e3b", "#059669"];
   if (m.kind === "roulette") bg = ["#111827", m.match >= 0 ? UNO_COLS[m.match] : "#1f2937"];
   if (m.kind === "stranded") bg = ["#000", "#0b1020"];
