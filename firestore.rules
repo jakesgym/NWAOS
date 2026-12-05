@@ -12,7 +12,7 @@ service cloud.firestore {
     // DefinitelyNotAdmin273 and wimpybob: the admins' normal fan accounts, approved from the start
     function isAlt() { return signedIn() && request.auth.token.email in ['definitelynotadmin273@fans.nwaos.com', 'wimpybob@fans.nwaos.com']; }
     // the admins and their alts can't be banned (the admins can't ban each other)
-    function isProtected(name) { return name.lower() in ['nwaosmaker372', 'definitelynotadmin273', 'bob', 'wimpybob']; }
+    function isProtected(name) { return name.lower() in ['nwaosmaker372', 'puppetmaster8', 'definitelynotadmin273', 'bob', 'wimpybob']; }
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function hasAccount() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
     function approved() { return isMod() || (hasAccount() && me().status == 'approved'); }

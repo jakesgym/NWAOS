@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('nwaos_theme') || 'nwaos'; } catch (e) { document.documentElement.dataset.theme = 'nwaos'; }</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NWAOS — No Way An Object Show</title>
@@ -365,6 +366,17 @@ footer .linkish{background:none;border:0;color:#aaa;font:inherit;font-size:.8rem
    line (::after) through the #wobble SVG filter.
    ========================================================= */
 :root{--paper:#fcfcfa;--shadow:none}
+/* COLORS (Eli's): NWAOS = mostly black, white and the NWAOS grey (#A3A3A3), with mint teal and banana yellow for pops of color.
+   PUPPETMASTER8 = dark turquoise teal and bold yellow. "Red" buttons use the teal; "yellow" ones the yellow. */
+html[data-theme="nwaos"]{--red:#6fd6c2;--on-red:#111;--yellow:#fbe98a;--blue:#a3a3a3;--on-blue:#111;--green:#6fd6c2;--on-green:#111;--grey:#a3a3a3}
+html[data-theme="pm8"]{--red:#0b7c7f;--on-red:#fff;--yellow:#ffd400;--blue:#0b7c7f;--on-blue:#fff;--green:#13a39a;--on-green:#fff;--grey:#a3a3a3}
+html[data-theme] .btn.red{color:var(--on-red,#fff)} html[data-theme] .btn.blue{color:var(--on-blue,#fff)} html[data-theme] .btn.green{color:var(--on-green,#fff)}
+:where(html[data-theme]) a{color:#13827a}
+html[data-theme] .msg.err,html[data-theme] .reply-del{color:#d0342c}
+html[data-theme="nwaos"] .soon-tag,html[data-theme="nwaos"] .badge.out,html[data-theme="nwaos"] .lock,html[data-theme="nwaos"] .side-btn b,html[data-theme="nwaos"] .marathon-banner,html[data-theme="nwaos"] .badge.in,html[data-theme="nwaos"] .badge.update,html[data-theme="nwaos"] .find-win{color:#111}
+.theme-pick{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.theme-pick button{font:700 .7rem var(--font-title);padding:6px 10px;border-radius:8px;border:2px solid #fff;background:#222;color:#fff;cursor:pointer}
+.theme-pick button[aria-pressed="true"]{background:#fff;color:#111}
 body{background:var(--paper) url("images/paper.jpg") center/cover fixed}
 
 .box,.btn,.section-head h2,.vote-card,.chip,.char-group h3,.locked-banner,.logo-mark,.hero h1 span{
@@ -1135,6 +1147,10 @@ body.ttt-full{overflow:hidden}
 <footer>
   <p style="font-family:var(--font-title);font-size:.7rem">NWAOS © <span id="year"></span> Eli</p>
   <p class="hand">Made with markers, stick figures, and one real garden snail.</p>
+  <div class="theme-pick" id="themePick" aria-label="Colors">🎨
+    <button type="button" data-theme-pick="nwaos">NWAOS COLORS</button>
+    <button type="button" data-theme-pick="pm8">PUPPETMASTER8 COLORS</button>
+  </div>
 </footer>
 
 <div class="creator-side" id="creatorSide" hidden>
@@ -1510,8 +1526,9 @@ const CONFIG = {
     { id: 'giant-snail',   name: 'Giant Snail',    anchor: 'footer',                    style: 'right:7%;top:14px', r: 0, size: 58 },
   ],
 
-  // Only the creator (logged in) can use this nickname, in any capitals / spacing.
+  // The creator logs in as NWAOSmaker372 (the site's rules know him by it), but his name shows as PuppetMaster8.
   creatorNickname: 'NWAOSmaker372',
+  creatorName: 'PuppetMaster8',
 
   // Character emojis: type :code: in a theory or news post (or use the emoji button).
   emojis: {
@@ -1571,7 +1588,7 @@ let db = null, auth = null, rtdb = null;
 const ADMINS = { nwaosmaker372: { alt: 'DefinitelyNotAdmin273', secret: 'alt' }, bob: { alt: 'WimpyBob', secret: 'bobalt' } };
 const ALT_NAMES = ['definitelynotadmin273', 'wimpybob'];
 const SWITCH_ONLY = ['definitelynotadmin273'];   // can't be logged into from the log-in screen: only from NWAOSmaker372's switch button
-const PROTECTED = ['nwaosmaker372', 'definitelynotadmin273', 'bob', 'wimpybob'];   // the admins can't ban each other (or each other's alts)
+const PROTECTED = ['nwaosmaker372', 'puppetmaster8', 'definitelynotadmin273', 'bob', 'wimpybob'];   // the admins can't ban each other (or each other's alts)
 const loginOf = email => (email || '').split('@')[0].toLowerCase();
 let ALT_NAME = 'DefinitelyNotAdmin273', ALT_SECRET = 'alt';   // set to the signed-in admin's own alt below
 const setAltFor = login => { const A = ADMINS[login]; if (A) { ALT_NAME = A.alt; ALT_SECRET = A.secret; } };
@@ -1783,6 +1800,11 @@ const emojify = html => html.replace(/:([a-z0-9]+):/gi, (m, k) => {
 });
 const isAdmin = () => document.body.classList.contains('is-admin');          // Eli or Bob
 const isCreator = () => document.body.classList.contains('is-creator');      // only Eli
+// colors: NWAOS (black, white, grey + mint teal and banana yellow) or PuppetMaster8 (dark turquoise + bold yellow), remembered on this device
+function markTheme() { const t = document.documentElement.dataset.theme || 'nwaos'; document.querySelectorAll('[data-theme-pick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themePick === t)); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-theme-pick]'); if (!b) return;
+  document.documentElement.dataset.theme = b.dataset.themePick; try { localStorage.setItem('nwaos_theme', b.dataset.themePick); } catch {} markTheme(); });
+setTimeout(markTheme, 0);
 function flash(el, text, kind = 'ok') { el.textContent = text; el.className = 'msg ' + kind; }
 function fmtDate(d) { return new Date(d + (d.length === 10 ? 'T12:00:00' : '')).toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' }); }
 function timeAgo(t) {
@@ -3070,7 +3092,7 @@ function usernameProblem(name) {
   if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) return 'Usernames are 3 to 20 letters, numbers or _ (no spaces).';
   const lower = name.toLowerCase(), squish = t => t.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (CONFIG.blockedWords.some(w => w && lower.includes(w))) return 'Pick a friendlier username!';
-  if (squish(name).includes(squish(CONFIG.creatorNickname)) || /nwaos|admin|creator|^eli$/i.test(name)) return 'That name is saved for the creator. Pick a different one!';
+  if (squish(name).includes(squish(CONFIG.creatorNickname)) || /nwaos|admin|creator|puppetmaster|^eli$/i.test(name)) return 'That name is saved for the creator. Pick a different one!';
   return '';
 }
 $('#gateForm').addEventListener('submit', async e => {
@@ -4513,9 +4535,9 @@ const badgeSrc = id => `images/badges/${id}.png`;
   }, 1500);
 })();
 const pfpSrc = id => `images/pfp/${(PFPS.find(p => p.id === id) || PFPS.find(p => p.id === DEFAULT_PFP)).id}.jpg`;
-const isCreatorName = n => (n || '').toLowerCase() === CONFIG.creatorNickname.toLowerCase();
+const isCreatorName = n => [CONFIG.creatorNickname, CONFIG.creatorName].map(x => x.toLowerCase()).includes((n || '').toLowerCase());
 const isCreatorUid = uid => !!DB.profiles[uid] && isCreatorName(DB.profiles[uid].username);
-const isAdminName = n => !!ADMINS[(n || '').toLowerCase()];
+const isAdminName = n => !!ADMINS[(n || '').toLowerCase()] || (n || '').toLowerCase() === CONFIG.creatorName.toLowerCase();
 const isAdminUid = uid => (ME && uid === ME.uid) ? !!ME.admin : !!DB.profiles[uid] && isAdminName(DB.profiles[uid].username);
 
 // my own numbers (fresh from this browser)
