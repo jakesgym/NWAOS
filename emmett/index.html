@@ -225,7 +225,7 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
   </div>
   <div class="overlay" id="mg" hidden><div class="panel" id="mgPanel"></div></div>
   <div class="overlay" id="sabBox" hidden><div class="panel" style="background:#2b0c0c;color:#fff"><h2>🚨 SABOTAGE</h2><p class="note" style="color:#fbb">Pick one. After it's over, you have to wait a bit before the next one.</p>
-    <div class="row" style="justify-content:center;margin:10px 0"><button class="btn red" data-sab="twig">🌿 TWIG BREAKOUT</button><button class="btn yellow" data-sab="power">⚡ POWER CUT</button></div>
+    <div class="row" style="justify-content:center;margin:10px 0"><button class="btn red" data-sab="twig">🌿 TWIG BREAKOUT</button><button class="btn yellow" data-sab="power">⚡ POWER CUT</button><button class="btn" data-sab="doors">🚪 LOCK DOORS</button></div>
     <p class="note" style="color:#ddd" id="sabNote"></p><button class="btn small" id="sabClose">CANCEL</button></div></div>
   <button class="btn small" id="tallyBtn" hidden style="position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5">CONTINUE ▶</button>
   <div class="tut-bar" id="tutBar" hidden><div><b id="tutStep"></b> <span id="tutText"></span></div><div class="row" style="justify-content:center;gap:6px;margin-top:6px"><button class="btn small yellow" id="tutSkip">SKIP STEP ▶</button><button class="btn small" id="tutEnd">✕ END TUTORIAL</button></div></div>
@@ -495,7 +495,8 @@ function buildMap(def) {
     r.cx = (r.x1 + r.x2 + 1) / 2; r.cy = (r.y1 + r.y2 + 1) / 2;
     r.fl = def.floors.findIndex(f => r.cy >= f.y0 && r.cy < f.y1);
     if (r.doorY != null) { const dx = Math.floor((r.x1 + r.x2) / 2), wide = r.x2 - r.x1 >= 7, a = wide ? dx - 1 : dx, b = dx + (wide ? 2 : 1);
-      carve(hallOf(r.doorY) || r, Math.max(r.x1, a), r.doorY, Math.min(r.x2, b), r.doorY); r.doorX = (Math.max(r.x1, a) + Math.min(r.x2, b) + 1) / 2; }
+      carve(hallOf(r.doorY) || r, Math.max(r.x1, a), r.doorY, Math.min(r.x2, b), r.doorY); r.doorX = (Math.max(r.x1, a) + Math.min(r.x2, b) + 1) / 2;
+      r.doorTiles = []; for (let x = Math.max(r.x1, a); x <= Math.min(r.x2, b); x++) r.doorTiles.push(r.doorY * W + x); }
   }
   for (const [x1, y1, x2, y2] of def.blocks || []) for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { walk[y * W + x] = 0; roomAt[y * W + x] = null; }
   for (const [hx, hy, hw, hh] of def.houses || []) for (let y = hy; y < hy + hh; y++) for (let x = hx; x < hx + hw; x++) { walk[y * W + x] = 0; roomAt[y * W + x] = null; }
@@ -525,7 +526,8 @@ function setMap(id) {
 setMap('small');
 // the anomalies you can feed (the Egg doesn't eat, so anyone "feeding" it is faking: that's Emmett!)
 const FEED = () => PENS.filter(p => p.id !== 'egg');
-const isWalk = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && walk[Math.floor(y) * MW + Math.floor(x)] === 1;
+const LOCKS = new Set();   // door tiles locked by the door sabotage
+const isWalk = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && walk[Math.floor(y) * MW + Math.floor(x)] === 1 && !(LOCKS.size && LOCKS.has(Math.floor(y) * MW + Math.floor(x)));
 const isSee = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && seeMap[Math.floor(y) * MW + Math.floor(x)] === 1;   // furniture is low: you can see over it
 const roomOf = (x, y) => (x >= 0 && y >= 0 && x < MW && y < MH && roomAt[Math.floor(y) * MW + Math.floor(x)]) || MAP.rooms[0];
 const floorOf = y => { const f = MAP.floors.findIndex(f => y >= f.y0 && y < f.y1); return f < 0 ? 0 : f; };
@@ -704,8 +706,8 @@ function startGame(list, opts = {}) {
   const each = Math.min(ids.length, set.tasks === 'auto' ? auto : +set.tasks);
   for (const p of players) { p.realLook = p.look; p.realLabel = p.label; p.tasks = shuffle(ids).slice(0, each); p.calls = +set.calls; }
   G = { players, mode: opts.mode || EM.pick.mode, set, emmN: emms.length, phase: 'intro', t: 0, phaseT: EM.introTime, bodies: [], fx: [], fxN: 0, meetNo: 0, meet: null, eject: null, win: null,
-    host: !!opts.host, client: false, me: players.find(p => p.ctl === 'local') || players[0], last: performance.now(), doorsLocked: 0, hearts: [], gchat: [], echat: [], deadLog: [], camOn: 0, sab: null, sabCd: 0, tv: null, attnT: 0, clogs: {} };
-  SC.seen = 0; SC.open = false; CAMV.open = false; MAPV.open = false; KILL.prevAlive = true; KILL.on = false;
+    host: !!opts.host, client: false, me: players.find(p => p.ctl === 'local') || players[0], last: performance.now(), doorsLocked: 0, hearts: [], gchat: [], echat: [], deadLog: [], locked: null, doorCd: 0, dk: null, camOn: 0, sab: null, sabCd: 0, tv: null, attnT: 0, clogs: {} };
+  SC.seen = 0; SC.open = false; CAMV.open = false; MAPV.open = false; LOCKS.clear(); KILL.prevAlive = true; KILL.on = false;
   G.watch = G.me;
   for (const p of emms) p.cd = firstWait() * botK(p);
   for (const p of players) loadLook(p.look);
@@ -735,7 +737,7 @@ function openStage() {
 }
 let LOOP = 0;   // only one game loop runs at a time (the Town lobby turns into the game)
 function closeStage() {
-  TUT.on = false; $('#tutBar').hidden = true;
+  LOCKS.clear(); TUT.on = false; $('#tutBar').hidden = true;
   leaveTown(); sndStop(); KILL.on = false;
   $('#sabBox').hidden = true;
   closeMap(); closeCams(); SC.open = false; $('#miniCv').hidden = true; $('#scBox').hidden = true; $('#scBtn').hidden = true;
@@ -802,7 +804,7 @@ function doChomp(p, copy) {
   const v = nearVictim(p); if (!v) return;
   v.alive = false; v.killedBy = p.label; v.killedByLook = p.look; makeGhost(v); p.kills++;
   // a copied person vanishes (no body), so they don't show up after the vote. Only Emmett's empty skin does: his OLD disguise, not his new one.
-  G.deadLog.push(copy ? { l: p.label, c: p.look, skin: 1 } : { i: v.id, l: v.label, c: v.look }); p.cd = chompWait() * botK(p); p.emerged = 0;
+  G.deadLog.push(copy ? { l: p.label, c: p.look, skin: 1, who: p.id } : { i: v.id, l: v.label, c: v.look }); p.cd = chompWait() * botK(p); p.emerged = 0;
   addFx({ k: 'chomp', x: v.x, y: v.y, by: p.id });
   // everyone who could see it saw Emmett pop out
   for (const o of G.players) if (o.alive && !o.emmett && (canSee(o, p) || canSee(o, v))) o.sus[p.id] = (o.sus[p.id] || 0) + 12;
@@ -873,7 +875,9 @@ function doTape(p) { if (G.phase === 'play' && p.alive && !p.emmett && nearTape(
 function doFix(p) { if (G.phase === 'play' && p.alive && !p.emmett && p.tape && nearFix(p)) { p.tape = false; endSab(); } }
 function endSab() { G.sab = null; G.sabCd = SAB.cd; for (const o of G.players) { o.fixer = 0; o.chase = false; o.tape = false; } }
 function sabStep(dt) {
-  G.sabCd = Math.max(0, (G.sabCd || 0) - dt);
+  G.sabCd = Math.max(0, (G.sabCd || 0) - dt); G.doorCd = Math.max(0, (G.doorCd || 0) - dt);
+  if (G.locked) { G.locked.t -= dt; if (G.locked.t <= 0) { G.locked = null; LOCKS.clear(); } }
+  if (G.dk && G.t > G.dk.until) G.dk = null;
   const S = G.sab; if (!S || S.k !== 'twig') return;
   for (const o of G.players) o.grabT = Math.max(0, (o.grabT || 0) - dt);
   const holders = G.players.filter(o => o.grabT > 0 && nearTwig(o)), workers = holders.filter(o => !o.emmett);
@@ -884,6 +888,21 @@ function sabStep(dt) {
     let mv = S.spd * dt; while (mv > 0 && S.path.length) { const q = S.path[0], d = Math.hypot(q.x - S.x, q.y - S.y); if (d <= mv) { S.x = q.x; S.y = q.y; mv -= d; S.path.shift(); } else { S.x += (q.x - S.x) / d * mv; S.y += (q.y - S.y) / d * mv; mv = 0; } }
   }
   if (S.t <= 0 || !S.path.length && Math.hypot(S.x - MAP.twig.to.x, S.y - MAP.twig.to.y) < 0.5) { S.t = 0; G.win = 'twig'; G.phase = 'over'; G.phaseT = 99; }
+}
+
+// 🚪 LOCK DOORS: the doors of the room Emmett is in (or the nearest room) lock for 15 seconds. Its own wait, separate from the big sabotages.
+function doDoors(p) {
+  if (!G || !+G.set.sabs || !p.emmett || !p.alive || G.phase !== 'play' || G.locked || (G.doorCd || 0) > 0 || G.t <= SAB.first) return;
+  let r = roomOf(p.x, p.y); if (!r || r.hall || !(r.doorTiles || []).length) r = MAP.rooms.filter(q => (q.doorTiles || []).length && floorOf(q.cy) === floorOf(p.y)).sort((a, b) => Math.hypot(a.doorX - p.x, a.doorY - p.y) - Math.hypot(b.doorX - p.x, b.doorY - p.y))[0];
+  if (!r) return; G.locked = { room: r.id, t: 15 }; G.doorCd = 40; LOCKS.clear();
+  for (const i of r.doorTiles) if (!G.players.some(o => o.alive && Math.floor(o.y) * MW + Math.floor(o.x) === i)) LOCKS.add(i);   // nobody gets stuck inside a door
+}
+// DOUBLE KILL: a plan in the Emmett chat. Both Emmetts go to one room with people in it and chomp at the same time.
+const roomShort = r => norm(r.name.replace(/^[A-ZĚ]+\d+ · /, '')).trim();
+function planDoubleKill(byP, room) {
+  if (emmAlive().length < 2) return false;
+  if (!room) room = MAP.rooms.filter(r => !r.hall && crewAlive().filter(o => roomOf(o.x, o.y) === r).length >= 2).sort((a, b) => dist(byP, { x: a.cx, y: a.cy }) - dist(byP, { x: b.cx, y: b.cy }))[0] || roomOf(byP.x, byP.y);
+  if (!room) return false; G.dk = { room: room.id, until: G.t + 35 }; return room;
 }
 
 /* ---------- GHOST ROLES: when you become a ghost you get one (worker or Emmett) ---------- */
@@ -930,6 +949,9 @@ function taskDone(p, id) {
 function startMeeting(by, why, body) {
   G.meetNo++; G.phase = 'meeting'; G.phaseT = +G.set.vote || EM.meetTime;
   G.meet = { no: G.meetNo, by: by.id, byLabel: by.label, why, body: body ? body.label : '', skin: !!(body && body.skin), snail: !!body && !body.skin && /snail/.test(baseOf(body.look)), votes: {}, chat: [], acc: [], rq: [], dead: G.deadLog.splice(0) };
+  for (const d of G.meet.dead) if (d.skin && d.who) { const em = G.players.find(q => q.id === d.who);   // they already suspected the person Emmett was disguised as
+    for (const o of G.players) if (o.bot && o.alive && !o.emmett && em && (o.sus[em.id] || 0) >= 3) { G.meet.rq.push({ at: G.t + rnd(2, 5), id: o.id, t: pick([`I KNEW it was ${d.l} all along!`, `See? I told you ${d.l} was sus!`, `I knew it was them all along!`]) }); break; } }
+  G.meet.dead = G.meet.dead.map(({ who, ...d }) => d);   // don't send who it really was
   for (const p of G.players) { p.path = []; p.taskT = 0; if (p.inSlide != null) { p.inSlide = null; } }
   // computer players think about who they saw near the body
   if (body) for (const o of G.players) if (o.bot && o.alive && !o.emmett) for (const q of G.players) {
@@ -1004,13 +1026,21 @@ function botStep(p, dt) {
   if (p.emmett && p.alive) {
     // after a chomp, sometimes escape down a water slide
     if (p.wantSlide && !p.path.length) { p.wantSlide = false; if (nearSlide(p)) { doSlide(p); slideTo(p, Math.floor(rnd(1, MAP.slides.length))); p.slideT = rnd(1, 3); return { x: 0, y: 0 }; } }
+    // DOUBLE KILL plan: go to that room and chomp someone there (the other Emmett gets the other person)
+    if (G.dk && p.cd <= 0 && !p.wantSlide && p.inSlide == null && R[G.dk.room]) {
+      const R0 = R[G.dk.room];
+      if (roomOf(p.x, p.y) !== R0) { if (!p.path.length || !p.dkGo) { p.dkGo = 1; p.path = route(p, R0.cx, R0.cy); p.curTask = null; p.taskT = 0; } }
+      else { p.dkGo = 0; const v = crewAlive().filter(o => o.inSlide == null && roomOf(o.x, o.y) === R0 && !G.players.some(e => e !== p && e.emmett && e.dkOn === o.id)).sort((a, b) => dist(a, p) - dist(b, p))[0];
+        if (v) { p.dkOn = v.id; if (dist(v, p) < chompR() - 0.1 && los(p.x, p.y, v.x, v.y)) { doChomp(p); p.dkOn = null; p.path = []; return { x: 0, y: 0 }; } if (p.think <= 0) { p.think = 0.25; p.path = pathTo(p, v.x, v.y); } p.taskT = 0; p.curTask = null; } }
+    }
     // hunt someone nobody else can see
-    if (p.cd <= 0 && p.think <= 0 && !p.wantSlide) {
+    else if (p.cd <= 0 && p.think <= 0 && !p.wantSlide) {
       p.think = 0.25;
       const crew = crewAlive();
       const A = aggro(), lone = crew.filter(v => v.inSlide == null && dist(v, p) < A.hunt && floorOf(v.y) === floorOf(p.y) && !crew.some(o => o !== v && (canSee(o, v, A.witness) || canSee(o, p, A.witness))))
         .sort((a, b) => dist(a, p) - dist(b, p))[0];
       if (lone) {
+        const lr = roomOf(lone.x, lone.y); if (lr && !lr.hall && lr === roomOf(p.x, p.y) && Math.random() < 0.08) doDoors(p);
         if (G.mode === 'emerge' && p.emerged <= 0 && dist(lone, p) < 3) doEmerge(p);
         if (dist(lone, p) < chompR() - 0.1 && los(p.x, p.y, lone.x, lone.y)) {
           doChomp(p, p.kills >= 2 && !p.copiedOnce && Math.random() < 0.5); p.path = []; p.think = 1;
@@ -1189,7 +1219,7 @@ function canDo() {
   return { use: !emm && !slid && !!nearestStation(meView()), report: me.alive && !slid && !!nearBody(me), call: me.alive && !slid && (r.calls ?? me.calls) > 0 && G.t > 10 && nearPhone(me),
     chomp: chompOK, copy: chompOK && kills >= 2 && !copied, emerge: emm && me.alive && !slid && G.mode === 'emerge' && me.emerged <= 0 && me.cd <= 0,
     slide: emm && me.alive && (slid || !!nearSlide(me) && !clogged(nearSlide(me).i)), slid, lift: !slid && !!nearLift(me), cams: !slid && nearCams(me), emm,
-    sab: emm && me.alive && !slid && +G.set.sabs && !G.sab && (G.sabCd || 0) <= 0 && G.t > SAB.first,
+    sab: emm && me.alive && !slid && +G.set.sabs && G.t > SAB.first && ((!G.sab && (G.sabCd || 0) <= 0) || ((G.doorCd || 0) <= 0 && !G.locked)),
     grab: !slid && nearTwig(me), tape: me.alive && !emm && !r.tape && nearTape(me), fix: me.alive && !emm && !!r.tape && nearFix(me),
     ghost: !me.alive && r.gr && (r.gr === 'hacker' ? (r.tvU || 0) < (+G.set.tvN || 1) && !!nearTV(me)
       : (r.gcd || 0) <= 0 && (r.gr === 'attn' || (r.gr === 'clog' && !!nearSlide(me) && !clogged(nearSlide(me).i)))) };
@@ -1209,7 +1239,7 @@ function act(what) {
   if (G.client) { NET.act[what] = (NET.act[what] || 0) + 1; sendInput(true); if (what === 'slide' || what === 'snext' || what === 'sprev') splashUnlock(); return; }
   const me = G.me; splashUnlock();
   ({ report: doReport, call: doCall, chomp: p => doChomp(p), copy: p => doChomp(p, true), emerge: doEmerge, slide: doSlide, sprev: p => slideTo(p, -1), snext: p => slideTo(p, 1), lift: doLift,
-    twig: p => doSabotage(p, 'twig'), power: p => doSabotage(p, 'power'), grab: doGrab, tape: doTape, fixed: doFix, tv: doTV, attn: doAttn, clog: doClog })[what]?.(me);
+    twig: p => doSabotage(p, 'twig'), power: p => doSabotage(p, 'power'), doors: doDoors, grab: doGrab, tape: doTape, fixed: doFix, tv: doTV, attn: doAttn, clog: doClog })[what]?.(me);
 }
 const LIFT = { open: false };
 function closeLift() { LIFT.open = false; }
@@ -1595,7 +1625,9 @@ function camGrid(box) {   // one little screen per camera
 function openCams() { if (!G || G.phase !== 'play' || !nearCams(G.me)) return; CAMV.open = true; Object.assign(K, { up: 0, down: 0, left: 0, right: 0 }); camGrid($('#camGrid')); $('#camBox').hidden = false; if (G.client) sendInput(true); }
 function closeCams() { if (!CAMV.open) return; CAMV.open = false; $('#camBox').hidden = true; CAMV.cvs = []; if (G && G.client) sendInput(true); }
 $('#camClose').addEventListener('click', closeCams);
-function openSab() { if (!canDo().sab) return; $('#sabNote').textContent = `🌿 Twig runs for ${MAP.twig.toName}. Two workers have to grab him at the same time, or you win! ⚡ Power cut: the lights go out and the cams stop, until someone wraps the wires with duct tape.`; $('#sabBox').hidden = false; }
+function openSab() { if (!canDo().sab) return; const big = !G.sab && (G.sabCd || 0) <= 0, door = (G.doorCd || 0) <= 0 && !G.locked;
+  $$('#sabBox [data-sab]').forEach(b => { b.disabled = b.dataset.sab === 'doors' ? !door : !big; });
+  $('#sabNote').textContent = `🌿 Twig runs for ${MAP.twig.toName}. Two workers have to grab him at the same time, or you win! ⚡ Power cut: the lights go out and the cams stop, until someone wraps the wires with duct tape. 🚪 Lock doors: the doors of the room you're in (or the nearest one) lock for 15 seconds, so nobody can get in or out.${door ? '' : ' (Doors: wait a bit.)'}`; $('#sabBox').hidden = false; }
 $('#sabBox').addEventListener('click', e => { const b = e.target.closest('[data-sab]'); if (b) { $('#sabBox').hidden = true; act(b.dataset.sab); } if (e.target.closest('#sabClose')) $('#sabBox').hidden = true; });
 function drawCams(time) {
   if (!CAMV.cvs.length) return;
@@ -1619,6 +1651,10 @@ function addSChat(p, kind, text) {
   if (kind === 'g' ? p.alive : !(p.emmett && p.alive)) return;
   const t = cleanChat(text); if (!t) return;
   // a real Emmett says "blame X" in the Emmett chat: the computer Emmetts go along with it
+  // "double kill" or "double kill electrical": the computer Emmetts come and chomp with you
+  if (kind === 'e' && !p.bot && /\bdouble ?kill\b/.test(norm(t))) { const low = norm(t), room = MAP.rooms.filter(r => !r.hall).find(r => { const n = roomShort(r); return n && low.includes(' ' + n + ' ') || n.split(' ').some(w => w.length >= 4 && low.includes(' ' + w + ' ')); }) || roomOf(p.x, p.y);
+    const done = planDoubleKill(p, room && !room.hall ? room : null); const helper = emmAlive().find(e => e.bot && e !== p);
+    if (done && helper) setTimeout(() => { if (G && G.phase === 'play') addSChat(helper, 'e', pick([`On my way to the ${done.name}! 🦷`, 'Coming! Wait for me!', `Double kill in the ${done.name}, got it!`])); }, 1200); }
   // (just a name counts too: "Spikester" = "let's blame Spikester")
   if (kind === 'e' && !p.bot) { const low = norm(t), named = crewAlive().filter(o => !o.copied && nameKeys(o).some(k => low.includes(' ' + k + ' ')));
     if (named.length === 1 && (/\b(blame|vote|say its|say it is|frame|sus)\b/.test(low) || low.trim().split(' ').length <= 3)) for (const e of emmAlive()) if (e.bot) e.blameId = named[0].id; }
@@ -1627,12 +1663,14 @@ function addSChat(p, kind, text) {
 // computer players chat too: a ghost says something after it dies, Emmetts make plans now and then
 function botSChat(dt) {
   for (const p of G.players) if (p.bot) {
+    if (!p.alive && p.copied && !p.copySaid) { p.copySaid = 1; addSChat(p, 'g', pick([`Guys, that ${p.label} walking around isn't me! Emmett copied me!`, `That's not me out there! Emmett is wearing my face 😭`])); continue; }
     if (!p.alive && !p.copied) { if (p.gLines == null) { p.gLines = 0; p.gAt = G.t + rnd(3, 9); }
       if (p.gLines < 2 && G.t >= p.gAt) { p.gLines++; p.gAt = G.t + rnd(25, 60);
         addSChat(p, 'g', p.gLines === 1 ? (p.killedBy ? pick([`${p.killedBy} chomped me!!`, `It was ${p.killedBy}! I saw it!`, 'Boo! 👻 I got chomped.']) : p.emmett ? 'Aww, they caught me.' : pick(["I wasn't Emmett!! 😭", 'They threw the wrong person in!']))
           : pick(['I can go through walls now!', 'Being a ghost is kind of fun.', "Let's finish our tasks!", 'Boo!'])); } }
     else if (p.alive && p.emmett && emmAlive().length > 1 && G.phase === 'play') { if (p.eAt == null) p.eAt = G.t + rnd(15, 40);
       if (G.t >= p.eAt) { p.eAt = G.t + rnd(40, 80); const c = crewAlive().filter(o => !o.copied);
+        if (!G.dk && Math.random() < 0.3) { const room = planDoubleKill(p); if (room) { addSChat(p, 'e', pick([`Let's double kill in the ${room.name}!`, `Double kill time! Meet me in the ${room.name}.`])); continue; } }
         const v = c.length && Math.random() < 0.25 ? pick(c) : null;
         if (v) { for (const e of emmAlive()) if (e.bot) e.blameId = v.id; addSChat(p, 'e', pick([`Let's blame ${v.label}.`, `Next vote, we all say it's ${v.label}.`])); }
         else addSChat(p, 'e', pick([`I'm going to the ${roomOf(p.x, p.y).name}.`, 'Wait for me to chomp first.', "Don't chomp near the cameras!", 'Meet me at a water slide.', 'Nobody suspects me yet 😈'])); } }
@@ -2016,6 +2054,10 @@ function draw(time, V) {
     g.font = `900 ${Math.max(10, U * (sg.big ? 0.36 : 0.3))}px system-ui, sans-serif`; const tw = g.measureText(sg.t).width;
     g.fillStyle = 'rgba(255,210,63,.12)'; g.fillRect(px - tw / 2 - U * 0.15, py - U * 0.32, tw + U * 0.3, U * 0.44);
     g.fillStyle = sg.big ? 'rgba(255,210,63,.62)' : 'rgba(255,210,63,.5)'; g.fillText(sg.t, px, py); }
+  // locked doors (door sabotage): red and yellow bars across the doorway
+  if (LOCKS.size) for (const i of LOCKS) { const tx = i % MW, ty = Math.floor(i / MW); if (!onFl(ty)) continue; const [px, py] = P(tx, ty);
+    g.fillStyle = '#3a3f46'; g.fillRect(px, py + U * 0.2, U, U * 0.6); for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? '#ffd23f' : '#d63a2f'; g.fillRect(px + k * U / 4, py + U * 0.35, U / 4, U * 0.3); }
+    g.strokeStyle = '#111'; g.lineWidth = 2; g.strokeRect(px, py + U * 0.2, U, U * 0.6); }
   // the security cameras: a little black dot on the wall. While someone watches, a tiny red light circles around it.
   for (const c of MAP.camList || []) { if (!onFl(c.y)) continue; const [px, py] = P(c.x, c.y);
     const [, wy] = P(c.x, Math.floor(c.y));   // the wall it hangs on
@@ -2142,6 +2184,7 @@ function drawBanners(W, H, time) {
   if (G.sab && G.sab.k === 'twig') lines.push([`🚨 TWIG BROKE OUT! Two workers have to GRAB him before he reaches ${MAP.twig.toName}! ${Math.ceil(G.sab.t)}s`, '#ff4b3a']);
   if (G.sab && G.sab.k === 'power') lines.push([`⚡ POWER CUT! ${r.tape ? 'You have the tape: fix the wires in Electrical!' : `Get duct tape from the ${R[MAP.tape.room].name}, then fix the wires in Electrical.`}`, '#ffd23f']);
   if (G.attnT > 0 && G.me.alive) lines.push([`📹 Check cams! (${Math.ceil(G.attnT)})`, '#7fdcff']);
+  if (G.locked && R[G.locked.room]) lines.push([`🚪 The ${R[G.locked.room].name} doors are LOCKED! (${Math.ceil(G.locked.t)}s)`, '#ff9b6b']);
   if (!G.me.alive && r.gr && GROLES[r.gr]) { const gr = GROLES[r.gr]; lines.push([`${gr.icon} You're the ${gr.name}! ${gr.tip}${(r.gcd || 0) > 0 && r.gr !== 'hacker' ? ` (ready in ${Math.ceil(r.gcd)}s)` : ''}`, '#cfe3ff']); }
   // wide screens: in the middle, between the task list and the buttons. Narrow screens: under the task list.
   const wide = W > 820, maxW = wide ? W - 2 * 300 : W - 24; let y = wide ? 56 : 175; g.textAlign = 'center';
@@ -2398,7 +2441,7 @@ function enterTown() {
   if (!NET.room || !ME || G) return;
   const set = cleanSet({ map: 'big' }); setMap('big');
   G = { lobby: true, players: [], set, mode: 'regular', phase: 'lobby', t: 0, phaseT: 0, bodies: [], fx: [], fxN: 0, meet: null, host: false, client: false, last: performance.now(),
-    hearts: [], gchat: [], echat: [], deadLog: [], camOn: 0, sab: null, sabCd: 0, tv: null, attnT: 0, clogs: {}, byId: {} };
+    hearts: [], gchat: [], echat: [], deadLog: [], locked: null, doorCd: 0, dk: null, camOn: 0, sab: null, sabCd: 0, tv: null, attnT: 0, clogs: {}, byId: {} };
   G.me = mkPlayer({ id: ME.uid, look: myLook(), label: ME.username, ctl: 'local' }, 0); Object.assign(G.me, { x: TOWN.spawn.x + rnd(-3, 3), y: TOWN.spawn.y + rnd(0, 2) });
   G.players.push(G.me); loadLook(G.me.look); TOWN.chat = []; TOWN.seen = {}; TOWN.read = 0; $('#townPop').hidden = true;
   $('#townQuick').innerHTML = ['Hi!', 'Ready?', 'Nice outfit!', "Let's go!", 'Who wants to be Emmett? 😈'].map(q => `<button type="button" data-tq="${esc(q)}">${esc(q)}</button>`).join('');
@@ -2518,7 +2561,7 @@ function netStart(fill) {
 function netActions(p, i) {
   const n = i.n || {}, seen = p.seenN || (p.seenN = {});
   const DO = { report: doReport, call: doCall, chomp: q => doChomp(q), copy: q => doChomp(q, true), emerge: doEmerge, slide: doSlide, sprev: q => slideTo(q, -1), snext: q => slideTo(q, 1), lift: doLift,
-    twig: q => doSabotage(q, 'twig'), power: q => doSabotage(q, 'power'), grab: doGrab, tape: doTape, fixed: doFix, tv: doTV, attn: doAttn, clog: doClog };
+    twig: q => doSabotage(q, 'twig'), power: q => doSabotage(q, 'power'), doors: doDoors, grab: doGrab, tape: doTape, fixed: doFix, tv: doTV, attn: doAttn, clog: doClog };
   for (const k in DO) if ((n[k] || 0) > (seen[k] || 0)) { seen[k] = n[k]; DO[k](p); }
   for (const id of i.done || []) taskDone(p, id);
 }
@@ -2539,7 +2582,7 @@ function broadcast(now, force) {
     ej: G.eject && (G.phase === 'eject' || G.phase === 'tally') ? G.eject : null,
     win: G.win || '', em: G.win && G.phase === 'over' ? endList() : '',
     sab: G.sab ? (G.sab.k === 'twig' ? { k: 'twig', t: r2(G.sab.t), x: r2(G.sab.x), y: r2(G.sab.y), h: G.sab.hold } : { k: G.sab.k }) : null, scd: r2(G.sabCd || 0),
-    tv: G.tv || null, at: r2(G.attnT || 0), cl: G.clogs,
+    tv: G.tv || null, at: r2(G.attnT || 0), cl: G.clogs, lk: G.locked ? { r: G.locked.room, t: r2(G.locked.t) } : null,
   }).catch(() => {});
   // each friend's secret: am I Emmett (and who the other Emmetts are), my tasks, what I finished, my calls, my cooldowns
   for (const p of G.players) if (p.ctl !== 'bot' && p.ctl !== 'local') {
@@ -2579,6 +2622,7 @@ function follow(dt) {
   G.fx = (st.fx || []).map(([k, x, y, t, id]) => ({ k, x, y, t, id: 'n' + id }));
   G.meet = st.mt ? { no: st.mt.no, byLabel: st.mt.by, why: st.mt.why, body: st.mt.body, snail: !!st.mt.sn, skin: !!st.mt.sk, votes: st.mt.v || {}, chat: st.mt.ch || [], wait: !!st.mt.w, dead: st.mt.dd || [] } : null;
   G.camOn = st.cw || 0; G.sab = st.sab || null; G.sabCd = st.scd || 0; G.tv = st.tv || null; G.attnT = st.at || 0; G.clogs = st.cl || {};
+  const lk = st.lk; if ((lk && lk.r) !== (G.locked && G.locked.room)) { LOCKS.clear(); if (lk && R[lk.r]) for (const i of R[lk.r].doorTiles || []) LOCKS.add(i); } G.locked = lk ? { room: lk.r, t: lk.t } : null;
   G.eject = st.ej || null;
   if (st.ph === 'over') G.phase = 'over';
   sendInput(false);
