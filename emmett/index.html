@@ -132,6 +132,7 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
 .voter.picked{background:#ffe9a3}
 .voter small{display:block;font-weight:600;color:#666}
 .ft{height:54px;max-width:90%;object-fit:contain;display:block;margin:0 auto 4px}
+.name-chips button{display:inline-flex;align-items:center;gap:3px}.name-chips img{height:18px;max-width:22px;object-fit:contain}.name-chips .word{background:#fff7d6}
 .confirm{background:#fff7d6;border:3px solid var(--ink);border-radius:12px;padding:10px;margin:8px 0;box-shadow:3px 3px 0 var(--ink)}
 .confirm img{height:44px;vertical-align:middle;margin-right:8px}
 .tally-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:10px 0;text-align:left}
@@ -1010,7 +1011,9 @@ function endMeeting() {
   checkWin();
 }
 function afterEject() {
+  const fol = G.meet && G.meet.follow;
   G.bodies = []; G.phase = 'play'; G.meet = null;
+  if (fol) { const who = G.players.find(p => p.id === fol.id && p.alive); if (who) for (const o of shuffle(G.players.filter(q => q.bot && q.alive && !q.emmett && q !== who)).slice(0, Math.random() < 0.5 ? 1 : 2)) { o.followId = who.id; o.followT = 30; } }
   G.players.forEach((p, i) => { if (p.alive) Object.assign(p, spawnSpot(i, G.players.length)); p.path = []; p.inSlide = null; if (p.emmett) { p.cd = Math.max(p.cd, firstWait() * botK(p)); p.emerged = 0; } });
   checkWin();
 }
@@ -1031,6 +1034,10 @@ function botStep(p, dt) {
     p.slideT -= dt; if (p.slideT <= 0) { doSlide(p); p.path = []; p.think = rnd(0.5, 1.5); }
     return { x: 0, y: 0 };
   }
+  // following someone who said "I have [task]": stay close and watch (the task detective does the rest)
+  if (p.followId && p.alive) { p.followT -= dt; const who = G.players.find(q => q.id === p.followId && q.alive && !q.copied);
+    if (!who || p.followT <= 0) p.followId = null;
+    else { if (dist(p, who) > 2.4 || floorOf(p.y) !== floorOf(who.y)) { if (p.think <= 0 || !p.path.length) { p.think = 0.6; p.path = route(p, who.x, who.y); p.curTask = null; p.taskT = 0; } } else { p.path = []; return { x: 0, y: 0 }; } } }
   // ghost roles (computer ghosts use them now and then)
   if (!p.alive && p.gr && (p.gcd || 0) <= 0) {
     if (p.gr === 'attn' && Math.random() < dt * 0.012) doAttn(p);
@@ -1431,7 +1438,7 @@ function cleanChat(t) {
   t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 70);
   if (!t) return '';
   const low = ' ' + t.toLowerCase() + ' ';
-  if (BAD.some(w => low.includes(w))) return null;
+  if (BAD.some(w => { const b = w.trim(); return new RegExp('\\b' + b + (b.length >= 4 ? '' : '\\b')).test(low); })) return null;
   if (/\b\d{3}[\s.-]?\d{3}[\s.-]?\d{4}\b|@[a-z0-9-]+\.[a-z]{2,}|https?:|www\./i.test(t)) return null;
   return t;
 }
@@ -1486,7 +1493,16 @@ function hearHuman(p, t) {
   else if (/\b(who|where|what|why|anyone|any1|idk)\b/.test(low)) { const o = pick(bots), mine = bestSus(o);
     say(o, mine && mine.sc >= 4 && !o.emmett ? `I think it's ${mine.label}.` : pick([`I was in the ${roomOf(o.x, o.y).name}.`, "I don't know...", "I didn't see anything."])); }
   else if (/\bskip\b/.test(low)) say(pick(bots), pick(['Okay, skip.', 'Yeah, skip.', "Skip, we don't know yet."]));
+  if (/\bi (have|got|still have|need to do)\b/.test(low)) { const id = taskFromText(low);
+    if (id) { m.follow = { id: p.id, task: id }; const o = pick(bots.filter(b => !b.emmett)) || pick(bots); say(o, pick([`Okay, I'll come watch you do ${TASKS[id].name.toLowerCase()}!`, `I'll follow you to check.`, 'Prove it! I\'m coming with you.'])); } }
   else if (/\b(hi|hello|hey|yo)\b/.test(low)) say(pick(bots), pick(['Hi!', 'Hey!', 'Hello!']));
+}
+// which task does a message mean? ("I have Glob" = Hug Glob, "I have wires" = Fix the wires...)
+function taskFromText(low) {
+  const extra = { glob: 'hug', hug: 'hug', doors: 'doors', door: 'doors', cells: 'doors', fountain: 'coin', coin: 'coin', mop: 'slime', slime: 'slime', cams: 'cams', cameras: 'cams', camera: 'cams', bread: 'feed', feed: 'feed', files: 'files', alarm: 'alarm', wires: 'wires', slide: 'slide', banana: 'phone', phone: 'phone', calculator: 'calc', trash: 'trash', blobs: 'blobs' };
+  for (const [w, id] of Object.entries(extra)) if (low.includes(' ' + w + ' ') && TASKS[id]) return id;
+  for (const [id, T] of Object.entries(TASKS)) if (norm(T.name).trim().split(' ').some(w => w.length >= 5 && low.includes(' ' + w + ' '))) return id;
+  return null;
 }
 function bestSus(o) { let best = null, hi = 0; for (const [id, sc] of Object.entries(voteScores(o))) { const q = G.players.find(x => x.id === id); if (q && q.alive && !q.copied && q !== o && sc > hi) { hi = sc; best = q; } } return best ? { id: best.id, label: best.label, sc: hi } : null; }
 const QUICK = ["I was doing tasks.", "Where?", "Who was near the body?", "It's not me!", "Skip?", "I think I know who it is!", "I saw them!"];
@@ -1540,9 +1556,11 @@ function renderMeeting() {
       <div class="confirm" id="mAsk" hidden></div>
       <div class="chat" id="mChat"></div>
       ${alive ? `<form class="chat-row" id="mChatForm"><input id="mChatIn" maxlength="70" autocomplete="off" placeholder="Say something... (be nice!)"><button class="btn small blue">SEND</button></form>
+      <div class="quick-chat name-chips" id="mNames"></div>
       <div class="quick-chat">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : '<p class="note">Ghosts can\'t vote or talk here. Use 👻 GHOST CHAT (top right) to talk to the other ghosts!</p>'}</div>`;
   }
   P.classList.toggle('intro', !!(m.dead && m.dead.length) && (+G.set.vote || EM.meetTime) - G.phaseT < 4 && G.phaseT > 0);   // first 4 seconds: just who died
+  fillNameChips();
   $('#mTime').textContent = m.wait && G.phaseT <= 0 ? 'Floating Text says: "Take your time! I\'m waiting for YOUR vote."' : `Floating Text says: "Who is Emmett? Talk it out, then vote!" · ${Math.max(0, Math.ceil(G.phaseT))}s left`;
   const ask = $('#mAsk'), askKey = VOTE.ask && !myVote ? VOTE.ask : '';
   if (ask.dataset.k !== askKey) { ask.dataset.k = askKey; ask.hidden = !askKey;
@@ -1586,6 +1604,13 @@ $('#meetPanel').addEventListener('click', e => {
   VOTE.ask = b.dataset.vote; renderMeeting();
 });
 // the vote results (after the lava ball): how many votes everyone got, and who voted for who (unless votes are anonymous)
+// tap a name (or a word) to add it to your message, so you never have to spell it
+const CHAT_WORDS = ['sus', 'safe', 'faked a task', 'I saw', 'I have', 'Glob', 'fountain', 'egg', 'skip'];
+function fillNameChips() { const box = $('#mNames'); if (!box || box.dataset.n === String(G.meet && G.meet.no)) return; box.dataset.n = String(G.meet && G.meet.no);
+  box.innerHTML = '<b style="font-size:.75rem">TAP TO ADD:</b> ' + G.players.filter(p => p.alive && !p.copied && p !== G.me).map(p => `<button type="button" data-ins="${esc(p.label)}"><img src="${charPic(p.look)}" alt="">${esc(p.label)}</button>`).join('')
+    + CHAT_WORDS.map(w => `<button type="button" class="word" data-ins="${esc(w)}">${esc(w)}</button>`).join(''); }
+$('#meetPanel').addEventListener('click', e => { const b = e.target.closest('[data-ins]'); if (!b) return; e.stopPropagation(); const i = $('#mChatIn'); if (!i) return;
+  i.value = (i.value.trim() + ' ' + b.dataset.ins).trim().slice(0, 70); }, true);
 function tallyHTML() {   // everyone who got votes shows up, then their votes pop in one by one (gray circles if the votes are anonymous)
   const e = G.eject || {}, t = e.tally || {}, votes = e.votes || null, byId = id => G.players.find(p => p.id === id);
   const voters = id => votes ? Object.entries(votes).filter(([, v]) => v === id).map(([k]) => byId(k)).filter(Boolean) : [];
