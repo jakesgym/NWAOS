@@ -907,7 +907,7 @@ function planDoubleKill(byP, room) {
 
 /* ---------- TASK DETECTIVES: computer workers watch people at tasks. They get suspicious when someone:
    "feeds" the Egg (it doesn't eat), does a visual task and nothing happens, or stands at a task for way too long or too short. ---------- */
-const FAKE_WHY = { egg: 'They "fed" the Egg, but the Egg doesn\'t eat!', visual: 'They did a visual task and nothing happened!', long: 'They stood at a task forever and never finished it.', short: 'They "did" a task in like one second!' };
+const FAKE_WHY = { egg: 'They "fed" the Egg, but the Egg doesn\'t eat!', visual: 'They did a visual task and nothing happened!', long: 'They stood at a task forever and never finished it.', slow: 'They took SO long at that task...', short: 'They "did" a task in like one second!' };
 function taskSpotAt(p) {
   const egg = PENS.find(q => q.id === 'egg'); if (egg && Math.hypot(p.x - egg.x, p.y - (egg.y - 1)) < 1.1) return { id: 'egg', egg: true };
   for (const [id, T] of Object.entries(TASKS)) if (Math.hypot(p.x - T.x, p.y - (T.y + 0.4)) < 1.1 && floorOf(p.y) === floorOf(T.y)) return { id, T };
@@ -925,6 +925,7 @@ function fakeCheck(dt) {
       if (p.stand && !p.stand.judged) { const st = p.stand, T = TASKS[st.id], finished = p.done.length > st.done;
         if (T && T.visual && +G.set.visual && st.t >= 3 && !finished) caughtFaking(p, 'visual', st.seen);
         else if (T && !finished && st.t > 30) caughtFaking(p, 'long', st.seen, 2);
+        else if (T && finished && st.t > 15 && Math.random() < 0.5) caughtFaking(p, 'slow', st.seen, 2);   // oops: a real worker who was just slow can look sus too
         else if (T && finished === false && st.t > 0.6 && st.t < 1.4 && p.emmett && p.bot) caughtFaking(p, 'short', st.seen, 2); }
       p.stand = spot ? { id: spot.id, t: 0, done: p.done.length, seen: new Set() } : null;
     }
@@ -1101,7 +1102,7 @@ function botStep(p, dt) {
   if (d < 0.25) {
     p.path.shift();
     if (t.lift) { doLift(p); p.path = route(p, t.goal.x, t.goal.y); return { x: 0, y: 0 }; }
-    if (!p.path.length && p.curTask) p.taskT = rnd(EM.botTask[0], EM.botTask[1]);
+    if (!p.path.length && p.curTask) p.taskT = Math.random() < 0.15 ? rnd(16, 22) : rnd(EM.botTask[0], EM.botTask[1]);   // sometimes they're slow (and look sus!)
     if (t.lift === undefined && !p.path.length && (p.chase || p.fixer)) p.think = 0;
     if (!p.path.length && !p.curTask) p.think = rnd(1, 3);
     return { x: 0, y: 0 };
