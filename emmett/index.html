@@ -1454,19 +1454,25 @@ function nameKeys(q) {
 }
 const ACCUSE = /\b(sus|sussy|suspicious|saw|seen|see|chomp|chomped|chomping|kill|killed|ate|eat|did it|its|it is|was|emmett|emmet|imposter|impostor|vote|votes|voting|kick|throw|lava|lying|liar|lie|weird|following|followed|caught|guilty|bad|faker|fake|vent|slide|body|there|near|by the)\b/;
 const DEFEND = /\b(safe|innocent|not|isnt|wasnt|didnt|cant be|with me|trust|clear|cleared|good|nice|no way)\b/;
+// task code: "Skibidi Glob" / "Skibidi fountain" = "I saw them do a visual task" (safe). "Skibidi Glob fake", "Skibidi egg", "Skibidi long task" = they faked one (sus!)
+const FAKEWORD = /\b(fake|faked|faking|faker|egg|long task|short task|too long|too short)\b/;
+const VISUALWORD = /\b(glob|hug|hugged|hugging|doors?|cells?|locked|lock|fountain|coin|visual)\b/;
+const STRONG = /\b(sus|sussy|chomp|chomped|kill|killed|emmett|emmet|imposter|impostor|vote|kick|lying|liar)\b/;
 // who is someone blaming (or sticking up for)? returns { acc: [ids], def: [ids] }
 function accused(p, t) {
   const low = norm(t), out = { acc: [], def: [] };
   const named = G.players.filter(q => q !== p && q.alive && !q.copied).filter(q => nameKeys(q).some(k => low.includes(' ' + k + ' ')));
   if (named.length !== 1) return out;   // only when it's clear who they mean
   const q = named[0], words = low.trim().split(' ').length;
-  if (DEFEND.test(low)) out.def.push(q.id);
+  if (FAKEWORD.test(low)) { out.acc.push(q.id); out.fake = true; }   // "Skibidi egg fake", "Skibidi long task"
+  else if (VISUALWORD.test(low) && !STRONG.test(low)) { out.def.push(q.id); out.vis = true; }   // "Skibidi Glob": saw them do a visual task
+  else if (DEFEND.test(low)) out.def.push(q.id);
   else if (ACCUSE.test(low) || words <= 2) out.acc.push(q.id);   // "GD!!!" or "gd?" counts too
   return out;
 }
 // when a real person says something, a computer player answers back
 function hearHuman(p, t) {
-  const low = norm(t), { acc, def } = accused(p, t), m = G.meet, bots = G.players.filter(o => o.bot && o.alive && o !== p);
+  const low = norm(t), { acc, def, fake, vis } = accused(p, t), m = G.meet, bots = G.players.filter(o => o.bot && o.alive && o !== p);
   if (!bots.length) return;
   for (const o of bots) if (!m.votes[o.id]) o.voteAt = Math.max(o.voteAt, 3);   // give them a moment to think about what you said
   const say = (o, line, d) => m.rq.push({ at: G.t + (d || rnd(1.5, 3.5)), id: o.id, t: line });
@@ -1475,8 +1481,8 @@ function hearHuman(p, t) {
     const who = G.players.find(o => o.id === acc[0]);
     if (who.bot) say(who, pick(["It's not me!", "I was doing my tasks!", `Why me?? I was in the ${roomOf(who.x, who.y).name}.`, "No way, I'm a worker!"]), rnd(1, 2.2));
     const o = pick(bots.filter(b => b !== who)); if (o) { const mine = bestSus(o);
-      say(o, mine && mine.id !== who.id && mine.sc >= 4 ? `Hmm, I think it's ${mine.label} though.` : pick([`Where did you see ${who.label}?`, `Okay, I'll vote ${who.label}.`, `${who.label}? Hmm... okay.`, 'I believe you!', `Yeah, ${who.label} was acting weird.`])); }
-  } else if (def.length) { const o = pick(bots); say(o, pick([`Okay, not ${nm(def[0])} then.`, `Alright, I trust ${nm(def[0])}.`, 'Okay.'])); }
+      say(o, fake ? pick([`${who.label} faked a task?! Sus!`, `Wait, ${who.label} faked it? I'm voting ${who.label}.`, `Ooh, a fake task. ${who.label} it is!`]) : mine && mine.id !== who.id && mine.sc >= 4 ? `Hmm, I think it's ${mine.label} though.` : pick([`Where did you see ${who.label}?`, `Okay, I'll vote ${who.label}.`, `${who.label}? Hmm... okay.`, 'I believe you!', `Yeah, ${who.label} was acting weird.`])); }
+  } else if (def.length) { const o = pick(bots.filter(b => b.id !== def[0])) || pick(bots); say(o, vis ? pick([`Oh nice, ${nm(def[0])} did a visual task, so they're safe.`, `Okay, ${nm(def[0])} is cleared then!`]) : pick([`Okay, not ${nm(def[0])} then.`, `Alright, I trust ${nm(def[0])}.`, 'Okay.'])); }
   else if (/\b(who|where|what|why|anyone|any1|idk)\b/.test(low)) { const o = pick(bots), mine = bestSus(o);
     say(o, mine && mine.sc >= 4 && !o.emmett ? `I think it's ${mine.label}.` : pick([`I was in the ${roomOf(o.x, o.y).name}.`, "I don't know...", "I didn't see anything."])); }
   else if (/\bskip\b/.test(low)) say(pick(bots), pick(['Okay, skip.', 'Yeah, skip.', "Skip, we don't know yet."]));
