@@ -65,7 +65,10 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
 .schat{position:absolute;right:10px;top:calc(140px + env(safe-area-inset-top));width:min(330px,86vw);z-index:8;background:#f6f3ec;color:#111;border:3px solid #111;border-radius:14px;padding:8px;box-shadow:4px 4px 0 #111}
 .schat[hidden]{display:none}.schat.ghost{background:#e4f1ff}.schat.emm{background:#ffe1dc}
 .schat-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.schat .chat{height:120px}
-.map-panel{width:min(760px,100%)}#mapCv{width:100%;display:block;background:#0b0c0f;border:3px solid #111;border-radius:10px;touch-action:none}
+#mapBox{pointer-events:none;background:transparent}#mapBox .map-panel{pointer-events:auto}
+.mini-map{position:absolute;right:120px;top:calc(10px + env(safe-area-inset-top));z-index:6;border:3px solid #111;border-radius:10px;background:rgba(11,12,15,.85);box-shadow:3px 3px 0 #111;cursor:pointer;touch-action:none}
+.mini-map[hidden]{display:none}
+.map-panel{width:min(620px,100%)}#mapCv{width:100%;display:block;background:#0b0c0f;border:3px solid #111;border-radius:10px;touch-action:none}
 .cam-panel{width:min(820px,100%);background:#1a1d22;color:#fff}.cam-panel .note{color:#aab}
 .cam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:10px 0}
 .cam-grid figure{margin:0;position:relative}.cam-grid canvas{width:100%;aspect-ratio:4/3;display:block;border:3px solid #111;border-radius:8px;background:#000}
@@ -233,7 +236,9 @@ body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
     <div class="quick-chat" id="townQuick"></div></div></div>
   <div class="overlay" id="shopBox" hidden><div class="panel"><h2>👕 CLOTHES SHOP</h2><p class="note">Pick who you want to be (and your uniform color for SEP staff).</p><div class="chars" id="shopChars"></div>
     <div id="shopColors" class="colors" style="justify-content:center;margin-top:10px"></div><button class="btn small" id="shopClose" style="margin-top:10px">DONE</button></div></div>
-  <div class="overlay" id="mapBox" hidden><div class="panel map-panel"><h2 id="mapTitle">🗺️ MAP</h2><canvas id="mapCv"></canvas><p class="note" id="mapNote"></p><button class="btn small" id="mapClose">CLOSE</button></div></div>
+  <div class="overlay" id="mapBox" hidden><div class="panel map-panel"><h2 id="mapTitle">🗺️ MAP</h2><canvas id="mapCv"></canvas><p class="note" id="mapNote"></p>
+    <div class="row" style="justify-content:center;gap:8px"><button class="btn small yellow" id="mapMini">📌 CORNER MAP</button><button class="btn small" id="mapClose">CLOSE</button></div></div></div>
+  <canvas class="mini-map" id="miniCv" hidden title="Tap to open the big map"></canvas>
   <div class="overlay" id="camBox" hidden><div class="panel cam-panel"><h2>🎥 SECURITY CAMERAS</h2><p class="note">Live! A little red light blinks on the cameras while you watch.</p><div class="cam-grid" id="camGrid"></div><button class="btn small" id="camClose">STOP WATCHING</button></div></div>
   <div class="overlay" id="meet" hidden><div class="panel" id="meetPanel"></div></div>
   <div class="overlay" id="endBox" hidden><div class="panel" id="endPanel"></div></div>
@@ -733,7 +738,7 @@ function closeStage() {
   TUT.on = false; $('#tutBar').hidden = true;
   leaveTown(); sndStop(); KILL.on = false;
   $('#sabBox').hidden = true;
-  closeMap(); closeCams(); SC.open = false; $('#scBox').hidden = true; $('#scBtn').hidden = true;
+  closeMap(); closeCams(); SC.open = false; $('#miniCv').hidden = true; $('#scBox').hidden = true; $('#scBtn').hidden = true;
   G = null; $('#stage').hidden = true; $('#menu').hidden = false; document.body.classList.remove('playing'); closeMG(); closeLift(); renderMenu(); renderLobby();
 }
 $('#quitBtn').addEventListener('click', () => { if (G && G.lobby) { netLeave(); closeStage(); } else if (NET.room) backToRoom(); else closeStage(); });
@@ -1530,21 +1535,27 @@ function tallyHTML() {   // everyone who got votes shows up, then their votes po
 
 /* ---------- the MAP: the whole base, where you are, your tasks (and for Emmett, the water slides) ---------- */
 const MAPV = { open: false, tick: 0 };
-function openMap() { if (!G || G.phase !== 'play') return; MAPV.open = true; $('#mapBox').hidden = false; drawMapView(); clearInterval(MAPV.tick); MAPV.tick = setInterval(() => { if (!MAPV.open || !G) return clearInterval(MAPV.tick); drawMapView(); }, 250); }
-function closeMap() { MAPV.open = false; clearInterval(MAPV.tick); $('#mapBox').hidden = true; }
+// you can keep walking while the big map is open (it doesn't block the screen outside the map), and 📌 CORNER MAP keeps a mini-map in the corner
+function openMap() { if (!G || G.phase !== 'play') return; MAPV.open = true; $('#mapBox').hidden = false; $('#mapMini').textContent = MAPV.mini ? '📌 CORNER MAP: ON' : '📌 CORNER MAP'; drawMapView(); }
+function closeMap() { MAPV.open = false; $('#mapBox').hidden = true; }
 $('#mapBtn').addEventListener('click', () => MAPV.open ? closeMap() : openMap());
 $('#mapClose').addEventListener('click', closeMap);
-$('#mapBox').addEventListener('click', e => { if (e.target.id === 'mapBox') closeMap(); });
-function drawMapView() {
-  const c = $('#mapCv'), box = c.parentElement, wpx = Math.max(200, box.clientWidth - 32), hmax = Math.max(220, innerHeight * 0.68);
-  const ts = Math.min(wpx / MW, hmax / MH), D = Math.min(2, devicePixelRatio || 1);
-  c.style.width = Math.round(MW * ts) + 'px'; c.style.height = Math.round(MH * ts) + 'px'; c.style.margin = '0 auto';
-  if (c.width !== Math.round(MW * ts * D)) { c.width = Math.round(MW * ts * D); c.height = Math.round(MH * ts * D); }
-  const x = c.getContext('2d'), t = performance.now() / 1000; x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, MW * ts, MH * ts);
+$('#mapMini').addEventListener('click', () => { MAPV.mini = !MAPV.mini; store.set('miniMap', MAPV.mini); closeMap(); miniUpdate(); });
+$('#miniCv').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); MAPV.open ? closeMap() : openMap(); });
+MAPV.mini = store.get('miniMap', false);
+setInterval(() => { if (!G || G.lobby) return; if (MAPV.open) drawMapView(); miniUpdate(); }, 250);
+function miniUpdate() { const on = !!(G && !G.lobby && MAPV.mini && G.phase === 'play'); $('#miniCv').hidden = !on; if (on) drawMapView(true); }
+function drawMapView(mini) {
+  const c = mini ? $('#miniCv') : $('#mapCv'), F = mini ? MAP.floors[floorOf(G.me.y)] : { y0: 0, y1: MH }, RH = F.y1 - F.y0;
+  const box = c.parentElement, wpx = mini ? Math.min(210, innerWidth * 0.3) : Math.max(200, box.clientWidth - 32), hmax = mini ? Math.min(160, innerHeight * 0.28) : Math.max(220, innerHeight * 0.6);
+  const ts = Math.min(wpx / MW, hmax / RH), D = Math.min(2, devicePixelRatio || 1);
+  c.style.width = Math.round(MW * ts) + 'px'; c.style.height = Math.round(RH * ts) + 'px'; if (!mini) c.style.margin = '0 auto';
+  if (c.width !== Math.round(MW * ts * D) || c.height !== Math.round(RH * ts * D)) { c.width = Math.round(MW * ts * D); c.height = Math.round(RH * ts * D); }
+  const x = c.getContext('2d'), t = performance.now() / 1000; x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, MW * ts, RH * ts); x.translate(0, -F.y0 * ts);
   for (let yy = 0; yy < MH; yy++) for (let xx = 0; xx < MW; xx++) if (seeMap[yy * MW + xx]) { const r = roomAt[yy * MW + xx]; x.fillStyle = r && r.hall ? '#3a414c' : r && r.outside ? '#3d6b33' : '#4a5160'; x.fillRect(xx * ts, yy * ts, ts + 0.5, ts + 0.5); }
   for (const [hx, hy, hw, hh] of MAP.houses || []) { x.fillStyle = '#2a2f36'; x.fillRect(hx * ts, hy * ts, hw * ts, hh * ts); }
   x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.88)';
-  for (const r of MAP.rooms) { if (r.hall || /^(lift|stair)/.test(r.id)) continue;   // names shrink to fit their room
+  if (!mini) for (const r of MAP.rooms) { if (r.hall || /^(lift|stair)/.test(r.id)) continue;   // names shrink to fit their room
     const name = r.name.replace(/^[A-ZĚ]+\d+ · /, '').replace('D-Class ', '').replace(' 1–12', '').replace('Decontamination', 'Decon').replace('Safe Research Lab', 'Safe Lab').toUpperCase();
     const room = (r.x2 - r.x1 + 0.4) * ts, roomH = (r.y2 - r.y1 + 1) * ts, words = name.split(' ');
     // try one line, then two lines, as big as fits (8 to 12 px)
@@ -1556,7 +1567,7 @@ function drawMapView() {
     x.fillStyle = 'rgba(0,0,0,.45)'; lines.forEach((l, k) => { const w = x.measureText(l).width; x.fillRect(r.cx * ts - w / 2 - 2, cy + k * fs * 1.1 - fs * 0.85, w + 4, fs * 1.05); });
     x.fillStyle = 'rgba(255,255,255,.92)'; lines.forEach((l, k) => x.fillText(l, r.cx * ts, cy + k * fs * 1.1)); }
   x.textAlign = 'left'; x.font = `900 ${Math.max(9, ts * 1.6)}px system-ui`; x.fillStyle = '#ffd23f';
-  for (const f of MAP.floors) if (f.name) { const fy = f.y0 * ts + 2, fw = x.measureText(f.name).width + 10, fh = Math.max(9, ts * 1.6) + 6;   // floor name on a dark tag in the corner
+  if (!mini) for (const f of MAP.floors) if (f.name) { const fy = f.y0 * ts + 2, fw = x.measureText(f.name).width + 10, fh = Math.max(9, ts * 1.6) + 6;   // floor name on a dark tag in the corner
     x.fillStyle = 'rgba(0,0,0,.8)'; x.fillRect(ts * 0.2, fy, fw, fh); x.fillStyle = '#ffd23f'; x.fillText(f.name, ts * 0.2 + 5, fy + fh - 5); }
   x.textAlign = 'center';
   x.font = `${Math.max(10, ts * 2)}px system-ui`;
@@ -1569,6 +1580,7 @@ function drawMapView() {
   const me = G.me, pr = Math.max(5, ts * 0.9) * (1 + Math.sin(t * 6) * 0.15);
   x.fillStyle = 'rgba(30,136,255,.3)'; x.beginPath(); x.arc(me.x * ts, me.y * ts, pr * 2, 0, 7); x.fill();
   x.fillStyle = '#1e88ff'; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.arc(me.x * ts, me.y * ts, pr, 0, 7); x.fill(); x.stroke();
+  if (mini) return;
   $('#mapTitle').textContent = `🗺️ MAP · you're in: ${roomOf(me.x, me.y).name}`;
   $('#mapNote').innerHTML = `🔵 you · 🔶 ${r.emmett ? 'your fake tasks' : 'your tasks'}${r.emmett ? ' · 💧 water slides (only you can see these)' : ''}${MAP.lifts.length ? ' · 🛗🪜 elevator and stairs' : ''}`;
 }
