@@ -226,7 +226,7 @@
       <div id="endingList"></div>
     </div>
     <div id="storyTab" style="display:none"></div>
-    <button class="btn" id="resumeBtn">Back to game</button>
+    <button class="btn" id="resumeBtn" style="position:sticky;bottom:-10px;z-index:3;box-shadow:0 -6px 14px rgba(255,255,255,.95), 0 4px 0 #1f2937">Back to game</button>
     <button class="btn plain" id="restoreBtn" style="display:none;background:#dcfce7">♻️ Bring back my old progress</button>
     <button class="btn plain" id="resetBtn">Reset all endings &amp; story</button>
   </div>
@@ -256,7 +256,7 @@ const DIFFICULTY_COLORS = {
 // the order endings were invented (newest last): the trophy list is sorted by difficulty, then by this
 const RECENCY = ["fell", "trophy", "superwin", "voidwin", "voidsmashed", "trapped", "silly", "soclose", "betrayal", "good", "disintegrated", "doublevoid", "irritated", "nwaos", "free",
   "cloudwin", "superduper", "supercloud", "broken", "tables", "wordwin", "ultimatewin", "light", "superbroken", "distortion", "distortedbad", "distortedgood",
-  "endless", "sun", "nightwin", "moon", "planetwin", "metalwin", "lifeform", "superfell", "weird", "edge", "sep", "button", "dark"];
+  "endless", "sun", "nightwin", "moon", "planetwin", "metalwin", "lifeform", "superfell", "weird", "edge", "sep", "button", "dark", "unoreverse", "unocard", "pickending", "fake", "propicker", "roulette", "stranded"];
 const ENDINGS = [
   {
     id: "fell", name: "Fell", difficulty: "Easy",
@@ -376,7 +376,7 @@ const ENDINGS = [
   {
     id: "lifeform", name: "Ultimate Trophy Life Form", difficulty: "Secret",
     text: "With EVERY trophy in your cage, you jumped into the void... and rose back up, surrounded by trophies. You became the ULTIMATE TROPHY LIFE FORM!",
-    hint: "Put ALL 7 kinds of trophy in your cage. Then the broken one. Then... jump."
+    hint: "Put EVERY kind of trophy in your cage (yes, even the Uno card). Then the broken one. Then... jump."
   },
   {
     id: "superfell", name: "Super Fell", difficulty: "Medium",
@@ -407,6 +407,41 @@ const ENDINGS = [
     id: "dark", name: "Dark Ending", difficulty: "Extreme",
     text: "In the pitch black, the red eyes shot at you again and again... until they got tired. You grabbed the Dark Trophy. DARK ENDING!",
     hint: "When the world is weird and you're holding the broken trophy... press the button."
+  },
+  {
+    id: "unoreverse", name: "Uno Reverse", difficulty: "Super Hard",
+    text: "It tried to get you... but you pulled out your REVERSE CARD! You turned giant and got THEM instead. UNO REVERSE!",
+    hint: "Winning and losing at the same time... press the button JUST as you touch the trophy. Then let something try to get you."
+  },
+  {
+    id: "unocard", name: "Uno Card", difficulty: "Medium",
+    text: "In the Uno Dimension, the trophy is a card. You grabbed it, and got dealt back home. UNO CARD!",
+    hint: "Carry your reverse card into the portal."
+  },
+  {
+    id: "pickending", name: "Pick Your Ending", difficulty: "Hard",
+    text: "Two trophies. One real, one fake. You picked the REAL one! PICK YOUR ENDING!",
+    hint: "In the Uno Dimension, grab a +2 card and take it into the portal."
+  },
+  {
+    id: "fake", name: "Fake Ending", difficulty: "Medium",
+    text: "You picked the wrong trophy. It grew tentacles... and ate you. FAKE ENDING!",
+    hint: "Pick the wrong trophy."
+  },
+  {
+    id: "propicker", name: "Professional Picker", difficulty: "Super Hard",
+    text: "FOUR trophies, only one real... and you picked it. You're a PROFESSIONAL PICKER!",
+    hint: "Put two +2 cards together. Then take your +4 into the portal."
+  },
+  {
+    id: "roulette", name: "Wild Roulette", difficulty: "Extreme",
+    text: "You waited and waited... until every platform and cloud turned the SAME color. Then the roulette trophy appeared! WILD ROULETTE!",
+    hint: "Put three +2 cards together. Take it into the portal. Then... wait."
+  },
+  {
+    id: "stranded", name: "Stranded", difficulty: "Ultimate",
+    text: "Your skip card skipped you all the way to the end of the endless platforms. The guy there took 10 trillion years to get there... and neither of you knows the way back. STRANDED!",
+    hint: "Put ALL the +2 cards together. A skip card doesn't go in portals... but it LOVES hopping."
   },
   {
     id: "tables", name: "How the Tables Have Turned", difficulty: "Super Hard", trophy: "tables",
@@ -700,25 +735,26 @@ let cage = null;
 try { cage = JSON.parse(localStorage.getItem("stickman_cage") || "null"); } catch (e) {}
 function saveCage() { try { localStorage.setItem("stickman_cage", JSON.stringify(cage)); } catch (e) {} }
 const CAGE_KINDS = [["trophy", "🏆", "Trophy"], ["void", "🟣", "Void Trophy"], ["cloud", "☁️", "Cloud Trophy"], ["word", "🔤", "Word Trophy"],
-  ["night", "🌙", "Night Trophy"], ["planet", "🪐", "Planet Trophy"], ["metal", "🔩", "Metal Trophy"], ["broken", "💥", "Broken Trophy"]];
+  ["night", "🌙", "Night Trophy"], ["planet", "🪐", "Planet Trophy"], ["metal", "🔩", "Metal Trophy"], ["uno", "🃏", "Uno Card"], ["broken", "💥", "Broken Trophy"]];
 const cageFull = () => cage && CAGE_KINDS.slice(0, 4).every(([k]) => cage.t.includes(k));
-const cageAll7 = () => cage && CAGE_KINDS.slice(0, 7).every(([k]) => cage.t.includes(k));
+const CAGE_ALL = CAGE_KINDS.length - 1;   // every kind except the broken one
+const cageAll7 = () => cage && CAGE_KINDS.slice(0, CAGE_ALL).every(([k]) => cage.t.includes(k));
 // the sky: "day" (normal), "night" (after the sun burns you), "space" and "metal" (new dimensions)
 let sky = "day";
 try { sky = localStorage.getItem("stickman_sky") || "day"; } catch (e) {}
 function setSky(v) { sky = v; try { localStorage.setItem("stickman_sky", v); } catch (e) {} }
 const caged = kind => !!(cage && cage.t.includes(kind));                       // already in your cage = gone from its spot
-const platformTrophyKind = () => cloudWorld ? "cloud" : wordWorld ? "word" : sky === "night" ? "night" : sky === "space" ? "planet" : sky === "metal" ? "metal" : "trophy";
+const platformTrophyKind = () => cloudWorld ? "cloud" : wordWorld ? "word" : sky === "uno" ? "uno" : sky === "night" ? "night" : sky === "space" ? "planet" : sky === "metal" ? "metal" : "trophy";
 // with the cage, touching a trophy puts it IN the cage (instead of an ending)
 function tryCage(kind) {
   if (!cage) return false;
   if (!cage.t.includes(kind)) {
     cage.t.push(kind); saveCage();
     const name = CAGE_KINDS.find(k => k[0] === kind)[2];
-    const big = CAGE_KINDS.slice(4, 7).some(([k]) => cage.t.includes(k));
-    popups.push({ text: `${name} → into the cage! (${cage.t.length}/${big ? 7 : 4})`, x: p.x, y: p.y - 100, life: 2.4 });
+    const big = CAGE_KINDS.slice(4, CAGE_ALL).some(([k]) => cage.t.includes(k));
+    popups.push({ text: `${name} → into the cage! (${cage.t.length}/${big ? CAGE_ALL : 4})`, x: p.x, y: p.y - 100, life: 2.4 });
     burst(p.x + 18, p.y - 30, "250,204,21");
-    if (cageAll7()) setTimeout(() => toast("🔒 ALL 7 TROPHIES! Now... the Broken Dimension."), 600);
+    if (cageAll7()) setTimeout(() => toast(`🔒 ALL ${CAGE_ALL} TROPHIES! Now... the Broken Dimension.`), 600);
     else if (cageFull() && !big) setTimeout(() => toast("🔒 Your cage is FULL! Now... the portal."), 600);
   } else if (!(p.cageMsg > 0)) { popups.push({ text: "Already in your cage", x: p.x, y: p.y - 100, life: 1.4 }); }
   p.cageMsg = 1.5;
@@ -735,10 +771,10 @@ function switchDimension(to) {
     popups.push({ text: "Wh- what happened?!", x: 200, y: 140, life: 3 });
     return;
   }
-  setCloudWorld(to === "cloud"); setWordWorld(to === "word"); setSky(["space", "metal", "night"].includes(to) ? to : "day"); reset(); flash = 1;
+  setCloudWorld(to === "cloud"); setWordWorld(to === "word"); setSky(["space", "metal", "night", "uno"].includes(to) ? to : "day"); reset(); flash = 1;
   const MSG = { cloud: ["☁️ Welcome to the CLOUD WORLD!", "Everything is clouds now..."], word: ["🔤 Welcome to WORD WORLD!", "Everything is... words?"],
     space: ["🪐 Welcome to the SPACE DIMENSION!", "Whoa... I'm in space!"], metal: ["🔩 Welcome to the METAL DIMENSION!", "Everything is... metal?"],
-    night: ["🌙 Too hot! Back to the night...", "That sun is HOT up close!"], regular: ["🌤️ Back to the regular world!", "Home again..."] }[to] || ["🌤️ Back to the regular world!", "Home again..."];
+    night: ["🌙 Too hot! Back to the night...", "That sun is HOT up close!"], uno: ["🃏 Welcome to the UNO DIMENSION!", "Everything is... cards?"], regular: ["🌤️ Back to the regular world!", "Home again..."] }[to] || ["🌤️ Back to the regular world!", "Home again..."];
   toast(MSG[0]);
   popups.push({ text: MSG[1], x: 200, y: 140, life: 3 });
   if (dimSwitches >= 4) popups.push({ text: "(the dimensions feel... wobbly)", x: 200, y: 175, life: 3 });
@@ -920,6 +956,8 @@ function update(dt) {
   if (state === "ultimate") return updateUltimate(dt);
   if (state === "lifeform") return updateLifeform(dt);
   if (state === "sep") return updateSep(dt);
+  if (state === "unorev") return updateUnoRev(dt);
+  if (MN) return updateMini(dt);
   if (p.fly) return updateFly(dt);
   if (state === "merging") {                 // Cloud Trophy + Void Trophy = SUPER DUPER
     merge.t += dt; shake = Math.max(shake, merge.t * .3);
@@ -930,6 +968,26 @@ function update(dt) {
   if (state === "king") return updateKing(dt);
   if (blob.dead) blob.squish = Math.min(1, blob.squish + dt * 6);
   if (state !== "play") return;
+  if (p.btnPending > 0) { p.btnPending -= dt; if (p.btnPending <= 0) { p.btnPending = 0; triggerEnding("button"); return; } }
+  if (p.skipT != null) {     // the skip card powers up... and SKIPS you
+    p.skipT += dt; p.vx = 0; flash = Math.max(flash, p.skipT * .5);
+    if (Math.random() < .5) burst(p.x, p.y - 30, ["239,68,68", "250,204,21", "34,197,94", "59,130,246"][Math.floor(Math.random() * 4)]);
+    if (p.skipT > 1.4) { p.skipT = null; p.carry = null; startMini("stranded"); }
+    return;
+  }
+  // grab +2 cards in the Uno Dimension (and merge them!)
+  if (sky === "uno" && !inVoid) {
+    UNO_P2.forEach((c, i) => {
+      if ((p.p2taken || 0) & (1 << i)) return;
+      if (Math.abs(p.x - c.x) < 28 && c.y > p.y - 85 && c.y < p.y + 10 && (!p.carry || UNO_STACK.includes(p.carry))) {
+        p.p2taken = (p.p2taken || 0) | (1 << i);
+        const n = (UNO_STACK.indexOf(p.carry) + 1) + 1;
+        p.carry = UNO_STACK[n - 1];
+        burst(c.x, c.y, "250,204,21");
+        popups.push({ text: n === 1 ? "You grabbed a +2!" : n === 2 ? "+2 and +2... it's a +4!" : n === 3 ? "WILD ROULETTE card!" : "ALL of them... a SKIP card!", x: p.x, y: p.y - 100, life: 2.4 });
+      }
+    });
+  }
   if (p.endlessT != null) {   // ...the last one. You just stand there.
     const e0 = p.endlessT; p.endlessT += dt; p.vx = 0;
     if (e0 < .6 && p.endlessT >= .6) popups.push({ text: "This has no end...", x: p.x, y: p.y - 90, life: 2.6 });
@@ -968,6 +1026,7 @@ function update(dt) {
     }
   }
   let dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (p.uno) dir = -dir;   // holding the reverse card: left is right and right is left!
   if (p.voidFall) dir = 0;   // no steering during the long fall into the void
   p.vx = dir * (p.glow ? SUPER_SPEED : SPEED);
   if (dir) p.face = dir;
@@ -1017,6 +1076,7 @@ function update(dt) {
       if ((over(p.x) || (over(prevX) && prevY < pl.y - 0.5)) && prevY <= pl.y + 1 && p.y >= pl.y) {
         if (!over(p.x)) p.x = prevX;
         p.voidFall = false;
+        if (pl.endless && p.carry === "skip" && p.skipT == null) { p.skipT = 0; popups.push({ text: "The skip card is powering up...", x: p.x, y: p.y - 100, life: 2 }); }
         if (pl.endless && pl.endless > (p.endlessMax || 0)) {
           p.endlessMax = pl.endless;
           if (pl.endless === 10 && !p.ladderUp) { p.ladderUp = true; popups.push({ text: "(something changed back home...)", x: p.x, y: p.y - 110, life: 3 }); }
@@ -1040,12 +1100,19 @@ function update(dt) {
 
   // the secret portal on the main platform
   if (portalMode && !king && !p.ladderUp && !p.skyClimb && Math.abs(p.x - PORTAL_X) < 24 && p.y <= platforms[0].y + 1 && p.y > platforms[0].y - 70) {
-    if (cageAll7() && !p.carry) {   // too powerful for the portal now
+    if (p.carry === "skip") {   // a skip card SKIPS the portal
+      if (!(p.portalMsg > 0)) { popups.push({ text: "SKIP! The card skipped right over the portal!", x: PORTAL_X, y: platforms[0].y - 100, life: 2.4 }); p.portalMsg = 2.4; }
+      p.x = PORTAL_X + (p.vx < 0 ? -40 : 40);
+    } else if (cageAll7() && !p.carry && !p.uno) {   // too powerful for the portal now
       if (!(p.portalMsg > 0)) { popups.push({ text: "Your cage is too full for the portal! The BROKEN one is next...", x: PORTAL_X, y: platforms[0].y - 100, life: 2.4 }); p.portalMsg = 2.4; }
       p.x = PORTAL_X + (p.x < PORTAL_X ? -26 : 26);
     } else {
     burst(PORTAL_X, platforms[0].y - 35, "34,211,238"); burst(PORTAL_X, platforms[0].y - 35, "168,85,247");
     p.gone = true; shake = .5;
+    if (p.uno) { p.uno = false; switchDimension("uno"); return; }        // the reverse card in the portal: the UNO DIMENSION
+    if (p.carry === "plus2") { p.carry = null; startMini("pick2"); return; }
+    if (p.carry === "plus4") { p.carry = null; startMini("pick4"); return; }
+    if (p.carry === "wild") { p.carry = null; startMini("roulette"); return; }
     if (cageFull() && !p.carry) { startUltimate(); return; }   // every trophy in the cage: ULTIMATE
     if (p.carry === "star") { switchDimension("space"); return; }        // a star in the portal: SPACE
     if (p.carry === "satellite") { switchDimension("metal"); return; }   // a satellite in the portal: METAL
@@ -1092,7 +1159,7 @@ function update(dt) {
       // regular world: the cloud above the coin platform, grabbed with the coin's super jump
       const sc = SKY_CLOUD();
       if (sky !== "day") {
-        if (p.glow && !p.carry && Math.abs(p.vy) < 260 && inCloud(sc)) {
+        if (sky !== "uno" && p.glow && !p.carry && Math.abs(p.vy) < 260 && inCloud(sc)) {
           p.carry = sky === "night" ? "star" : sky === "space" ? "satellite" : "bolt"; p.cloudTaken = true;
           popups.push({ text: { star: "You grabbed a STAR!", satellite: "You grabbed a SATELLITE!", bolt: "You grabbed a GIANT BOLT!" }[p.carry], x: p.x, y: p.y - 90, life: 2 }); burst(sc.x + 25, sc.y, "253,224,71");
         }
@@ -1156,7 +1223,15 @@ function update(dt) {
       brokenStage = 0; bLoops = 0; saveBrokenStage(); applyWeird(); flash = .6;
       return triggerEnding("weird");
     }
+    if (p.btnPending > 0 && sky === "day" && !cloudWorld && !wordWorld && !brokenWorld) {   // button + trophy at the SAME time: they reverse each other
+      p.btnPending = 0; p.uno = true; p.trophyTaken = true; flash = .5; shake = .6;
+      for (const c of ["239,68,68", "250,204,21", "34,197,94", "59,130,246"]) burst(p.x, p.y - 40, c);
+      popups.push({ text: "UNO REVERSE CARD!", x: p.x, y: p.y - 110, life: 2.6 });
+      toast("🔄 You got a REVERSE card! (Everything is backwards now...)");
+      return;
+    }
     if (tryCage(platformTrophyKind())) return;
+    if (sky === "uno") { setSky("day"); return triggerEnding("unocard"); }
     if (sky === "night") return triggerEnding("nightwin");
     if (sky === "space") return triggerEnding("planetwin");
     if (sky === "metal") { setSky("day"); return triggerEnding("metalwin"); }
@@ -1396,6 +1471,7 @@ function updateKing(dt) {          // the parts where you can't move
       toast("⚠️ Jump over his hand!");
     }
   } else if (king.phase === "grab") {
+    if (p.uno) { startUnoRev("trapped"); return; }
     king.gt += dt;
     const g = king.gt;
     const cage = { x: pl.x + pl.w + CAGE_DX - 100, y: pl.y + CAGE_DY };
@@ -2174,12 +2250,14 @@ function draw(dt) {
   if (DK) return drawDark(dt);
   if (state === "lifeform") return drawLifeform(dt);
   if (state === "sep") return drawSep(dt);
+  if (state === "unorev") return drawUnoRev(dt);
+  if (MN) return drawMini(dt);
   // the deeper you fall into the void, the darker it gets
   const dark = inVoid ? Math.max(0, Math.min(1, (cam.cy - 500) / 1300)) : (king ? king.dark : 0);
   curDark = brokenWorld && !inVoid ? Math.max(dark, .6) : dark;   // light stick man + text on the dark glitchy sky
   const deeper = inVoid ? Math.max(0, Math.min(1, (cam.cy - 2400) / 900)) : 0;
   const g = ctx.createLinearGradient(0, 0, 0, innerHeight);
-  const SKYC = { night: ["#0b1033", "#27306b"], space: ["#020108", "#130a2a"], metal: ["#6b7280", "#d1d5db"] }[sky];
+  const SKYC = { uno: ["#064e3b", "#059669"], night: ["#0b1033", "#27306b"], space: ["#020108", "#130a2a"], metal: ["#6b7280", "#d1d5db"] }[sky];
   const heat = sky !== "metal" && !inVoid && p.y < 0 ? Math.min(1, -p.y / -SUN_Y) : 0;   // closer to the sun/moon
   g.addColorStop(0, mix(SKYC ? SKYC[0] : wordWorld ? "#fef3c7" : cloudWorld ? "#fbcfe8" : "#bfdbfe", "#05020c", dark)); g.addColorStop(1, mix(SKYC ? SKYC[1] : wordWorld ? "#fffbeb" : cloudWorld ? "#f5f3ff" : "#eef4fb", "#1a0b2e", dark));
   ctx.fillStyle = g; ctx.fillRect(0, 0, innerWidth, innerHeight);
@@ -2211,6 +2289,7 @@ function draw(dt) {
     if (wordWorld) { if (!(p.takenClouds && p.takenClouds[c.id])) wordText("cloud", c.x + 26, c.y - 4, 34, `rgba(255,255,255,${1 - dark})`, `rgba(120,53,15,${.6 * (1 - dark)})`); }
     else if (cloudWorld) { if (!(p.takenClouds && p.takenClouds[c.id])) trophyCloud(c.x, c.y); }
     else if (sky === "metal") { if (!(c.id === "sky" && p.cloudTaken)) drawBolt(c.x + 25, c.y, c.id === "sky" ? 1.2 : 1); }
+    else if (sky === "uno") { }
     else if (sky === "night") { if (!(c.id === "sky" && p.cloudTaken)) drawSkyStar(c.x + 25, c.y, c.id === "sky" ? 1.25 : 1); }
     else if (sky === "space") { if (!(c.id === "sky" && p.cloudTaken)) drawSatellite(c.x + 25, c.y, 1); }
     else if (!(c.id === "sky" && p.cloudTaken)) cloud(c.x, c.y);
@@ -2263,9 +2342,13 @@ function draw(dt) {
       if (pl.trophy && !silly && !p.trophyTaken && !caged("word")) drawWordTrophy(pl.x + pl.w / 2 + 25, pl.y);
       continue;
     }
-    ctx.fillStyle = pl === platforms[0] && portalMode && !king ? "#1e3a5f" : cloudWorld ? "#ffffff" : sky === "metal" ? "#94a3b8" : sky === "space" ? "#475569" : sky === "night" ? "#64748b" : pl.color;
+    ctx.fillStyle = pl === platforms[0] && portalMode && !king ? "#1e3a5f" : cloudWorld ? "#ffffff" : sky === "uno" ? UNO_COLS[platforms.indexOf(pl) % 4] : sky === "metal" ? "#94a3b8" : sky === "space" ? "#475569" : sky === "night" ? "#64748b" : pl.color;
     roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill();
     ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(pl.x + 4, pl.y + pl.h - 6, pl.w - 8, 4);
+    if (sky === "uno") {   // card edges
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; roundRect(pl.x + 2, pl.y + 2, pl.w - 4, pl.h - 4, 4); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.ellipse(pl.x + pl.w / 2, pl.y + pl.h / 2, Math.min(30, pl.w / 3), pl.h / 2 - 2, -.3, 0, 7); ctx.fill();
+    }
     if (sky === "metal") {   // shiny metal with rivets
       ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(pl.x + 4, pl.y + 2, pl.w - 8, 3);
       ctx.fillStyle = "#475569"; for (let rx = pl.x + 8; rx < pl.x + pl.w - 4; rx += 22) { ctx.beginPath(); ctx.arc(rx, pl.y + pl.h / 2 + 1, 2, 0, 7); ctx.fill(); }
@@ -2274,6 +2357,7 @@ function draw(dt) {
       const tx = pl.x + pl.w / 2 + 25;
       if (cloudWorld) drawCloudTrophy(tx, pl.y);
       else if (brokenStage === 2 && bLoops >= 1) drawSkyTrophy(tx, pl.y, "weird");
+      else if (sky === "uno") drawUnoCard(tx, pl.y - 26, "#ef4444", "1", 1, Math.sin(t * 2) * .08);
       else if (sky === "night") drawSkyTrophy(tx, pl.y, "night");
       else if (sky === "space") drawSkyTrophy(tx, pl.y, "planet");
       else if (sky === "metal") drawSkyTrophy(tx, pl.y, "metal");
@@ -2308,6 +2392,8 @@ function draw(dt) {
   if (window.MP) MP.draw();
   if (!p.gone) drawStickman();
   drawUniverseEdge();
+  if (sky === "uno" && !inVoid) UNO_P2.forEach((c, i) => { if (!((p.p2taken || 0) & (1 << i))) drawUnoCard(c.x, c.y + Math.sin(t * 2 + i) * 4, "#22c55e", "+2", .8, Math.sin(t + i) * .2); });
+  if (p.uno && !p.gone && state === "play") drawReverseCard(p.x, p.y - 82, .55);
   drawCarried();
   drawMyCage();
   drawHeldBroken();
@@ -2663,7 +2749,7 @@ function drawSkyTrophy(x, y, kind) {
   const bob = Math.sin(t * 3) * 2;
   ctx.save(); ctx.translate(x, y + bob);
   if (kind === "weird") { ctx.rotate(Math.sin(t * 5) * .15); ctx.scale(1 + Math.sin(t * 7) * .08, 1 - Math.sin(t * 7) * .08); }
-  const C = { weird: ["#14b8a6", "#22c55e", "rgba(45,212,191,.35)"], night: ["#1e3a8a", "#93c5fd", "rgba(147,197,253,.3)"], planet: ["#f97316", "#7c2d12", "rgba(249,115,22,.3)"], metal: ["#e5e7eb", "#475569", "rgba(255,255,255,.5)"] }[kind];
+  const C = { gold: ["#facc15", "#a16207", "rgba(250,204,21,.35)"], weird: ["#14b8a6", "#22c55e", "rgba(45,212,191,.35)"], night: ["#1e3a8a", "#93c5fd", "rgba(147,197,253,.3)"], planet: ["#f97316", "#7c2d12", "rgba(249,115,22,.3)"], metal: ["#e5e7eb", "#475569", "rgba(255,255,255,.5)"] }[kind];
   ctx.fillStyle = C[2]; ctx.beginPath(); ctx.arc(0, -24, 24, 0, 7); ctx.fill();
   ctx.fillStyle = C[0]; ctx.strokeStyle = C[1]; ctx.lineWidth = 2;
   ctx.fillRect(-10, -4, 20, 4); ctx.fillRect(-3, -14, 6, 10);
@@ -2809,9 +2895,11 @@ function drawSep(dt) {
 }
 
 // ============ THE BUTTON ============
-document.getElementById("bigButton").onclick = () => pressButton();
+{ const bb = document.getElementById("bigButton");   // react the moment a finger touches it (even while another finger is moving you)
+  bb.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); pressButton(); });
+  bb.addEventListener("click", e => e.preventDefault()); }
 function pressButton() {
-  if (state !== "play" || D || DK || king || p.gone || p.fly || p.endlessT != null || p.skyEnd != null) return;
+  if (state !== "play" || D || DK || MN || king || p.gone || p.fly || p.endlessT != null || p.skyEnd != null) return;
   if (brokenStage === 1 || brokenStage === 2) {
     if (brokenStage === 2 && bLoops >= 1) return startDark();   // in the weird world: everything goes DARK
     brokenStage = 0; bLoops = 0; saveBrokenStage(); applyWeird();   // otherwise your broken trophy just... disintegrates
@@ -2819,9 +2907,14 @@ function pressButton() {
     popups.push({ text: "Your broken trophy disintegrated...", x: p.x, y: p.y - 100, life: 2.6 });
     return;
   }
+  // standing right by the trophy? wait a split second: if you touch it RIGHT NOW, win + lose = REVERSE
+  if (sky === "day" && !cloudWorld && !wordWorld && !brokenWorld && !inVoid && !p.trophyTaken && !p.uno && Math.abs(p.x - TROPHY_X) < 90 && Math.abs(p.y - TROPHY_Y) < 140) {
+    if (!(p.btnPending > 0)) p.btnPending = .4;
+    return;
+  }
   triggerEnding("button");
 }
-function updateButtonVis() { document.body.classList.toggle("no-button", !!(D || DK || state === "lifeform" || state === "sep" || state === "ultimate")); }
+function updateButtonVis() { document.body.classList.toggle("no-button", !!(D || DK || MN || state === "unorev" || state === "lifeform" || state === "sep" || state === "ultimate")); }
 
 // ============ THE DARK: red eyes in the pitch black ============
 let DK = null;
@@ -2831,7 +2924,7 @@ function startDark() {
   brokenStage = 0; bLoops = 0; saveBrokenStage(); applyWeird();   // the trophy is gone... and so is the light
   updateButtonVis();
 }
-function dkRoundCfg(r) { return { n: r >= 7 ? 3 : 2, warn: Math.max(.55, 1.05 - r * .05), fire: .35, speed: 35 + r * 9 }; }
+function dkRoundCfg(r) { return { n: r >= 7 ? 3 : 2, warn: Math.max(.7, 1.1 - r * .04), fire: .35, speed: 30 + r * 7 }; }
 function updateDark(dt) {
   const d = DK; d.t += dt;
   if (state !== "play") return;
@@ -2959,6 +3052,217 @@ function drawDark(dt) {
   if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 1.5); }
 }
 
+// ============ UNO STUFF (my own card designs) ============
+const UNO_COLS = ["#ef4444", "#facc15", "#22c55e", "#3b82f6"];
+const UNO_STACK = ["plus2", "plus4", "wild", "skip"];
+const UNO_P2 = [{ x: 110, y: 120 }, { x: 270, y: 120 }, { x: -120, y: 300 }, { x: -220, y: 300 }];   // the "clouds" in the Uno Dimension
+function drawUnoCard(x, y, col, label, k, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(k, k);
+  ctx.fillStyle = "#fff"; roundRect(-17, -25, 34, 50, 6); ctx.fill(); ctx.strokeStyle = "#111827"; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = col; roundRect(-14, -22, 28, 44, 4); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(0, 0, 10, 17, .5, 0, 7); ctx.fill();
+  ctx.fillStyle = col === "#111827" ? "#ef4444" : col; ctx.font = "bold 14px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(label, 0, 1);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 8px Fredoka, sans-serif"; ctx.fillText(label, -9, -16); ctx.fillText(label, 9, 17);
+  ctx.textBaseline = "alphabetic"; ctx.restore();
+}
+function drawReverseCard(x, y, k) {   // two swirly arrows chasing each other
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 3) * .15); ctx.scale(k, k);
+  ctx.fillStyle = "#fff"; roundRect(-17, -25, 34, 50, 6); ctx.fill(); ctx.strokeStyle = "#111827"; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = "#ef4444"; roundRect(-14, -22, 28, 44, 4); ctx.fill();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  for (const s of [1, -1]) {
+    ctx.save(); ctx.rotate(s === 1 ? 0 : Math.PI);
+    ctx.beginPath(); ctx.arc(0, 0, 9, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, -9); ctx.lineTo(10, -2); ctx.lineTo(3, -4); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---- UNO REVERSE: you turn giant and get them instead ----
+let ur = null;
+function startUnoRev(from) { state = "unorev"; ur = { t: 0, from }; p.uno = false; flash = .6; }
+function updateUnoRev(dt) {
+  ur.t += dt;
+  if (ur.t > 5.6) { ur = null; king = null; state = "play"; triggerEnding("unoreverse"); }
+}
+function drawUnoRev(dt) {
+  const e = ur.t, W = innerWidth, H = innerHeight, k = Math.min(W / 800, H / 600);
+  canvas.style.transform = "";
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1e1b4b"); g.addColorStop(1, "#4c1d95");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-400, -300);
+  const spin = Math.min(1, e / 1.2);   // the swirling reverse card
+  ctx.save(); ctx.translate(400, 160); ctx.rotate(e * 6 * (1 - spin) + Math.sin(e * 3) * .1); ctx.scale(1.5 + spin * .8, 1.5 + spin * .8);
+  ctx.globalAlpha = e < 3 ? 1 : Math.max(0, 1 - (e - 3)); drawReverseCard(0, 0, 1); ctx.restore(); ctx.globalAlpha = 1;
+  const grow = 1 + 3.2 * Math.min(1, Math.max(0, (e - .9) / 1.4));   // you, growing GIANT
+  ctx.save(); ctx.translate(300, 540); ctx.scale(grow, grow);
+  ctx.strokeStyle = "#f9fafb"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, -16); ctx.lineTo(-9, 0); ctx.moveTo(0, -16); ctx.lineTo(9, 0);
+  ctx.moveTo(0, -34); ctx.lineTo(-13, -24); ctx.moveTo(0, -34); ctx.lineTo(16, -42); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -50, 9, 0, 7); ctx.stroke(); ctx.restore();
+  const cx = 300 + 16 * grow, cy = 540 - 42 * grow, caught = e > 2.6;   // the bad guy, tiny, in a cage
+  const mx = caught ? cx : 560, my = caught ? cy + 26 : 500;
+  ctx.save(); ctx.translate(mx, my); const ms = caught ? .8 : 1.4; ctx.scale(ms, ms);
+  ctx.fillStyle = "#2e1065"; ctx.beginPath(); ctx.ellipse(0, -20, 22, 24, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(-8, -24, 4, 0, 7); ctx.arc(8, -24, 4, 0, 7); ctx.fill();
+  if (ur.from === "trapped" || ur.from === "disintegrated") { ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(-14, -40); ctx.lineTo(-10, -52); ctx.lineTo(-3, -44); ctx.lineTo(0, -54); ctx.lineTo(3, -44); ctx.lineTo(10, -52); ctx.lineTo(14, -40); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  if (caught) {
+    ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = 3; ctx.strokeRect(cx - 26, cy - 22, 52, 52);
+    for (let bx = cx - 16; bx <= cx + 16; bx += 11) { ctx.beginPath(); ctx.moveTo(bx, cy - 22); ctx.lineTo(bx, cy + 30); ctx.stroke(); }
+  }
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#7c2d12"; ctx.lineWidth = 6; ctx.textAlign = "center";
+  ctx.font = "bold 46px Fredoka, sans-serif";
+  if (e > .4) { ctx.strokeText("UNO REVERSE!", 400, 70); ctx.fillText("UNO REVERSE!", 400, 70); }
+  ctx.font = "bold 22px Fredoka, sans-serif"; ctx.lineWidth = 4;
+  if (e > 3.2) { ctx.strokeText("Who's in the cage NOW?", 600, 420); ctx.fillText("Who's in the cage NOW?", 600, 420); }
+  ctx.restore();
+  if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 1.5); }
+}
+
+// ---- mini worlds: Pick 2, Pick 4, Wild Roulette, Stranded ----
+let MN = null;
+function startMini(kind) {
+  state = "play";
+  MN = { kind, t: 0, px: 400, py: 430, vy: 0, on: true, face: 1, walk: 0, end: null, endT: 0 };
+  if (kind === "pick2" || kind === "pick4") {
+    const xs = kind === "pick2" ? [250, 550] : [140, 300, 500, 660];
+    MN.plats = [{ x: 60, y: 430, w: 680 }];
+    MN.tro = xs.map(x => ({ x })); MN.real = Math.floor(Math.random() * xs.length);   // a different one every time
+    MN.say = kind === "pick2" ? "One of these is REAL. One is FAKE..." : "FOUR trophies. Only ONE is real...";
+  } else if (kind === "roulette") {
+    MN.plats = [{ x: 60, y: 430, w: 220 }, { x: 330, y: 360, w: 140 }, { x: 520, y: 430, w: 220 }];
+    MN.clouds = [{ x: 150, y: 170 }, { x: 400, y: 120 }, { x: 650, y: 170 }];
+    MN.cols = [0, 1, 2, 3, 0, 1].map(() => Math.floor(Math.random() * 4)); MN.tick = 0; MN.match = -1;
+    if (MN.cols.every(c => c === MN.cols[0])) MN.cols[0] = (MN.cols[0] + 1) % 4;
+    MN.say = "Wait until EVERYTHING is the same color...";
+    MN.px = 170;
+  } else {   // stranded
+    MN.plats = [{ x: 300, y: 430, w: 200 }];
+    MN.px = 350; flash = 1;
+  }
+  MN.py = MN.plats[0].y;
+  toast(kind === "pick2" ? "🃏 +2: pick the REAL trophy!" : kind === "pick4" ? "🃏 +4: pick the REAL trophy!" : kind === "roulette" ? "🎰 Wild Roulette..." : "⏩ SKIP!");
+}
+function endMini(id) { MN = null; reset(); triggerEnding(id); }
+function updateMini(dt) {
+  const m = MN; m.t += dt;
+  if (state !== "play") return;
+  if (m.end) {
+    m.endT += dt;
+    if (m.end === "fake" && m.endT > 2.3) return endMini("fake");
+    if (m.end !== "fake" && m.endT > 1.4) return endMini(m.end);
+    return;
+  }
+  if (m.kind === "stranded") { if (m.t > 15) endMini("stranded"); return; }
+  const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (dir) m.face = dir;
+  m.px += dir * SPEED * dt; m.walk += Math.abs(dir) * dt * 10;
+  if (keys.jump && m.on) { m.vy = -JUMP; m.on = false; }
+  const prev = m.py; m.vy += GRAVITY * dt; m.py += m.vy * dt; m.on = false;
+  for (const pl of m.plats) if (m.vy >= 0 && prev <= pl.y + 1 && m.py >= pl.y && m.px > pl.x - 8 && m.px < pl.x + pl.w + 8) { m.py = pl.y; m.vy = 0; m.on = true; }
+  m.px = Math.max(20, Math.min(780, m.px));
+  if (m.py > 900) { m.px = m.plats[0].x + 60; m.py = m.plats[0].y; m.vy = 0; }
+  if (m.tro) m.tro.forEach((tr, i) => {
+    if (!m.end && Math.abs(m.px - tr.x) < 20 && m.py > 400) {
+      flash = .4; m.pick = i;
+      if (i === m.real) m.end = m.kind === "pick2" ? "pickending" : "propicker";
+      else { m.end = "fake"; shake = .6; }
+    }
+  });
+  if (m.kind === "roulette") {
+    m.tick += dt;
+    if (m.match < 0 && m.tick > 1.1) {
+      m.tick = 0;
+      if (m.t > 14) { const c = Math.floor(Math.random() * 4); m.cols = m.cols.map(() => c); }   // (it always lines up eventually)
+      else m.cols = m.cols.map(c => Math.random() < .45 ? Math.floor(Math.random() * 4) : c);
+      if (m.cols.every(c => c === m.cols[0])) { m.match = m.cols[0]; flash = .5; }
+    }
+    if (m.match >= 0 && Math.abs(m.px - 400) < 22 && Math.abs(m.py - 360) < 4) { m.end = "roulette"; flash = .6; }
+  }
+}
+function drawMini(dt) {
+  const m = MN, W = innerWidth, H = innerHeight, k = Math.min(W / 800, H / 600);
+  canvas.style.transform = "";
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  let bg = ["#064e3b", "#059669"];
+  if (m.kind === "roulette") bg = ["#111827", m.match >= 0 ? UNO_COLS[m.match] : "#1f2937"];
+  if (m.kind === "stranded") bg = ["#000", "#0b1020"];
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, bg[0]); g.addColorStop(1, bg[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  const sx = shake ? (Math.random() - .5) * shake * 10 : 0; shake = Math.max(0, shake - dt * 2);
+  ctx.translate(W / 2 + sx, H / 2); ctx.scale(k, k); ctx.translate(-400, -300);
+  if (m.kind === "stranded") { ctx.fillStyle = "#fff"; for (let i = 0; i < 80; i++) ctx.fillRect((i * 173) % 800, (i * 97) % 600, 2, 2); }
+  m.plats.forEach((pl, i) => {
+    ctx.fillStyle = m.kind === "roulette" ? UNO_COLS[m.cols[i]] : m.kind === "stranded" ? "#6b7280" : UNO_COLS[i % 4];
+    roundRect(pl.x, pl.y, pl.w, 16, 6); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+  });
+  if (m.clouds) m.clouds.forEach((c, i) => {
+    ctx.fillStyle = UNO_COLS[m.cols[3 + i]];
+    for (const [dx, dy, r] of [[-28, 6, 22], [0, -6, 30], [30, 6, 22]]) { ctx.beginPath(); ctx.arc(c.x + dx, c.y + dy, r, 0, 7); ctx.fill(); }
+  });
+  if (m.tro) m.tro.forEach((tr, i) => {
+    if (m.end === "fake" && i === m.pick) {   // the FAKE one grows tentacles...
+      const e = m.endT;
+      ctx.save(); ctx.translate(tr.x, 430);
+      ctx.strokeStyle = "#7e22ce"; ctx.lineWidth = 7; ctx.lineCap = "round";
+      for (let j = 0; j < 5; j++) { const a = -Math.PI / 2 + (j - 2) * .5, L = Math.min(1, e / .8) * 70; ctx.beginPath(); ctx.moveTo(0, -24); ctx.quadraticCurveTo(Math.cos(a) * L * .6 + Math.sin(t * 8 + j) * 10, -24 + Math.sin(a) * L * .6, Math.cos(a) * L, -24 + Math.sin(a) * L); ctx.stroke(); }
+      const mo = Math.min(1, e);
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.ellipse(0, -26, 18 + mo * 10, 18 + mo * 14, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#1f0a33"; ctx.beginPath(); ctx.ellipse(0, -22, 4 + mo * 14, 1 + mo * 12, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff"; for (let j = -2; j <= 2; j++) { ctx.beginPath(); ctx.moveTo(j * 5 - 2, -22 - mo * 11); ctx.lineTo(j * 5, -16 - mo * 8); ctx.lineTo(j * 5 + 2, -22 - mo * 11); ctx.fill(); }
+      ctx.restore();
+    } else if (!(m.end && i === m.pick)) drawSkyTrophy(tr.x, 430, "gold");
+  });
+  if (m.kind === "roulette" && m.match >= 0 && !m.end) {   // the roulette trophy, with a face
+    ctx.save(); ctx.translate(400, 360 + Math.sin(t * 3) * 2);
+    ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.beginPath(); ctx.arc(0, -26, 28, 0, 7); ctx.fill();
+    ctx.fillStyle = UNO_COLS[m.match]; ctx.strokeStyle = "#111827"; ctx.lineWidth = 2;
+    ctx.fillRect(-11, -4, 22, 4); ctx.fillRect(-3, -14, 6, 10);
+    ctx.beginPath(); ctx.moveTo(-14, -40); ctx.lineTo(14, -40); ctx.lineTo(9, -16); ctx.lineTo(-9, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(-5, -31, 2.4, 0, 7); ctx.arc(5, -31, 2.4, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -27, 5, .2, Math.PI - .2); ctx.stroke();
+    ctx.restore();
+  }
+  const fakeEaten = m.end === "fake" && m.endT > 1.1;
+  if (!fakeEaten && !(m.end && m.end !== "fake" && m.endT > .6)) {
+    let x = m.px, y = m.py;
+    if (m.end === "fake") { const tr = m.tro[m.pick], r = Math.min(1, (m.endT - .5) / .6); if (r > 0) { x += (tr.x - x) * r; y -= r * 20; } }
+    const sw = Math.sin(m.walk) * 7;
+    ctx.strokeStyle = m.kind === "pick2" || m.kind === "pick4" ? "#111827" : "#f3f4f6"; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.beginPath();
+    ctx.moveTo(x, y - 40); ctx.lineTo(x, y - 16); ctx.lineTo(x - 7 + sw, y); ctx.moveTo(x, y - 16); ctx.lineTo(x + 7 - sw, y);
+    ctx.moveTo(x, y - 34); ctx.lineTo(x - 11, y - 22); ctx.moveTo(x, y - 34); ctx.lineTo(x + 11, y - 22); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y - 50, 9, 0, 7); ctx.stroke();
+  }
+  const say = (txt, x, y) => {
+    ctx.font = "bold 18px Fredoka, sans-serif"; const w = ctx.measureText(txt).width + 26;
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#111827"; ctx.lineWidth = 2.5;
+    roundRect(x - w / 2, y - 34, w, 38, 12); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 7, y + 4); ctx.lineTo(x, y + 16); ctx.lineTo(x + 7, y + 4); ctx.fill();
+    ctx.fillStyle = "#111827"; ctx.textAlign = "center"; ctx.fillText(txt, x, y - 9);
+  };
+  if (m.kind === "stranded") {   // the guy who walked for 10 trillion years
+    const ox = 450, oy = 430;
+    ctx.strokeStyle = "#d1d5db"; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.beginPath();
+    ctx.moveTo(ox, oy - 38); ctx.lineTo(ox + 3, oy - 16); ctx.lineTo(ox - 5, oy); ctx.moveTo(ox + 3, oy - 16); ctx.lineTo(ox + 9, oy);
+    ctx.moveTo(ox + 1, oy - 32); ctx.lineTo(ox - 10, oy - 22); ctx.moveTo(ox + 1, oy - 32); ctx.lineTo(ox + 18, oy - 14); ctx.stroke();
+    ctx.strokeStyle = "#92400e"; ctx.beginPath(); ctx.moveTo(ox + 18, oy - 14); ctx.lineTo(ox + 22, oy); ctx.stroke();   // walking stick
+    ctx.strokeStyle = "#d1d5db"; ctx.beginPath(); ctx.arc(ox, oy - 48, 9, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#e5e7eb"; ctx.beginPath(); ctx.moveTo(ox - 8, oy - 44); ctx.quadraticCurveTo(ox, oy - 4, ox + 8, oy - 44); ctx.fill();   // a LONG beard
+    const L = [[.8, "It took me 10 TRILLION years to get here...", 1], [3.0, "How did YOU get here?", 1], [4.8, "I used an Uno skip card.", 0],
+      [6.6, "What?! How?! Why didn't I think of that?!", 1], [8.6, "I wish I could have used that...", 1], [10.4, "Anyway... do you know the way back?", 1], [12.6, "...no.", 0]];
+    let line = null; for (const l of L) if (m.t > l[0]) line = l;
+    if (line) say(line[1], line[2] ? 480 : 340, 340);
+  } else if (m.t < 3.5 && m.say) say(m.say, 400, 300);
+  if (m.end && m.end !== "fake" && m.endT < 1.4) { ctx.fillStyle = "#fde68a"; ctx.font = "bold 40px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillText(m.end === "roulette" ? "🎰 JACKPOT!" : "✅ REAL!", 400, 200); }
+  ctx.restore();
+  if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 1.5); }
+}
+
 // ============ ULTIMATE TROPHY LIFE FORM ============
 let lf = null;
 function startLifeform() { state = "lifeform"; lf = { t: 0 }; p.vx = 0; flash = .6; }
@@ -3010,7 +3314,7 @@ function drawMyCage() {   // the real cage you carry, with the trophies you've c
   ctx.strokeStyle = "#7e22ce"; ctx.lineWidth = 2;
   for (let i = 0; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(x - 10 + i * 5, y - 12); ctx.lineTo(x - 10 + i * 5, y + 12); ctx.stroke(); }
   ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 12, y + 12); ctx.lineTo(x + 12, y + 12); ctx.moveTo(x - 12, y - 12); ctx.lineTo(x + 12, y - 12); ctx.stroke();
-  const cols = { trophy: "#facc15", void: "#a855f7", cloud: "#ffffff", word: "#b45309", night: "#1e3a8a", planet: "#f97316", metal: "#cbd5e1", broken: "#ff0050" };
+  const cols = { trophy: "#facc15", void: "#a855f7", cloud: "#ffffff", word: "#b45309", night: "#1e3a8a", planet: "#f97316", metal: "#cbd5e1", uno: "#ef4444", broken: "#ff0050" };
   cage.t.forEach((k, i) => { ctx.fillStyle = cols[k]; ctx.beginPath(); ctx.arc(x - 7 + (i % 3) * 7, y - 6 + Math.floor(i / 3) * 7, 3, 0, 7); ctx.fill(); });
   ctx.restore();
 }
@@ -3538,6 +3842,7 @@ function drawCarried() {
   } else if (p.carry === "star") drawSkyStar(x, y, 1.1);
   else if (p.carry === "satellite") drawSatellite(x, y, .8);
   else if (p.carry === "bolt") drawBolt(x, y, .7);
+  else if (UNO_STACK.includes(p.carry)) drawUnoCard(x, y, p.carry === "skip" ? "#3b82f6" : p.carry === "wild" ? "#111827" : "#22c55e", { plus2: "+2", plus4: "+4", wild: "?", skip: "⦸" }[p.carry], .7, Math.sin(t * 4) * .15);
   else if (p.carry === "ctrophy") drawCloudTrophy(x, y + 20, .8);
   else if (p.carry === "stuffed") {          // a trophy cloud with the word TROPHY inside
     drawCloudTrophy(x, y + 22, .85);
@@ -3665,7 +3970,9 @@ function drawStickman() {
 const $ = id => document.getElementById(id);
 const diffColor = d => DIFFICULTY_COLORS[d] || "#6b7280";
 
-function triggerEnding(id, fromNet = false) {
+const UNO_DEATHS = ["voidsmashed", "trapped", "irritated", "disintegrated", "betrayal"];
+function triggerEnding(id, fromNet) {
+  if (!fromNet && p.uno && UNO_DEATHS.includes(id) && state === "play") { startUnoRev(id); return; }   // reverse it!
   if (state !== "play") return;
   state = "ended";
   if (!fromNet && window.MP) MP.onEnding(id);   // multiplayer: the ending goes through the chain
@@ -3780,6 +4087,8 @@ function loop(now) {
   update(dt); draw(dt);
   if (window.MP) MP.tick(dt);
   updateButtonVis();
+  { const flip = !!(p.uno && !D && !DK && !MN && (state === "play" || state === "king" || state === "cutscene")) ? "rotate(180deg)" : "";
+    if (canvas.style.transform !== flip) canvas.style.transform = flip; }
   const dashOn = !!(D && D.phase === "chase" && state === "play");
   document.body.classList.toggle("dash-on", dashOn);
   if (dashOn) { const db = $("dashBtn"), cd = p.dashCool || 0; db.classList.toggle("cool", cd > 0); const tx = cd > 0 ? Math.ceil(cd) + "" : "DASH"; if (db.textContent !== tx) db.textContent = tx; }
