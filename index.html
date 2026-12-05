@@ -1570,6 +1570,7 @@ let db = null, auth = null, rtdb = null;
 // Two admins: the creator (Eli) and Bob. Each one flips to their own normal account (never the other's).
 const ADMINS = { nwaosmaker372: { alt: 'DefinitelyNotAdmin273', secret: 'alt' }, bob: { alt: 'WimpyBob', secret: 'bobalt' } };
 const ALT_NAMES = ['definitelynotadmin273', 'wimpybob'];
+const SWITCH_ONLY = ['definitelynotadmin273'];   // can't be logged into from the log-in screen: only from NWAOSmaker372's switch button
 const PROTECTED = ['nwaosmaker372', 'definitelynotadmin273', 'bob', 'wimpybob'];   // the admins can't ban each other (or each other's alts)
 const loginOf = email => (email || '').split('@')[0].toLowerCase();
 let ALT_NAME = 'DefinitelyNotAdmin273', ALT_SECRET = 'alt';   // set to the signed-in admin's own alt below
@@ -1700,6 +1701,7 @@ if (auth) auth.onAuthStateChanged(async user => {
     return;
   }
   const login = loginOf(user.email), admin = !!ADMINS[login], creator = user.email === emailFor(CONFIG.creatorNickname);
+  if (!altMode && SWITCH_ONLY.includes(login)) { toast('That account can only be opened from the creator\'s switch button.'); auth.signOut(); return; }
   const isAlt = ALT_NAMES.includes(login); setAltFor(login);
   const ref = db.collection('users').doc(user.uid);
   try {
@@ -3091,6 +3093,7 @@ $('#gateForm').addEventListener('submit', async e => {
     } else {
       // someone who changed their username still logs in with their first one behind the scenes
       const login = taken && taken.exists && taken.data().login ? taken.data().login : name;
+      if (SWITCH_ONLY.includes(login.toLowerCase())) { go.disabled = false; return flash(msg, 'Nope! That account can only be opened from the creator\'s switch button.', 'err'); }
       rawSet('pendingLogin', 'password'); await auth.signInWithEmailAndPassword(emailFor(login), pw);
     }
   } catch (err) {
@@ -4101,6 +4104,7 @@ async function quickForget(uid) {
 // tap a saved account on the log-in screen
 async function quickSignIn(uid) {
   const q = quickList().find(x => x.uid === uid); if (!q) return;
+  if (SWITCH_ONLY.includes((q.name || '').toLowerCase())) return toast('That account can only be opened from the creator\'s switch button.');
   const fail = store.get('pinfail_' + uid, null) || { n: 0, until: 0 };
   if (fail.until > Date.now()) return toast(`Too many wrong codes. Wait ${Math.ceil((fail.until - Date.now()) / 1000)} seconds.`);
   const pin = await askPin(`HI, ${q.name.toUpperCase()}!`, 'Type your 4-number code.');
@@ -4218,21 +4222,17 @@ function renderAltKeyBox() {
   box.hidden = !(altMode && creatorBehind && ME && ALT_NAMES.includes((ME.username || '').toLowerCase()));
   if (box.hidden) return;
   box.innerHTML = `<strong>🔑 SWITCH FROM ANY DEVICE</strong>
-    <p class="form-note">Does another device (like the home screen app) ask for ${esc(ME.username)}'s password when you switch? Pick a new password for ${esc(ME.username)} here. It gets saved, so switching is one tap on every device and you never have to type it.</p>
-    <form id="altKeyForm" autocomplete="off"><input type="password" id="altKey1" placeholder="New password (6+ letters)" autocomplete="new-password" style="max-width:220px">
-    <input type="password" id="altKey2" placeholder="Type it again" autocomplete="new-password" style="max-width:220px">
-    <button class="btn small green" type="submit">SAVE</button></form><p class="form-msg" id="altKeyMsg"></p>`;
+    <p class="form-note">Does another device (like the home screen app) ask for ${esc(ME.username)}'s password when you switch? Press this. It gives ${esc(ME.username)} a long secret random password that nobody ever sees, and saves it for the switch button, so switching is one tap on every device.</p>
+    <form id="altKeyForm"><button class="btn small green" type="submit">🎲 MAKE A SECRET PASSWORD</button></form><p class="form-msg" id="altKeyMsg"></p>`;
 }
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'altKeyForm') return; e.preventDefault();
-  const a = $('#altKey1').value, b = $('#altKey2').value, m = $('#altKeyMsg');
-  if (a.length < 6) return flash(m, 'At least 6 letters, please.', 'err');
-  if (a !== b) return flash(m, "Those two don't match.", 'err');
+  const m = $('#altKeyMsg'), r = new Uint8Array(24); crypto.getRandomValues(r);
+  const a = Array.from(r, x => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 56]).join('');   // nobody ever sees this
   try { await altAuth.currentUser.updatePassword(a); }
   catch (err) { return flash(m, err.code === 'auth/requires-recent-login' ? "This device signed in to " + ME.username + " too long ago, so Firebase won't let it change the password here. Tell Claude!" : "Couldn't change it. Try again!", 'err'); }
   try { await firebase.app().firestore().collection('secret').doc(ALT_SECRET).set({ pw: a, updated: Date.now() }); }
   catch (err) { console.warn(err); return flash(m, 'The password changed, but saving it for switching failed. Try once more!', 'err'); }
-  $('#altKey1').value = $('#altKey2').value = '';
   flash(m, '✅ Saved! Switching now works on every device with one tap.', 'ok');
 });
 
