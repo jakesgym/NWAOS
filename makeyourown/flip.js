@@ -1,5 +1,5 @@
 /* ============================================================
-   FlipaClip-style screen for Make Your Own NWAOS Episode.
+   FlipaClip-style screen for NWAOS Animation Maker.
    Uses the studio's own engine (index.html). Everything here is
    named fc… so it never clashes with the studio's names.
    ============================================================ */
@@ -781,7 +781,7 @@ function fcDots() {
     ${li('mCh', '🐌', 'NWAOS characters')}${li('mGal', '🌍', 'Gallery')}${li('mCz', '🎨', 'Customize screen')}${li('mTour', '❓', 'Quick tour')}${li('mOld', '🧰', 'Switch to the NWAOS editor')}
     </div><button class="fcBig" id="mMovie">🎬 Make movie</button>`);
   const on = (id, fn) => b.querySelector('#' + id).onclick = () => { b.close(); fn(); };
-  on('mPs', () => $('#setBtn').click()); on('mFv', fcFramesViewer); on('mOe', onionSheet); on('mGe', fcGridSheet);
+  on('mPs', fcProjectSheet); on('mFv', fcFramesViewer); on('mOe', onionSheet); on('mGe', fcGridSheet);
   b.querySelector('#mOs').onclick = e => { O.on = !O.on; e.currentTarget.classList.toggle('on', O.on); run(buildOnion).then(draw); updateUI(); saveSoon(); };
   b.querySelector('#mGs').onclick = e => { G.on = !G.on; e.currentTarget.classList.toggle('on', G.on); saveSt(); draw(); };
   on('mMc', () => fcToolTap('magic')); on('mAi', () => fcMediaMenu($('#fcMedia'))); on('mAv', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.onchange = () => i.files[0] && videoSheet(i.files[0]); i.click(); });
@@ -967,7 +967,7 @@ const fcLen = p => { const t = Array.isArray(p.frames) ? p.frames.reduce((a, f) 
 async function fcHomeOpen() {
   const H = $('#fcHome'); document.body.classList.add('fcHomeOn');
   H.innerHTML = `<header class="hh"><button class="fcb" id="hMenu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h16"/></svg></button>
-      <div class="hlogo"><span class="mark">NWAOS</span><small>make your own episode</small></div>
+      <div class="hlogo"><span class="mark">NWAOS</span><small>animation maker</small></div>
       <button class="fcb" id="hSearch" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></header>
     <input class="hq" id="hQ" placeholder="Search your animations" value="${esc(fcHomeQ)}" ${fcHomeQ ? '' : 'hidden'}>
     <nav class="htabs"><button data-ht="projects">Projects</button><button data-ht="movies">Movies</button><span style="flex:1"></span></nav>
@@ -1063,4 +1063,63 @@ function fcPlaceBar(p, bar) {
     q('#pbW').onclick = () => { p.walk = !p.walk; if (p.walk) p.flip = p.x2 < p.x; fcPlaceBar(p, bar); draw(); };
     const ok = q('#pbOK'); if (ok) ok.onclick = commitPlace;
   }
+}
+
+/* ---------- project settings (like FlipaClip's): name, background, format, then Save Changes ---------- */
+function fcProjectSheet() {
+  const D = { name: P.name || '', fps: P.fps || 12, bg: { ...P.bg } };
+  const sizeName = Object.entries(SIZES).find(([, [w, h]]) => w === CW && h === CH);
+  const b = fcSheet(`${X}<div class="ps">
+    <label class="psl">Project Name</label><input class="psName" id="psName" maxlength="40" value="${esc(D.name)}">
+    <label class="psl">Background</label>
+    <div class="psBg"><canvas id="psCv"></canvas><div class="psBtns">
+      <button class="fcb" id="psPlaces" title="NWAOS places">🔖</button><button class="fcb" id="psCol" title="A color">🎨</button>
+      <button class="fcb" id="psPic" title="A picture">🖼️</button><button class="fcb" id="psCam" title="Take a photo">📷</button>
+      <button class="fcb" id="psPaper" title="Paper look">📜</button><input type="color" id="psColIn" hidden></div></div>
+    <label class="psl">Format</label>
+    <div class="psFmt"><button id="psSize"><span>Canvas Size</span><b>${sizeName ? sizeName[0] : ''} (${CW}×${CH})</b></button><button id="psFps"><span>Frames Per Second</span><b id="psFpsV">${D.fps} FPS</b></button></div>
+    <label class="psl">More</label>
+    <div class="fcList"><button class="fcLi" id="psStage"><span class="i">⤢</span><span class="t">Drawing area (room around the camera)</span><span class="ar">›</span></button>
+      <button class="fcLi" id="psMore"><span class="i">⚙️</span><span class="t">Pen and text settings (stabilizer, pressure)</span><span class="ar">›</span></button></div>
+    <button class="fcBig" id="psSave" disabled>Save Changes</button></div>`);
+  const q = x => b.querySelector(x), save = q('#psSave');
+  const sameBg = (x, y) => (x.color || '') === (y.color || '') && (x.img || null) === (y.img || null) && (x.src || null) === (y.src || null) && !!x.paper === !!y.paper;
+  const changed = () => { save.disabled = D.name.trim() === (P.name || '') && D.fps === P.fps && sameBg(D.bg, P.bg); };
+  // the background preview
+  const cv = q('#psCv'); cv.width = 560; cv.height = Math.round(560 * CH / CW);
+  const paintBg = async () => {
+    const g = cv.getContext('2d'); g.fillStyle = D.bg.color || '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    const src = D.bg.img ? URL.createObjectURL(D.bg.img) : D.bg.src;
+    if (src) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+      const k = Math.max(cv.width / im.width, cv.height / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, (cv.width - w) / 2, (cv.height - h) / 2, w, h); } catch {} if (D.bg.img) URL.revokeObjectURL(src); }
+    if (D.bg.paper) { g.fillStyle = g.createPattern(paperTex(), 'repeat'); g.fillRect(0, 0, cv.width, cv.height); }
+    q('#psPaper').classList.toggle('on', !!D.bg.paper); changed();
+  };
+  paintBg();
+  q('#psName').oninput = e => { D.name = e.target.value; changed(); };
+  q('#psPlaces').onclick = e => popMenu(e.currentTarget, [{ t: '⬜ Plain white', fn: () => { D.bg = { color: '#ffffff', img: null, src: null, paper: D.bg.paper }; paintBg(); } }]
+    .concat(BGS.map(([f, n]) => ({ t: '🏙️ ' + n, fn: () => { D.bg = { color: '#ffffff', img: null, src: `${IMG}bg/${f}`, paper: D.bg.paper }; paintBg(); } })))
+    .concat([{ t: '🔥 Lava Ball', fn: () => { D.bg = { color: '#ffffff', img: null, src: `${IMG}games/lava-ball.jpg`, paper: D.bg.paper }; paintBg(); } }]));
+  const ci = q('#psColIn'); ci.value = D.bg.color || '#ffffff';
+  q('#psCol').onclick = () => ci.click();
+  ci.oninput = () => { D.bg = { color: ci.value, img: null, src: null, paper: D.bg.paper }; paintBg(); };
+  const pic = capture => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (capture) i.setAttribute('capture', 'environment');
+    i.onchange = async () => { const f = i.files[0]; if (!f) return;
+      try { const im = await loadImg(f), k = Math.min(1, 2400 / Math.max(im.width, im.height)), c = newCv(Math.round(im.width * k), Math.round(im.height * k));
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); D.bg = { color: '#ffffff', img: await toBlob(c, 'image/jpeg', .9), src: null, paper: D.bg.paper }; paintBg(); }
+      catch { toast("Couldn't open that picture."); } };
+    i.click(); };
+  q('#psPic').onclick = () => pic(false); q('#psCam').onclick = () => pic(true);
+  q('#psPaper').onclick = () => { D.bg = { ...D.bg, paper: !D.bg.paper }; paintBg(); };
+  q('#psSize').onclick = () => toast('The canvas shape is picked when you make a new animation. Use ⤢ Drawing area for more room around it.', 4500);
+  q('#psFps').onclick = e => popMenu(e.currentTarget, [4, 6, 8, 10, 12, 15, 20, 24, 30, 60].map(n => ({ t: `${n} FPS`, on: n === D.fps, fn: () => { D.fps = n; q('#psFpsV').textContent = n + ' FPS'; changed(); } })));
+  q('#psStage').onclick = () => { b.close(); stageSheet(); };
+  q('#psMore').onclick = () => { b.close(); $('#setBtn').click(); };
+  save.onclick = () => run(async () => {
+    const bgChanged = !sameBg(D.bg, P.bg);
+    P.name = (D.name.trim() || 'My NWAOS Episode').slice(0, 40); $('#projName').textContent = P.name;
+    P.fps = D.fps; $('#fpsNum').textContent = P.fps;
+    if (bgChanged) { P.bg = D.bg; await loadBg(); staleAll(true); }
+    b.close(); renderTimeline(); draw(); await saveNow(); toast('✓ Saved');
+  });
 }

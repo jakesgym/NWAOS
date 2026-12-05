@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Make Your Own NWAOS Episode</title>
+<title>NWAOS Animation Maker</title>
+<meta name="apple-mobile-web-app-title" content="NWAOS Animation Maker">
 <meta name="description" content="Draw and animate your own NWAOS episode, frame by frame.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -213,7 +214,7 @@ input[type=range]{accent-color:var(--red)}
 <div id="app">
   <header class="top" id="topBar">
     <a class="tb" href="/" data-cid="home" title="Back to the NWAOS site">← NWAOS</a>
-    <div class="logo">MAKE YOUR OWN NWAOS EPISODE<small>animation studio</small></div>
+    <div class="logo">NWAOS ANIMATION MAKER<small>make your own episodes</small></div>
     <button class="tb pname" id="projBtn" data-cid="proj" title="Your animations">📁 <span id="projName">…</span></button>
     <div class="spacer"></div>
     <button class="tb lb" id="undoBtn" data-cid="undo" title="Undo (or tap with 2 fingers)"><b>↶</b><small>UNDO</small></button>
@@ -287,7 +288,7 @@ input[type=range]{accent-color:var(--red)}
 <div class="toast" id="toast"></div>
 <div id="sheets"></div>
 
-<link rel="stylesheet" href="flip.css?v=6">
+<link rel="stylesheet" href="flip.css?v=7">
 <link rel="stylesheet" href="tube.css?v=3">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -295,7 +296,7 @@ input[type=range]{accent-color:var(--red)}
 <script>
 'use strict';
 /* =====================================================================
-   MAKE YOUR OWN NWAOS EPISODE — a FlipaClip-style animation studio
+   NWAOS ANIMATION MAKER — a FlipaClip-style animation studio
    Saved on this device (IndexedDB "nwaos-animate").
 
    The drawing area (the "stage", SW x SH) is bigger than the camera
@@ -2983,7 +2984,14 @@ const FB = { apiKey: 'AIzaSyB5w-Jf6PyAUIVlRA7YrroTd3gokDiUIKE', authDomain: 'nwa
 const MODS = ['nwaosmaker372', 'bob'];
 let ME = null, fdb = null;
 try {
-  const app = firebase.initializeApp(FB); fdb = app.firestore();
+  // nwaos.com can switch to an admin's second account (DefinitelyNotAdmin273 / WimpyBob); that login is kept under the 'alt' app
+  const altOn = (() => { try { return localStorage.getItem('nwaos_mode') === 'alt'; } catch { return false; } })();
+  const app = altOn ? firebase.initializeApp(FB, 'alt') : firebase.initializeApp(FB); fdb = app.firestore();
+  // switched accounts on nwaos.com in another tab? follow it
+  const modeNow = () => { try { return localStorage.getItem('nwaos_mode') === 'alt'; } catch { return altOn; } };
+  const follow = () => { if (modeNow() !== altOn) run(async () => { await commit(); await saveNow(); location.reload(); }); };
+  addEventListener('storage', e => { if (e.key === 'nwaos_mode') follow(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') follow(); });
   app.auth().onAuthStateChanged(async u => {
     if (!u) { ME = null; galBadge(); return; }
     let name = (u.email || '').split('@')[0], status = 'new';
@@ -3349,7 +3357,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-04-1000';
+const BUILD = '2026-12-04-1745';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3369,7 +3377,7 @@ run(async () => {
   if (/[?&]gallery=1/.test(location.search)) { setTimeout(() => gallerySheet('all'), 300); if (first) await saveNow(); return; }
   if (first) {
     await saveNow();
-    sheet(`<h2>MAKE YOUR OWN NWAOS EPISODE! 🐌</h2>
+    sheet(`<h2>NWAOS ANIMATION MAKER! 🐌</h2>
       <p class="note">Draw a picture, tap ＋ for the next frame, draw it again a little different, then press ▶ to watch it move!</p>
       <p class="note">🧅 Onion skin shows the frame before in red, so you know where to draw next (hold 🧅 for settings).<br>
       🐌 CHARS has Eli's real NWAOS animations: make Piece 1 walk across your screen.<br>
@@ -3382,7 +3390,7 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=9"></script>
+<script src="flip.js?v=10"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>

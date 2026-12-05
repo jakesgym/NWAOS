@@ -247,3 +247,17 @@ body.fcHomeOn #fcHome{display:flex}
 .fcL{transition:transform .12s}.fcL.drag{transition:none}
 .placebar.fcpb{left:0;top:0;bottom:auto;transform:none;width:auto;border:0;box-shadow:0 3px 14px rgba(0,0,0,.25);padding:4px;flex-wrap:nowrap;gap:2px;border-radius:16px;justify-content:flex-start}
 .placebar.fcpb.vert{flex-direction:column}
+/* project settings */
+.ps .psl{display:block;color:var(--fcAcc);font:700 16px system-ui;margin:16px 0 8px}
+.ps .psName{width:100%;box-sizing:border-box;border:0;border-bottom:2px solid #ddd;font:600 30px system-ui;padding:4px 0 8px;outline:0;background:transparent}
+.ps .psName:focus{border-bottom-color:var(--fcAcc)}
+.psBg{position:relative;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.psBg canvas{display:block;width:100%}
+.psBtns{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.psBtns .fcb{font-size:20px;width:46px;height:42px}
+.psBtns .fcb.on{background:#e9f7ef}
+.psFmt{display:flex;border-top:1px solid #eee;border-bottom:1px solid #eee}
+.psFmt button{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:none;padding:14px 10px;font:600 15px system-ui;cursor:pointer;color:#2b2b2b}
+.psFmt button+button{border-left:1px solid #eee}
+.psFmt b{color:var(--fcAcc);font-weight:600}
+.ps .fcBig[disabled]{opacity:.35;cursor:default}
