@@ -979,6 +979,7 @@ function taskDone(p, id) {
   if (G.tut === 'emmett' && p.bot) return;   // Emmett tutorial: the computer workers can't win by tasks while you're learning
   if (p.emmett || !p.tasks.includes(id) || p.done.includes(id)) return;
   p.done.push(id);
+  if (+G.set.visual && TASKS[id] && TASKS[id].visual) for (const o of G.players) if (o.bot && o.alive && !o.emmett && o !== p && canSee(o, p)) { o.clearedL = o.clearedL || {}; o.clearedL[p.label] = TASKS[id].name.toLowerCase(); o.sus[p.id] = 0; }   // they SAW it: 100% a worker
   if (+G.set.visual) {   // visual tasks: everyone nearby sees it happen (with VISUAL TASKS off, nothing shows)
     if (id === 'doors') G.doorsLocked = 8;
     if (id === 'hug') G.hearts.push({ t: 0 });
@@ -989,6 +990,9 @@ function taskDone(p, id) {
 function startMeeting(by, why, body) {
   G.meetNo++; G.phase = 'meeting'; G.phaseT = +G.set.vote || EM.meetTime;
   G.meet = { no: G.meetNo, by: by.id, byLabel: by.label, why, body: body ? body.label : '', skin: !!(body && body.skin), snail: !!body && !body.skin && /snail/.test(baseOf(body.look)), votes: {}, chat: [], acc: [], rq: [], dead: G.deadLog.splice(0) };
+  if (G.meet.dead.some(d => d.skin)) for (const o of G.players) if (o.bot && o.alive && !o.emmett && o.clearedL) { let doubt = 0;
+      for (const l of Object.keys(o.clearedL)) if (Math.random() < 0.5) { delete o.clearedL[l]; doubt++; const q = G.players.find(x => x.alive && x.label === l); if (q) o.sus[q.id] = (o.sus[q.id] || 0) + 1; }
+      if (doubt && !G.meet.doubtSaid) { G.meet.doubtSaid = 1; G.meet.rq.push({ at: G.t + rnd(3, 6), id: o.id, t: pick(['That skin means Emmett changed his disguise... so nobody is really cleared now.', 'Hmm, the person I cleared might be Emmett now!', "Wait, if Emmett shapeshifted, I can't trust who I saw do a visual task..."]) }); } }
   for (const d of G.meet.dead) if (d.skin && d.who) { const em = G.players.find(q => q.id === d.who);   // they already suspected the person Emmett was disguised as
     for (const o of G.players) if (o.bot && o.alive && !o.emmett && em && (o.sus[em.id] || 0) >= 3) { G.meet.rq.push({ at: G.t + rnd(2, 5), id: o.id, t: pick([`I KNEW it was ${d.l} all along!`, `See? I told you ${d.l} was sus!`, `I knew it was them all along!`]) }); break; } }
   G.meet.dead = G.meet.dead.map(({ who, ...d }) => d);   // don't send who it really was
@@ -1084,12 +1088,12 @@ function botStep(p, dt) {
       p.think = 0.25;
       const crew = crewAlive();
       const A = aggro(), lone = crew.filter(v => v.inSlide == null && dist(v, p) < A.hunt && floorOf(v.y) === floorOf(p.y) && !crew.some(o => o !== v && (canSee(o, v, A.witness) || canSee(o, p, A.witness))))
-        .sort((a, b) => dist(a, p) - dist(b, p))[0];
+        .sort((a, b) => (dist(a, p) - (canCopy(p) && trusted(a) ? 8 : 0)) - (dist(b, p) - (canCopy(p) && trusted(b) ? 8 : 0)))[0];
       if (lone) {
         const lr = roomOf(lone.x, lone.y); if (lr && !lr.hall && lr === roomOf(p.x, p.y) && Math.random() < 0.03) doDoors(p);
         if (G.mode === 'emerge' && p.emerged <= 0 && dist(lone, p) < 3) doEmerge(p);
         if (dist(lone, p) < chompR() - 0.1 && los(p.x, p.y, lone.x, lone.y)) {
-          doChomp(p, p.kills >= 2 && !p.copiedOnce && Math.random() < 0.5); p.path = []; p.think = 1;
+          doChomp(p, canCopy(p) && Math.random() < (trusted(lone) ? 0.9 : 0.35)); p.path = []; p.think = 1;
           const s = MAP.slides.filter(s => floorOf(s.y) === floorOf(p.y)).sort((a, b) => dist(a, p) - dist(b, p))[0];
           if (s && dist(s, p) < 8 && Math.random() < 0.6) { p.path = pathTo(p, s.x, s.y); p.wantSlide = true; }
           return { x: 0, y: 0 };
@@ -1131,12 +1135,15 @@ function botStep(p, dt) {
   return { x: dx / d, y: dy / d };
 }
 // who to vote for: only with a real clue (saw them near the body, saw them chomp, or other people are saying it's them)
+const canCopy = p => p.kills >= 2 && !p.copiedOnce;
+const trusted = v => G.players.some(o => o.bot && o.alive && !o.emmett && o.clearedL && o.clearedL[v.label]);   // someone saw them do a visual task
 function voteScores(p) {
   const sc = {};
   for (const [id, s] of Object.entries(p.sus)) sc[id] = s;
   // what people said: one real person blaming someone is enough to convince them (computer players count a bit less)
   const by = {}; for (const a of G.meet.acc || []) if (a.by !== p.id && a.on !== p.id) (by[a.on] = by[a.on] || new Map()).set(a.by, a);
   for (const [id, m] of Object.entries(by)) for (const a of m.values()) sc[id] = (sc[id] || 0) + (a.def ? (a.h ? -5 : -2) : a.h ? 4 : 3);
+  for (const id in sc) { const q = G.players.find(o => o.id === id); if (q && p.clearedL && p.clearedL[q.label]) sc[id] = -50; }   // saw them do a visual task: never vote for them
   return sc;
 }
 function botVote(p) {
@@ -1458,6 +1465,8 @@ function addChat(p, text) {
   const t = cleanChat(text); if (!t) return;
   G.meet.chat.push({ w: p.label, t }); if (G.meet.chat.length > 40) G.meet.chat.shift();
   const a = accused(p, t);   // computer players listen to who people are blaming (or sticking up for)
+  for (const id of a.acc) { const q = G.players.find(o => o.id === id); const wit = q && G.players.find(o => o.bot && o.alive && o !== p && o !== q && o.clearedL && o.clearedL[q.label] && !(G.meet.vouched || {})[o.id + q.id]);
+    if (wit) { (G.meet.vouched = G.meet.vouched || {})[wit.id + q.id] = 1; G.meet.rq.push({ at: G.t + rnd(1.5, 3), id: wit.id, t: pick([`No way, I saw ${q.label} ${wit.clearedL[q.label]}! They're safe.`, `${q.label} is cleared! I watched them ${wit.clearedL[q.label]}.`]) }); } }
   for (const id of a.acc) G.meet.acc.push({ by: p.id, on: id, h: !p.bot || (p.emmett && p.blameId === id) });
   for (const id of a.def) G.meet.acc.push({ by: p.id, on: id, h: !p.bot, def: true });
   if (!p.bot) hearHuman(p, t);
