@@ -37,10 +37,13 @@ const FC_MORE_TOOLS = [['blur', '🌫️', 'Blur'], ['smudge', '👆', 'Smudge']
   ['camera', '🎥', 'Camera'], ['picker', '💧', 'Pick a color'], ['ruler', '📏', 'Ruler'], ['chars', '🐌', 'NWAOS characters']];
 const fcOn = () => document.body.classList.contains('fc');
 function fcTheme() {
-  const T = st.theme = Object.assign({ btn: '#ffffff', bg: '#f2f2f2', acc: '#3fb26f' }, st.theme || {});
+  const T = st.theme = Object.assign({ btn: '#ffffff', bg: '#f2f2f2', acc: 'auto' }, st.theme || {});
+  if (T.acc === '#3fb26f') T.acc = 'auto';   // the old green default: now the picked color follows the site's 🎨 colors
   const lum = h => { const [r, g, b] = fcHex2Rgb(h); return (r * 299 + g * 587 + b * 114) / 1000; };
   const bs = document.body.style;
-  bs.setProperty('--fcBtn', T.btn); bs.setProperty('--fcBg', T.bg); bs.setProperty('--fcAcc', T.acc);
+  bs.setProperty('--fcBtn', T.btn); bs.setProperty('--fcBg', T.bg);
+  if (T.acc === 'auto') { bs.removeProperty('--fcAcc'); bs.removeProperty('--fcAccTxt'); bs.removeProperty('--fcOnAcc'); }
+  else { bs.setProperty('--fcAcc', T.acc); bs.setProperty('--fcAccTxt', T.acc); bs.setProperty('--fcOnAcc', lum(T.acc) > 150 ? '#111' : '#fff'); }
   bs.setProperty('--fcInk', lum(T.btn) < 120 ? '#ffffff' : '#2b2b2b');
 }
 function fcSheet(html, onClose) { const b = sheet(html, onClose); b.querySelector('.sheet').classList.add('fcs'); return b; }
@@ -888,23 +891,23 @@ function fcTour() {
 
 /* ---------- customize: move buttons anywhere + colors ---------- */
 function fcCustomize() {
-  const T = st.theme, presets = [['Classic', '#ffffff', '#f2f2f2', '#3fb26f'], ['Night', '#2b2b2b', '#1a1a1a', '#3fb26f'], ['NWAOS', '#ffd400', '#fffdf3', '#ff3b30'], ['Red + green', '#18b84a', '#ff3b30', '#ffd400'], ['Ocean', '#e6f3ff', '#9fd3ff', '#2f6bff'], ['Candy', '#ffe0f0', '#ff6fb5', '#8b3cff']];
+  const T = st.theme, presets = [['NWAOS colors', '#ffffff', '#f2f2f2', 'auto'], ['Night', '#2b2b2b', '#1a1a1a', '#6fd6c2'], ['Grey', '#ffffff', '#a3a3a3', '#6fd6c2'], ['PuppetMaster8', '#ffd400', '#e3f4f4', '#0b7c7f'], ['FlipaClip green', '#ffffff', '#f2f2f2', '#3fb26f'], ['Red + green', '#18b84a', '#ff3b30', '#ffd400'], ['Ocean', '#e6f3ff', '#9fd3ff', '#2f6bff'], ['Candy', '#ffe0f0', '#ff6fb5', '#8b3cff']];
   const b = fcSheet(`${X}<h2>Customize screen</h2>
     <button class="fcBig" id="czMove" style="margin-top:4px">✋ Move buttons around</button>
     <p class="note">Drag any group of buttons anywhere (for example undo to the side or the top). Tap DONE when you're finished.</p>
     <h3>Colors</h3>
     <div class="fcSl"><label>Buttons</label><input type="color" id="czBtn" value="${T.btn}"></div>
     <div class="fcSl"><label>Background</label><input type="color" id="czBg" value="${T.bg}"></div>
-    <div class="fcSl"><label>Picked (green)</label><input type="color" id="czAcc" value="${T.acc}"></div>
+    <div class="fcSl"><label>Picked color</label><input type="color" id="czAcc" value="${T.acc === 'auto' ? '#6fd6c2' : T.acc}"></div>
     <div class="row">${presets.map(([n, a, c, d], k) => `<button class="tb sm" data-pr="${k}" style="background:${c};color:${a === '#2b2b2b' ? '#fff' : '#111'}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${a};border:1px solid #0003"></span> ${n}</button>`).join('')}</div>
     <h3>Put it back</h3><div class="row"><button class="tb sm" id="czRp">↺ BUTTONS BACK WHERE THEY WERE</button><button class="tb sm" id="czRc">↺ NORMAL COLORS</button></div>`);
   const set = (k, v) => { T[k] = v; saveSt(); fcTheme(); };
   b.querySelector('#czBtn').oninput = e => set('btn', e.target.value);
   b.querySelector('#czBg').oninput = e => set('bg', e.target.value);
   b.querySelector('#czAcc').oninput = e => set('acc', e.target.value);
-  b.querySelectorAll('[data-pr]').forEach(x => x.onclick = () => { const [, a, c, d] = presets[+x.dataset.pr]; Object.assign(T, { btn: a, bg: c, acc: d }); saveSt(); fcTheme(); b.querySelector('#czBtn').value = a; b.querySelector('#czBg').value = c; b.querySelector('#czAcc').value = d; });
+  b.querySelectorAll('[data-pr]').forEach(x => x.onclick = () => { const [, a, c, d] = presets[+x.dataset.pr]; Object.assign(T, { btn: a, bg: c, acc: d }); saveSt(); fcTheme(); b.querySelector('#czBtn').value = a; b.querySelector('#czBg').value = c; b.querySelector('#czAcc').value = d === 'auto' ? '#6fd6c2' : d; });
   b.querySelector('#czRp').onclick = () => { st.fcPos = {}; saveSt(); document.querySelectorAll('.fcg.moved').forEach(e => { e.classList.remove('moved'); e.style.left = e.style.top = ''; }); fcPlaceAll(); toast('Buttons are back.'); };
-  b.querySelector('#czRc').onclick = () => { Object.assign(T, { btn: '#ffffff', bg: '#f2f2f2', acc: '#3fb26f' }); saveSt(); fcTheme(); b.close(); };
+  b.querySelector('#czRc').onclick = () => { Object.assign(T, { btn: '#ffffff', bg: '#f2f2f2', acc: 'auto' }); saveSt(); fcTheme(); b.close(); };
   b.querySelector('#czMove').onclick = () => { b.close(); fcMoveMode(true); };
 }
 function fcMoveMode(on) {
