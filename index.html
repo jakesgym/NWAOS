@@ -1195,6 +1195,7 @@ body.ttt-full{overflow:hidden}
       <p class="form-note" id="profPfpNote"></p>
       <div class="quick-box" id="quickBox"></div>
       <div class="quick-box" id="nameBox"></div>
+      <div class="quick-box" id="altKeyBox" hidden></div>
       <div class="quick-box"><strong>🔐 LOGIN LOG</strong>
         <p class="form-note">Every time someone gets into this account (with the password or a quick sign-in code). See one you don't know? Change your code.</p>
         <button type="button" class="btn small white" id="logShow">SHOW LOGIN LOG</button><ul class="login-log" id="loginLog"></ul></div>
@@ -4209,6 +4210,32 @@ $('#logShow').addEventListener('click', async () => {
   } catch (e) { console.warn(e); ul.innerHTML = "<li>Couldn't load the log. Try again!</li>"; }
 });
 
+/* ---------- an admin's alt (DefinitelyNotAdmin273 / WimpyBob): make one-tap switching work on every device ----------
+   The switch button uses a saved copy of the alt's password. If none was ever saved, a new device (like the home screen app)
+   asks for it. Here, while signed in as the alt, the admin picks a NEW password (typed by them) and it gets saved for switching. */
+function renderAltKeyBox() {
+  const box = $('#altKeyBox'); if (!box) return;
+  box.hidden = !(altMode && creatorBehind && ME && ALT_NAMES.includes((ME.username || '').toLowerCase()));
+  if (box.hidden) return;
+  box.innerHTML = `<strong>🔑 SWITCH FROM ANY DEVICE</strong>
+    <p class="form-note">Does another device (like the home screen app) ask for ${esc(ME.username)}'s password when you switch? Pick a new password for ${esc(ME.username)} here. It gets saved, so switching is one tap on every device and you never have to type it.</p>
+    <form id="altKeyForm" autocomplete="off"><input type="password" id="altKey1" placeholder="New password (6+ letters)" autocomplete="new-password" style="max-width:220px">
+    <input type="password" id="altKey2" placeholder="Type it again" autocomplete="new-password" style="max-width:220px">
+    <button class="btn small green" type="submit">SAVE</button></form><p class="form-msg" id="altKeyMsg"></p>`;
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'altKeyForm') return; e.preventDefault();
+  const a = $('#altKey1').value, b = $('#altKey2').value, m = $('#altKeyMsg');
+  if (a.length < 6) return flash(m, 'At least 6 letters, please.', 'err');
+  if (a !== b) return flash(m, "Those two don't match.", 'err');
+  try { await altAuth.currentUser.updatePassword(a); }
+  catch (err) { return flash(m, err.code === 'auth/requires-recent-login' ? "This device signed in to " + ME.username + " too long ago, so Firebase won't let it change the password here. Tell Claude!" : "Couldn't change it. Try again!", 'err'); }
+  try { await firebase.app().firestore().collection('secret').doc(ALT_SECRET).set({ pw: a, updated: Date.now() }); }
+  catch (err) { console.warn(err); return flash(m, 'The password changed, but saving it for switching failed. Try once more!', 'err'); }
+  $('#altKey1').value = $('#altKey2').value = '';
+  flash(m, '✅ Saved! Switching now works on every device with one tap.', 'ok');
+});
+
 /* ---------- ASK FOR A NEW USERNAME (Eli says yes or no, once a month) ---------- */
 const MONTH = 30 * 24 * 3600 * 1000;
 const reqTime = r => r && r.time && r.time.toMillis ? r.time.toMillis() : 0;
@@ -4734,7 +4761,7 @@ function openProfile(uid) {
         <img src="${pfpSrc(p.id)}" alt=""><span>${esc(p.name)}</span>${open ? '' : `<small>🔒 ${esc(badgeById(p.badge).name)} badge</small>`}</button>`;
     }).join('');
     $('#profPfpNote').textContent = waiting ? 'You can pick one now. It shows on your posts once you\'re approved.' : '';
-    renderQuickBox(); renderNameBox(); $('#loginLog').innerHTML = '';
+    renderQuickBox(); renderNameBox(); renderAltKeyBox(); $('#loginLog').innerHTML = '';
     const q = quickMine(); if (q && q.pfp !== myPfp()) { q.pfp = myPfp(); quickSet(quickList().map(x => x.uid === q.uid ? q : x)); }
   }
   if (!$('#profileDialog').open) $('#profileDialog').showModal();
