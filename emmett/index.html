@@ -905,6 +905,36 @@ function planDoubleKill(byP, room) {
   if (!room) return false; G.dk = { room: room.id, until: G.t + 35 }; return room;
 }
 
+/* ---------- TASK DETECTIVES: computer workers watch people at tasks. They get suspicious when someone:
+   "feeds" the Egg (it doesn't eat), does a visual task and nothing happens, or stands at a task for way too long or too short. ---------- */
+const FAKE_WHY = { egg: 'They "fed" the Egg, but the Egg doesn\'t eat!', visual: 'They did a visual task and nothing happened!', long: 'They stood at a task forever and never finished it.', short: 'They "did" a task in like one second!' };
+function taskSpotAt(p) {
+  const egg = PENS.find(q => q.id === 'egg'); if (egg && Math.hypot(p.x - egg.x, p.y - (egg.y - 1)) < 1.1) return { id: 'egg', egg: true };
+  for (const [id, T] of Object.entries(TASKS)) if (Math.hypot(p.x - T.x, p.y - (T.y + 0.4)) < 1.1 && floorOf(p.y) === floorOf(T.y)) return { id, T };
+  return null;
+}
+function fakeCheck(dt) {
+  for (const p of G.players) {
+    if (!p.alive || p.copied || p.inSlide != null) { p.stand = null; continue; }
+    const spot = !p.moving ? taskSpotAt(p) : null;
+    if (spot && p.stand && p.stand.id === spot.id) { p.stand.t += dt;
+      // watchers: computer workers who can see them right now
+      for (const o of G.players) if (o.bot && o.alive && !o.emmett && o !== p && canSee(o, p)) p.stand.seen.add(o.id);
+      if (spot.egg && p.stand.t > 2.5 && !p.stand.judged) { p.stand.judged = 1; caughtFaking(p, 'egg', p.stand.seen); }
+    } else {
+      if (p.stand && !p.stand.judged) { const st = p.stand, T = TASKS[st.id], finished = p.done.length > st.done;
+        if (T && T.visual && +G.set.visual && st.t >= 3 && !finished) caughtFaking(p, 'visual', st.seen);
+        else if (T && !finished && st.t > 30) caughtFaking(p, 'long', st.seen, 2);
+        else if (T && finished === false && st.t > 0.6 && st.t < 1.4 && p.emmett && p.bot) caughtFaking(p, 'short', st.seen, 2); }
+      p.stand = spot ? { id: spot.id, t: 0, done: p.done.length, seen: new Set() } : null;
+    }
+  }
+}
+function caughtFaking(p, why, seen, pts = 6) {
+  for (const id of seen) { const o = G.players.find(q => q.id === id); if (!o || !o.alive) continue;
+    o.sus[p.id] = (o.sus[p.id] || 0) + pts; if (!o.fakeSeen || pts >= 6) o.fakeSeen = { id: p.id, why }; }
+}
+
 /* ---------- GHOST ROLES: when you become a ghost you get one (worker or Emmett) ---------- */
 function makeGhost(p) {   // the host picks which roles exist and how many ghosts get one
   if (p.gr || !G) return; const on = Object.keys(GROLES).filter(k => +G.set['gr_' + k]), have = G.players.filter(o => o.gr).length;
@@ -959,7 +989,7 @@ function startMeeting(by, why, body) {
     if (s && G.t - s.t < 25 && Math.hypot(s.x - body.x, s.y - body.y) < 4.5 && floorOf(s.y) === floorOf(body.y)) o.sus[q.id] = (o.sus[q.id] || 0) + (q === by ? 2 : 5);
   }
   const vk = (+G.set.vote || EM.meetTime) / EM.meetTime;   // computer players take longer with a longer vote time
-  for (const p of G.players) if (p.bot && p.alive) { p.voteAt = Math.min(rnd(12, 30) * vk, G.phaseT - 2); p.chatAt = p.blameId || Math.random() < 0.75 ? rnd(2, 10) : 99; p.chatted = 0; }
+  for (const p of G.players) if (p.bot && p.alive) { p.voteAt = Math.min(rnd(12, 30) * vk, G.phaseT - 2); p.chatAt = p.blameId || p.fakeSeen || Math.random() < 0.75 ? rnd(2, 10) : 99; p.chatted = 0; }
 }
 // if you're the only real person in the game, the vote waits until you've voted (or skipped)
 function soloWait() { const humans = G.players.filter(p => !p.bot); return humans.length === 1 && humans[0].alive && !G.meet.votes[humans[0].id]; }
@@ -1040,7 +1070,7 @@ function botStep(p, dt) {
       const A = aggro(), lone = crew.filter(v => v.inSlide == null && dist(v, p) < A.hunt && floorOf(v.y) === floorOf(p.y) && !crew.some(o => o !== v && (canSee(o, v, A.witness) || canSee(o, p, A.witness))))
         .sort((a, b) => dist(a, p) - dist(b, p))[0];
       if (lone) {
-        const lr = roomOf(lone.x, lone.y); if (lr && !lr.hall && lr === roomOf(p.x, p.y) && Math.random() < 0.08) doDoors(p);
+        const lr = roomOf(lone.x, lone.y); if (lr && !lr.hall && lr === roomOf(p.x, p.y) && Math.random() < 0.03) doDoors(p);
         if (G.mode === 'emerge' && p.emerged <= 0 && dist(lone, p) < 3) doEmerge(p);
         if (dist(lone, p) < chompR() - 0.1 && los(p.x, p.y, lone.x, lone.y)) {
           doChomp(p, p.kills >= 2 && !p.copiedOnce && Math.random() < 0.5); p.path = []; p.think = 1;
@@ -1130,7 +1160,7 @@ function step(dt) {
   if (G.phase === 'eject') { if (G.phaseT <= 0) { G.phase = 'tally'; G.phaseT = EM.tallyTime; } return; }
   if (G.phase === 'tally') { if (G.phaseT <= 0 || G.skipTally) { G.skipTally = false; if (G.win) { G.phase = 'over'; G.phaseT = 99; } else afterEject(); } return; }
   if (G.phase !== 'play') return;
-  sabStep(dt); ghostStep(dt); if (G.win) return;
+  sabStep(dt); ghostStep(dt); fakeCheck(dt); if (G.win) return;
   const speed = EM.speed * (G.set.speed || 1);
   for (const p of G.players) {
     let dir = { x: 0, y: 0 };
@@ -1457,6 +1487,8 @@ function botLine(p) {
   p.chatted = (p.chatted || 0) + 1;
   const room = roomOf(p.x, p.y).name, others = G.players.filter(o => o.alive && o !== p && !o.copied && !(p.emmett && o.emmett));
   let best = null, hi = 0; for (const [id, sc] of Object.entries(p.sus || {})) { const o = G.players.find(q => q.id === id); if (o && o.alive && !o.copied && sc > hi) { hi = sc; best = o; } }
+  const fk = !p.emmett && p.fakeSeen && G.players.find(o => o.id === p.fakeSeen.id && o.alive && !o.copied);
+  if (fk && p.chatted <= 2) { const why = p.fakeSeen.why; p.fakeSeen = null; return pick([`${fk.label} faked their task! ${FAKE_WHY[why]}`, `I saw ${fk.label} fake a task. ${FAKE_WHY[why]}`, `${fk.label} is sus. ${FAKE_WHY[why]}`]); }
   if (!p.emmett && best && hi >= 12) return pick([`I saw ${best.label} chomp someone!`, `It's ${best.label}! I saw it!`, `${best.label} is Emmett!`]);
   if (!p.emmett && best && hi >= 4) return pick([`I saw ${best.label} near the body.`, `${best.label} was right there!`, `${best.label} is sus.`, `Vote ${best.label}?`]);
   if (G.meet.skin && p.chatted === 1) return pick([`Emmett was inside that ${G.meet.body} skin!`, `So ${G.meet.body} was Emmett all along?!`, 'Who did Emmett turn into?']);
@@ -1670,7 +1702,7 @@ function botSChat(dt) {
           : pick(['I can go through walls now!', 'Being a ghost is kind of fun.', "Let's finish our tasks!", 'Boo!'])); } }
     else if (p.alive && p.emmett && emmAlive().length > 1 && G.phase === 'play') { if (p.eAt == null) p.eAt = G.t + rnd(15, 40);
       if (G.t >= p.eAt) { p.eAt = G.t + rnd(40, 80); const c = crewAlive().filter(o => !o.copied);
-        if (!G.dk && Math.random() < 0.3) { const room = planDoubleKill(p); if (room) { addSChat(p, 'e', pick([`Let's double kill in the ${room.name}!`, `Double kill time! Meet me in the ${room.name}.`])); continue; } }
+        if (!G.dk && Math.random() < 0.15) { const room = planDoubleKill(p); if (room) { addSChat(p, 'e', pick([`Let's double kill in the ${room.name}!`, `Double kill time! Meet me in the ${room.name}.`])); continue; } }
         const v = c.length && Math.random() < 0.25 ? pick(c) : null;
         if (v) { for (const e of emmAlive()) if (e.bot) e.blameId = v.id; addSChat(p, 'e', pick([`Let's blame ${v.label}.`, `Next vote, we all say it's ${v.label}.`])); }
         else addSChat(p, 'e', pick([`I'm going to the ${roomOf(p.x, p.y).name}.`, 'Wait for me to chomp first.', "Don't chomp near the cameras!", 'Meet me at a water slide.', 'Nobody suspects me yet 😈'])); } }
