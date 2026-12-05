@@ -84,6 +84,7 @@ function fcBuild() {
   rows.innerHTML = `<div class="fcHandle" id="fcHandle2"></div><div class="fcRowsIn" id="fcRowsIn"></div><div class="fcMini" id="fcMini" hidden><canvas id="fcMiniCv"></canvas>
     <div class="r"><button class="fcb acc" id="fcMiniPlay">${fcI('play')}</button><span class="fcTime" id="fcMiniT"></span><span style="flex:1"></span><button class="fcb" id="fcMiniX" title="Close">${fcI('x')}</button></div></div>`;
   stage.appendChild(rows);
+  const pk = document.createElement('img'); pk.id = 'fcPeekImg'; pk.hidden = true; pk.alt = ''; stage.insertBefore(pk, stage.children[1] || null);
   const lay = document.createElement('div'); lay.id = 'fcLayers'; document.body.appendChild(lay);
   const peek = document.createElement('div'); peek.id = 'fcPeek';
   peek.innerHTML = `<div class="fcHandle" id="fcHandle3" title="Pull up the bar"></div><button class="pk" id="fcPkAdd" title="New frame">＋</button><button class="pk acc" id="fcPkPlay" title="Play">${fcI('play')}</button>`;
@@ -117,7 +118,7 @@ function fcEvent(k, a) {
   else if (k === 'thumb') { fcThumb(a); fcRowsCol(a); fcLayerThumb(); }
   else if (k === 'ui') fcUI();
   else if (k === 'play') { fcPlayIc(a); fcFull(a && !(playing && playing.rec)); }
-  else if (k === 'pf') { fcMarkStrip(a); fcTimeSet(a); }
+  else if (k === 'pf') { fcMarkStrip(a, false); fcTimeSet(a); }
   else if (k === 'view') $('#fcFit').classList.toggle('hid', !V.custom);
 }
 function fcAll() { if (!P || !fcOn()) return; fcStrip(); fcRowsRender(); fcMark(); fcUI(); fcPlaceAll(); $('#fcFit').classList.toggle('hid', !V.custom); }
@@ -126,8 +127,9 @@ function fcAll() { if (!P || !fcOn()) return; fcStrip(); fcRowsRender(); fcMark(
 const fcFH = () => innerWidth < 700 ? 40 : 52, fcFW = () => Math.round(clamp(fcFH() * CW / CH, 30, 110));
 function fcStrip() {
   const s = $('#fcStrip'); if (!s) return; const w = fcFW();
-  s.innerHTML = P.frames.map((f, i) => `<button class="fcFr${i === cur.i ? ' on' : ''}" data-ff="${i}" style="width:${fcHoldW(f.hold)}px;height:${fcFH()}px">${f.url ? `<img src="${f.url}" alt="">` : ''}<b>${i + 1}</b>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
-    `<button class="fcAdd" id="fcAdd" style="width:${w}px;height:${fcFH()}px" title="New frame (hold for more)">＋</button>`;
+  const half = Math.max(0, s.clientWidth / 2 - w / 2); fcStripW = s.clientWidth;
+  s.innerHTML = `<i class="sp" style="flex:0 0 ${half}px"></i>` + P.frames.map((f, i) => `<button class="fcFr${i === cur.i ? ' on' : ''}" data-ff="${i}" style="width:${fcHoldW(f.hold)}px;height:${fcFH()}px">${f.url ? `<img src="${f.url}" alt="">` : ''}<b>${i + 1}</b>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
+    `<button class="fcAdd" id="fcAdd" style="width:${w}px;height:${fcFH()}px" title="New frame (hold for more)">＋</button><i class="sp" style="flex:0 0 ${Math.max(0, half - w - 6)}px"></i>`;
   s.querySelectorAll('[data-ff]').forEach(el => { el._held = onHold(el, () => frameMenu(+el.dataset.ff, el)); });
   const add = $('#fcAdd'); add._held = onHold(add, () => addMenu(add));
   fcStripBar();
@@ -157,18 +159,75 @@ function fcThumb(i) {
   el.innerHTML = (f.url ? `<img src="${f.url}" alt="">` : '') + `<b>${i + 1}</b>` + (f.hold > 1 ? `<u>×${f.hold}</u>` : '');
   if (i === cur.i) fcStripBar();
 }
-function fcMarkStrip(i) {
-  document.querySelectorAll('.fcFr.on').forEach(e => e.classList.remove('on'));
-  const el = document.querySelector(`.fcFr[data-ff="${i}"]`); if (!el) return; el.classList.add('on');
-  const s = $('#fcStrip'), l = el.offsetLeft - s.offsetLeft;
-  if (l < s.scrollLeft || l + el.offsetWidth > s.scrollLeft + s.clientWidth) s.scrollLeft = l - s.clientWidth / 2 + el.offsetWidth / 2;
+// the frame you're on always sits in the middle of the strip; slide the strip and whatever reaches the middle becomes the frame
+let fcStripW = 0, fcAuto = false, fcTouch = false, fcShown = -1, fcScT = 0, fcGoT = null, fcGoBusy = false;
+function fcStripOn(i) { document.querySelectorAll('.fcFr.on').forEach(e => e.classList.remove('on')); const el = document.querySelector(`.fcFr[data-ff="${i}"]`); if (el) el.classList.add('on'); return el; }
+function fcCenter(i, smooth) {
+  const s = $('#fcStrip'), el = document.querySelector(`.fcFr[data-ff="${i}"]`); if (!s || !el || !s.clientWidth) return;
+  if (Math.abs(s.clientWidth - fcStripW) > 2) { fcStrip(); return fcCenter(i, false); }   // the bar changed size: fix the room at the ends
+  const sr = s.getBoundingClientRect(), er = el.getBoundingClientRect(), d = (er.left + er.width / 2) - (sr.left + sr.width / 2);
+  if (Math.abs(d) < 1.5) return;
+  fcAuto = true; clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 220);
+  try { s.scrollTo({ left: s.scrollLeft + d, behavior: smooth ? 'smooth' : 'auto' }); } catch { s.scrollLeft += d; }
 }
+function fcMarkStrip(i, smooth) {
+  fcShown = i; if (!fcStripOn(i)) return;
+  if (!fcTouch) fcCenter(i, smooth);
+}
+function fcNearest() {
+  const s = $('#fcStrip'), mid = s.scrollLeft + s.clientWidth / 2, base = s.offsetLeft; let best = cur.i, bd = 1e9;
+  s.querySelectorAll('.fcFr').forEach(el => { const c = el.offsetLeft - base + el.offsetWidth / 2, d = Math.abs(c - mid); if (d < bd) { bd = d; best = +el.dataset.ff; } });
+  return best;
+}
+function fcScroll() {
+  clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130);
+  if (fcAuto || playing || !P) return;
+  const i = fcNearest(); if (i === fcShown) return;
+  fcShown = i; fcStripOn(i); fcPeekShow(i); fcTimeSet(i);
+}
+function fcScrollEnd() {
+  if (fcAuto) { fcAuto = false; return; }
+  if (playing || !P) return;
+  if (fcTouch) { fcScT = setTimeout(fcScrollEnd, 130); const i = fcNearest(); if (i !== cur.i || fcGoT !== null) fcGo(i); return; }
+  const i = fcNearest(); if (i !== cur.i || fcGoT !== null) fcGo(i); else fcCenter(i, true);
+}
+// go to a frame: show its picture right away, then load it for drawing (quick taps don't pile up)
+function fcGo(i) {
+  if (!P || playing) return;
+  fcGoT = i; fcShown = i; fcStripOn(i); fcPeekShow(i); fcTimeSet(i);
+  if (fcGoBusy) return; fcGoBusy = true;
+  run(async () => {
+    try { while (fcGoT !== null) { const t = fcGoT; fcGoT = null; if (t !== cur.i) await goTo(t); } }
+    finally { fcGoBusy = false; fcGoT = null; fcPeekHide(); if (!fcTouch) fcCenter(cur.i, true); }
+  });
+}
+const fcViewUrls = new Map();
+function fcViewUrl(b) {
+  let u = fcViewUrls.get(b); if (u) return u;
+  u = URL.createObjectURL(b); fcViewUrls.set(b, u);
+  if (fcViewUrls.size > 24) { const [k, old] = fcViewUrls.entries().next().value; fcViewUrls.delete(k); setTimeout(() => URL.revokeObjectURL(old), 3000); }
+  return u;
+}
+function fcPeekShow(i) {
+  const im = $('#fcPeekImg'), f = P.frames[i]; if (!im) return;
+  if (i === cur.i || !f) return fcPeekHide();
+  const src = f.view ? fcViewUrl(f.view) : f.url; if (!src) return fcPeekHide();
+  const cb = camBox(f), cx = V.w / 2, cy = V.h / 2;
+  im.style.width = cb.w + 'px'; im.style.height = cb.h + 'px';
+  im.style.transform = `translate(${cx}px,${cy}px) rotate(${V.r}rad) translate(${-cx}px,${-cy}px) translate(${V.ox}px,${V.oy}px) scale(${V.s}) translate(${cb.x}px,${cb.y}px)`;
+  if (im.dataset.src !== src) { im.dataset.src = src; im.src = src; }
+  im.hidden = false;
+}
+function fcPeekHide() { const im = $('#fcPeekImg'); if (im) im.hidden = true; }
 function fcTimeTxt(i) {
   const t = ticksBefore(i), fps = P.fps || 12, sec = Math.floor(t / fps), fr = t % fps + 1;
   return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}.${String(fr).padStart(2, '0')}`;
 }
 function fcTimeSet(i) { const t = fcTimeTxt(i); $('#fcTime').textContent = t; $('#fcTime2').textContent = t; const m = $('#fcMiniT'); if (m && !fcMiniP) m.textContent = t; }
-function fcMark() { fcMarkStrip(cur.i); fcTimeSet(cur.i); fcLayerThumb(); fcMiniShow(cur.i); }
+function fcMark() {
+  if (fcGoT !== null) return;   // still flipping: the strip follows your finger, not the loading
+  fcPeekHide(); fcMarkStrip(cur.i, !playing); fcTimeSet(cur.i); fcLayerThumb(); fcMiniShow(cur.i);
+}
 function fcPlayIc(on) {
   const ic = fcI(on ? 'stop' : 'play');
   $('#fcPlay').innerHTML = ic; document.querySelector('[data-pf="play"]').innerHTML = ic;
@@ -916,8 +975,8 @@ function fcWire() {
   $('#fcDots').onclick = fcDots;
   $('#fcUndo').onclick = undo; $('#fcRedo').onclick = redo;
   $('#fcLayer').onclick = fcLayersOpen;
-  $('#fcFirst').onclick = () => { if (!playing && cur.i > 0) run(() => goTo(0)); };
-  $('#fcLast').onclick = () => { if (!playing && cur.i < P.frames.length - 1) run(() => goTo(P.frames.length - 1)); };
+  $('#fcFirst').onclick = () => { if (!playing && cur.i > 0) fcGo(0); };
+  $('#fcLast').onclick = () => { if (!playing && cur.i < P.frames.length - 1) fcGo(P.frames.length - 1); };
   $('#fcPlay').onclick = togglePlay;
   $('#fcMedia').onclick = e => fcMediaMenu(e.currentTarget);
   $('#fcAudio').onclick = e => fcAudioMenu(e.currentTarget);
@@ -926,8 +985,14 @@ function fcWire() {
     const a = e.target.closest('#fcAdd'); if (a) { if (a._held && a._held()) return; return addFrame(st.addMode || 'empty'); }
     const b = e.target.closest('[data-ff]'); if (!b || playing) return; if (b._held && b._held()) return;
     const i = +b.dataset.ff; if (dblTap('ff' + i)) return frameMenu(i, b);
-    if (i !== cur.i) run(() => goTo(i));
+    if (i !== cur.i) fcGo(i); else fcCenter(i, true);
   });
+  const strip = $('#fcStrip');
+  strip.addEventListener('scroll', fcScroll, { passive: true });
+  strip.addEventListener('touchstart', () => { fcTouch = true; fcAuto = false; }, { passive: true });
+  const tEnd = () => { fcTouch = false; clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130); };
+  strip.addEventListener('touchend', tEnd, { passive: true }); strip.addEventListener('touchcancel', tEnd, { passive: true });
+  $('#view').addEventListener('pointerdown', fcPeekHide, true);
   document.querySelectorAll('[data-fct]').forEach(b => b.onclick = () => fcToolTap(b.dataset.fct, b));
   $('#fcMoreT').onclick = e => popMenu(e.currentTarget, FC_MORE_TOOLS.map(([k, ic, n]) => ({ t: `${ic} ${n}`, on: st.tool === k, fn: () => fcToolTap(k, $('#fcMoreT')) })));
   fcGripWire($('#fcTools'), 'tools'); fcGripWire($('#fcPF'), 'pf');
@@ -1066,28 +1131,32 @@ function fcPlaceBar(p, bar) {
 }
 
 /* ---------- project settings (like FlipaClip's): name, background, format, then Save Changes ---------- */
-function fcProjectSheet() {
-  const D = { name: P.name || '', fps: P.fps || 12, bg: { ...P.bg } };
-  const sizeName = Object.entries(SIZES).find(([, [w, h]]) => w === CW && h === CH);
+function fcProjectSheet(isNew) {
+  isNew = isNew === true;
+  const D = isNew ? { name: '', fps: st.newFps || 12, bg: { color: '#ffffff', img: null, src: null, paper: !!st.newPaper }, size: st.newSize || '16:9' } : { name: P.name || '', fps: P.fps || 12, bg: { ...P.bg } };
+  const pw = () => isNew ? SIZES[D.size][0] : CW, ph = () => isNew ? SIZES[D.size][1] : CH;
+  const sizeLbl = k => ({ '16:9': 'YouTube (16:9)', '4:3': 'Old TV (4:3)', '1:1': 'Square (1:1)', '9:16': 'Shorts (9:16)' }[k] || k);
+  const sizeName = isNew ? [D.size] : Object.entries(SIZES).find(([, [w, h]]) => w === CW && h === CH);
   const b = fcSheet(`${X}<div class="ps">
-    <label class="psl">Project Name</label><input class="psName" id="psName" maxlength="40" value="${esc(D.name)}">
+    <label class="psl">Project Name</label><input class="psName" id="psName" maxlength="40" value="${esc(D.name)}" placeholder="My NWAOS Episode">
     <label class="psl">Background</label>
     <div class="psBg"><canvas id="psCv"></canvas><div class="psBtns">
       <button class="fcb" id="psPlaces" title="NWAOS places">🔖</button><button class="fcb" id="psCol" title="A color">🎨</button>
       <button class="fcb" id="psPic" title="A picture">🖼️</button><button class="fcb" id="psCam" title="Take a photo">📷</button>
       <button class="fcb" id="psPaper" title="Paper look">📜</button><input type="color" id="psColIn" hidden></div></div>
     <label class="psl">Format</label>
-    <div class="psFmt"><button id="psSize"><span>Canvas Size</span><b>${sizeName ? sizeName[0] : ''} (${CW}×${CH})</b></button><button id="psFps"><span>Frames Per Second</span><b id="psFpsV">${D.fps} FPS</b></button></div>
-    <label class="psl">More</label>
+    <div class="psFmt"><button id="psSize"><span>Canvas Size</span><b id="psSizeV">${sizeName ? sizeLbl(sizeName[0]) : CW + '×' + CH}</b></button><button id="psFps"><span>Frames Per Second</span><b id="psFpsV">${D.fps} FPS</b></button></div>
+    ${isNew ? '' : `<label class="psl">More</label>
     <div class="fcList"><button class="fcLi" id="psStage"><span class="i">⤢</span><span class="t">Drawing area (room around the camera)</span><span class="ar">›</span></button>
-      <button class="fcLi" id="psMore"><span class="i">⚙️</span><span class="t">Pen and text settings (stabilizer, pressure)</span><span class="ar">›</span></button></div>
-    <button class="fcBig" id="psSave" disabled>Save Changes</button></div>`);
+      <button class="fcLi" id="psMore"><span class="i">⚙️</span><span class="t">Pen and text settings (stabilizer, pressure)</span><span class="ar">›</span></button></div>`}
+    <button class="fcBig" id="psSave" ${isNew ? '' : 'disabled'}>${isNew ? 'Create Project' : 'Save Changes'}</button></div>`);
   const q = x => b.querySelector(x), save = q('#psSave');
   const sameBg = (x, y) => (x.color || '') === (y.color || '') && (x.img || null) === (y.img || null) && (x.src || null) === (y.src || null) && !!x.paper === !!y.paper;
-  const changed = () => { save.disabled = D.name.trim() === (P.name || '') && D.fps === P.fps && sameBg(D.bg, P.bg); };
+  const changed = () => { if (isNew) return; save.disabled = D.name.trim() === (P.name || '') && D.fps === P.fps && sameBg(D.bg, P.bg); };
   // the background preview
-  const cv = q('#psCv'); cv.width = 560; cv.height = Math.round(560 * CH / CW);
+  const cv = q('#psCv');
   const paintBg = async () => {
+    cv.width = 560; cv.height = Math.round(560 * ph() / pw()); cv.style.maxHeight = '300px'; cv.style.objectFit = 'cover';
     const g = cv.getContext('2d'); g.fillStyle = D.bg.color || '#fff'; g.fillRect(0, 0, cv.width, cv.height);
     const src = D.bg.img ? URL.createObjectURL(D.bg.img) : D.bg.src;
     if (src) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
@@ -1111,10 +1180,12 @@ function fcProjectSheet() {
     i.click(); };
   q('#psPic').onclick = () => pic(false); q('#psCam').onclick = () => pic(true);
   q('#psPaper').onclick = () => { D.bg = { ...D.bg, paper: !D.bg.paper }; paintBg(); };
-  q('#psSize').onclick = () => toast('The canvas shape is picked when you make a new animation. Use ⤢ Drawing area for more room around it.', 4500);
+  q('#psSize').onclick = e => isNew ? popMenu(e.currentTarget, Object.keys(SIZES).map(k => ({ t: sizeLbl(k), on: k === D.size, fn: () => { D.size = k; q('#psSizeV').textContent = sizeLbl(k); paintBg(); } }))) : toast('The canvas shape is picked when you make a new animation. Use ⤢ Drawing area for more room around it.', 4500);
   q('#psFps').onclick = e => popMenu(e.currentTarget, [4, 6, 8, 10, 12, 15, 20, 24, 30, 60].map(n => ({ t: `${n} FPS`, on: n === D.fps, fn: () => { D.fps = n; q('#psFpsV').textContent = n + ' FPS'; changed(); } })));
-  q('#psStage').onclick = () => { b.close(); stageSheet(); };
-  q('#psMore').onclick = () => { b.close(); $('#setBtn').click(); };
+  if (!isNew) { q('#psStage').onclick = () => { b.close(); stageSheet(); };
+    q('#psMore').onclick = () => { b.close(); $('#setBtn').click(); }; }
+  if (isNew) { save.onclick = () => { b.close(); st.newFps = D.fps; st.newSize = D.size; st.newPaper = !!D.bg.paper; saveSt();
+    const pr = blankProject(D.name.trim() || 'My NWAOS Episode', D.size); pr.fps = D.fps; pr.bg = { ...D.bg }; run(() => openProject(pr).then(saveNow)); }; return; }
   save.onclick = () => run(async () => {
     const bgChanged = !sameBg(D.bg, P.bg);
     P.name = (D.name.trim() || 'My NWAOS Episode').slice(0, 40); $('#projName').textContent = P.name;
@@ -1123,3 +1194,7 @@ function fcProjectSheet() {
     b.close(); renderTimeline(); draw(); await saveNow(); toast('✓ Saved');
   });
 }
+
+// the green ＋ (new animation) uses the same clean card as project settings
+{ const _newSheet = newSheet; newSheet = function () { return fcOn() ? fcProjectSheet(true) : _newSheet(); }; }
+addEventListener('resize', () => requestAnimationFrame(() => { if (P && fcOn() && !playing) fcCenter(cur.i, false); }));

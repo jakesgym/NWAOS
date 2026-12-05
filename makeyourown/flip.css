@@ -261,3 +261,14 @@ body.fcHomeOn #fcHome{display:flex}
 .psFmt button+button{border-left:1px solid #eee}
 .psFmt b{color:var(--fcAcc);font-weight:600}
 .ps .fcBig[disabled]{opacity:.35;cursor:default}
+/* snappier feel */
+.fcb{transition:transform .06s,filter .06s}.fcb:active{transform:scale(.9)}
+.fcFr:active,.fcAdd:active,.htile:active .th,.pk:active,.hplus:active{transform:scale(.95)}
+.fcFr,.fcAdd,.htile .th{transition:transform .06s}
+.fcStrip{scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.fcStrip::-webkit-scrollbar{display:none}
+.fcStrip .sp{display:block;height:1px}
+.fcFr.on{box-shadow:0 0 0 2px var(--fcAcc);transform:scale(1.06)}
+#fcPeekImg{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:1;max-width:none;object-fit:fill}
+#fcPeekImg[hidden]{display:none}
+.fcg.frames{position:relative}
+.ps .psName::placeholder{color:#c8c8c8;opacity:1}

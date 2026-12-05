@@ -157,7 +157,7 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .fr.add small{position:absolute;bottom:1px;font-size:7px;font-family:var(--title);white-space:nowrap}
 
 /* sheets (pop-up panels) */
-.back{position:fixed;inset:0;background:rgba(17,17,17,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
+.back{animation:fadeIn .1s ease-out;position:fixed;inset:0;background:rgba(17,17,17,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
 .sheet{background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);width:min(100%,600px);max-height:88vh;overflow:auto;padding:16px 18px}
 .sheet h2{font-family:var(--title);font-weight:900;font-size:20px;margin:0 0 4px}
 .sheet h3{font-family:var(--title);font-weight:900;font-size:12px;margin:14px 0 6px}
@@ -206,7 +206,10 @@ input[type=range]{accent-color:var(--red)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}
 .kv>label{font-family:var(--title);font-weight:700;font-size:10px}
 .kv input[type=range]{width:100%}
-.menu{position:fixed;z-index:60;background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:6px;display:flex;flex-direction:column;gap:5px;min-width:200px}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes popIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.back>.sheet{animation:popIn .12s ease-out}
+.tb:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.menu{animation:popIn .09s ease-out;position:fixed;z-index:60;background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:6px;display:flex;flex-direction:column;gap:5px;min-width:200px}
 .menu .tb{justify-content:flex-start;box-shadow:none;min-height:36px;font-size:12px}
 </style>
 </head>
@@ -288,7 +291,7 @@ input[type=range]{accent-color:var(--red)}
 <div class="toast" id="toast"></div>
 <div id="sheets"></div>
 
-<link rel="stylesheet" href="flip.css?v=7">
+<link rel="stylesheet" href="flip.css?v=8">
 <link rel="stylesheet" href="tube.css?v=3">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -336,7 +339,13 @@ async function decode(blob) {          // fast picture decoding (falls back to <
 }
 const imgCache = new Map();
 function cachedImg(src) { if (!imgCache.has(src)) imgCache.set(src, loadImg(src)); return imgCache.get(src); }
+let emptyCv = null;
 function isEmpty(cv) {
+  try {
+    if (!emptyCv) { emptyCv = document.createElement('canvas'); emptyCv.width = 96; emptyCv.height = 96; }
+    const eg = emptyCv.getContext('2d', { willReadFrequently: true }); eg.clearRect(0, 0, 96, 96); eg.drawImage(cv, 0, 0, 96, 96);
+    const sd = eg.getImageData(0, 0, 96, 96).data; for (let i = 3; i < sd.length; i += 4) if (sd[i]) return false;
+  } catch {}
   const d = ctx2(cv).getImageData(0, 0, cv.width, cv.height).data;
   for (let i = 3; i < d.length; i += 64) if (d[i]) return false;
   for (let i = 3; i < d.length; i += 4) if (d[i]) return false;
@@ -603,7 +612,7 @@ async function commit() {
   updateThumb(cur.i); renderSide(); saveSoon();
 }
 let commitT = 0;
-function commitSoon() { clearTimeout(commitT); commitT = setTimeout(() => run(commit), 500); }
+function commitSoon() { clearTimeout(commitT); commitT = setTimeout(() => { if (stroke || (typeof ptrs !== 'undefined' && ptrs.size)) return commitSoon(); run(commit); }, 700); }
 function markDirty(id) { cur.dirty.add(id); commitSoon(); }
 
 // load the layers of any frame into canvases (for frames you're not on)
@@ -3357,7 +3366,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-04-1745';
+const BUILD = '2026-12-04-2300';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3390,7 +3399,7 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=10"></script>
+<script src="flip.js?v=11"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>
