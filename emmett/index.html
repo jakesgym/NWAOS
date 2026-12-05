@@ -908,7 +908,11 @@ function planDoubleKill(byP, room) {
 
 /* ---------- TASK DETECTIVES: computer workers watch people at tasks. They get suspicious when someone:
    "feeds" the Egg (it doesn't eat), does a visual task and nothing happens, or stands at a task for way too long or too short. ---------- */
-const FAKE_WHY = { egg: 'They "fed" the Egg, but the Egg doesn\'t eat!', visual: 'They did a visual task and nothing happened!', long: 'They stood at a task forever and never finished it.', slow: 'They took SO long at that task...', short: 'They "did" a task in like one second!' };
+const FAKE_WHY = { egg: 'They "fed" the Egg, but the Egg doesn\'t eat!', visual: 'They did a visual task and nothing happened!', long: 'They stood at a task forever and never finished it.', slow: 'They took SO long at that task...', drift: 'They were "doing" a task but standing way off to the side of it!', short: 'They "did" a task in like one second!' };
+function driftSpotAt(p) {   // standing still a bit too far from a task to really be doing it
+  for (const [id, T] of Object.entries(TASKS)) { const d = Math.hypot(p.x - T.x, p.y - (T.y + 0.4)); if (d > 1.55 && d < 2.3 && floorOf(p.y) === floorOf(T.y) && los(p.x, p.y, T.x, T.y)) return id; }
+  return null;
+}
 function taskSpotAt(p) {
   const egg = PENS.find(q => q.id === 'egg'); if (egg && Math.hypot(p.x - egg.x, p.y - (egg.y - 1)) < 1.1) return { id: 'egg', egg: true };
   for (const [id, T] of Object.entries(TASKS)) if (Math.hypot(p.x - T.x, p.y - (T.y + 0.4)) < 1.1 && floorOf(p.y) === floorOf(T.y)) return { id, T };
@@ -918,6 +922,10 @@ function fakeCheck(dt) {
   for (const p of G.players) {
     if (!p.alive || p.copied || p.inSlide != null) { p.stand = null; continue; }
     const spot = !p.moving ? taskSpotAt(p) : null;
+    // big drift: standing still next to a task (but too far to use it) for a while, while someone watches
+    const drift = !p.moving && !spot && p.bot ? driftSpotAt(p) : null;
+    if (drift && p.taskT > 0) { p.driftT = (p.driftT || 0) + dt; if (p.driftT > 3 && !p.driftSaid) { p.driftSaid = 1; const seen = new Set(G.players.filter(o => o.bot && o.alive && !o.emmett && o !== p && canSee(o, p, 4)).map(o => o.id)); caughtFaking(p, 'drift', seen, 4); } }
+    else if (p.moving) { p.driftT = 0; p.driftSaid = 0; }
     if (spot && p.stand && p.stand.id === spot.id) { p.stand.t += dt;
       // watchers: computer workers who can see them right now
       for (const o of G.players) if (o.bot && o.alive && !o.emmett && o !== p && canSee(o, p)) p.stand.seen.add(o.id);
@@ -1101,7 +1109,10 @@ function botStep(p, dt) {
     else { let spot = TASKS[id]; if (id === 'feed' && p.bread) spot = pick(FEED());
       if (p.emmett && id === 'feed' && Math.random() < 0.6) { const egg = PENS.find(q => q.id === 'egg'); if (egg) { spot = egg; p.bread = true; } }   // computer Emmetts sometimes "feed" the Egg (a giveaway!)
       const ty = id === 'feed' && p.bread ? spot.y - 1 : spot.y + 0.4;
-      p.path = route(p, spot.x + rnd(-0.3, 0.3), ty); p.curTask = id; }
+      let tx = spot.x + rnd(-0.3, 0.3), tyy = ty;
+      // computer Emmetts usually stand right on the task... but sometimes drift off to the side (look closely!)
+      if (p.emmett && Math.random() < 0.2) for (let k = 0; k < 8; k++) { const a = Math.random() * Math.PI * 2, d = rnd(1.6, 2.1), x = spot.x + Math.cos(a) * d, y = ty + Math.sin(a) * d * 0.6; if (isWalk(x, y) && freeAt(x, y, EM.r)) { tx = x; tyy = y; break; } }
+      p.path = route(p, tx, tyy); p.curTask = id; }
   }
   if (!p.path.length) return { x: 0, y: 0 };
   const t = p.path[0];
