@@ -1990,6 +1990,8 @@ function showPage(name) {
   $('#nav').classList.remove('open');
   $('#menuBtn').setAttribute('aria-expanded', 'false');
   document.body.classList.toggle('on-hub', name === 'hub');
+  if (!showPage.title) showPage.title = document.title;
+  document.title = name === 'hub' ? "PuppetMaster8's Official Website" : showPage.title;
   if (name === 'hub') { if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
   else if (location.hash !== '#' + name) history[wasHub && showPage.ready ? 'pushState' : 'replaceState'](null, '', '#' + name);   // so Back goes to the PuppetMaster8 page
   const bg = (CONFIG.backgrounds || {})[name];
