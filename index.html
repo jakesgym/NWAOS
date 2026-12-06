@@ -8,7 +8,7 @@
 <meta name="description" content="The official fan site for NWAOS (No Way An Object Show): episodes, news, voting, fan theories and games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Space+Mono:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Space+Mono:wght@400;700&family=Patrick+Hand&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 /* =========================================================
    NWAOS FAN SITE — STYLES
@@ -358,6 +358,58 @@ footer p{margin:.3em 0}
 footer .linkish{background:none;border:0;color:#aaa;font:inherit;font-size:.8rem;text-decoration:underline;cursor:pointer}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* =========================================================
+   PUPPETMASTER8 HOME PAGE (the hub at nwaos.com/): solid teal and yellow
+   ========================================================= */
+#hub{--t1:#0b7c7f;--t2:#075456;--t3:#14a3a6;--t4:#7fd8d4;--y1:#ffd400;--y2:#fff08a;--y3:#e0a800;--px:'Press Start 2P',monospace}
+body.on-hub{background:#0b7c7f!important}
+body.on-hub .site-header,body.on-hub #scene,body.on-hub footer{display:none}
+body.on-hub main{max-width:none;padding:0;margin:0}
+#hub.active{display:block}
+.pm8{min-height:100vh;background:var(--t1);color:var(--y1);font-family:'Space Mono',monospace;padding:18px 16px 40px;
+  background-image:linear-gradient(var(--t2) 2px,transparent 2px),linear-gradient(90deg,var(--t2) 2px,transparent 2px);background-size:48px 48px;background-position:-2px -2px}
+.pm8-in{max-width:1000px;margin:0 auto}
+.pm8-hero{text-align:center;padding:10px 0 6px}
+.pm8-mascot{width:min(78vw,340px);height:auto;display:block;margin:0 auto;image-rendering:auto;filter:drop-shadow(8px 8px 0 var(--t2));animation:pm8bob 3s ease-in-out infinite}
+@keyframes pm8bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}
+.pm8-title{font-family:var(--px);font-weight:400;line-height:1.35;margin:18px 0 6px;color:var(--y1);text-shadow:4px 4px 0 var(--t2);font-size:clamp(1.15rem,4.6vw,2.4rem)}
+.pm8-title small{display:block;font-size:.5em;color:var(--y2);margin-bottom:10px;letter-spacing:.08em}
+.pm8-sub{color:var(--y2);margin:0 0 18px;font-size:.95rem}
+.pm8-acct{background:var(--y1);color:var(--t2);border:4px solid var(--t2);box-shadow:6px 6px 0 var(--t2);padding:16px;margin:0 auto 26px;max-width:640px;text-align:center}
+.pm8-acct h2{font-family:var(--px);font-weight:400;font-size:.85rem;line-height:1.5;margin:0 0 8px}
+.pm8-acct p{margin:0 0 12px;font-size:.92rem}
+.pm8-acct .pm8-who{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.pm8-acct .pm8-who img{width:44px;height:44px;border-radius:8px;border:3px solid var(--t2);background:#fff;object-fit:cover}
+.pm8-acct .pm8-who b{font-family:var(--px);font-size:.8rem;font-weight:400}
+.pm8-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pm8-btn{font-family:var(--px);font-size:.72rem;line-height:1.4;border:3px solid var(--t2);background:var(--t1);color:var(--y1);padding:12px 14px;cursor:pointer;text-decoration:none;display:inline-block;box-shadow:4px 4px 0 var(--t2);transition:transform .08s,box-shadow .08s}
+.pm8-btn:hover{background:var(--t3)}
+.pm8-btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--t2)}
+.pm8-btn.y{background:var(--y1);color:var(--t2)}
+.pm8-btn.y:hover{background:var(--y2)}
+.pm8-btn.dim{background:var(--t4);color:var(--t2)}
+.pm8-btn[disabled]{opacity:.6;cursor:default;transform:none;box-shadow:4px 4px 0 var(--t2)}
+.pm8-btn:focus-visible{outline:3px solid var(--y2);outline-offset:3px}
+.pm8-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.pm8-tile{border:4px solid var(--t2);box-shadow:6px 6px 0 var(--t2);padding:18px 16px;display:flex;flex-direction:column;gap:10px}
+.pm8-tile h3{font-family:var(--px);font-weight:400;font-size:.95rem;line-height:1.45;margin:0}
+.pm8-tile p{margin:0;font-size:.88rem;flex:1}
+.pm8-tile .ico{font-size:2rem;line-height:1}
+.pm8-tile.big{grid-column:1/-1}
+.pm8-tile.big h3{font-size:clamp(1rem,3vw,1.5rem)}
+.pm8-tile.s1{background:var(--y1);color:var(--t2)}
+.pm8-tile.s2{background:var(--t3);color:var(--y1)}
+.pm8-tile.s3{background:var(--y2);color:var(--t2)}
+.pm8-tile.s4{background:var(--t2);color:var(--y1);box-shadow:6px 6px 0 #043537;border-color:#043537}
+.pm8-tile.s5{background:var(--y3);color:var(--t2)}
+.pm8-tile.s4 .pm8-btn{border-color:#043537;box-shadow:4px 4px 0 #043537}
+.pm8-foot{text-align:center;color:var(--y2);font-size:.8rem;margin-top:32px}
+.pm8-foot img{width:28px;height:auto;vertical-align:middle;margin-right:6px}
+.pm8-note{font-size:.75rem;opacity:.85}
+body.on-hub #gate{background:rgba(7,84,86,.93)}
+@media (max-width:480px){.pm8-btn{font-size:.62rem;padding:11px 10px}.pm8-tile h3{font-size:.82rem}}
+.tab.to-hub{background:#0b7c7f;color:#ffd400}
+
 
 /* =========================================================
    HAND-DRAWN LOOK (PuppetMaster8: "make it feel more like NWAOS")
@@ -534,6 +586,7 @@ dialog.wide{width:min(94vw,620px)}
 @keyframes poof{to{transform:scale(2.4) rotate(25deg);opacity:0}}
 #toast{position:fixed;left:50%;bottom:22px;z-index:150;transform:translate(-50%,140%);background:var(--ink);color:var(--yellow);font-family:var(--font-title);font-weight:900;font-size:.85rem;padding:12px 16px;border-radius:var(--sketch);transition:transform .3s;max-width:calc(100% - 32px);text-align:center}
 #toast.show{transform:translate(-50%,0)}
+#toast:not(.show){opacity:0;pointer-events:none}
 .snail-toy.won #snailBtn img{width:300px;max-width:100%}
 .pending-pic{border:2px dashed var(--ink);border-radius:12px;padding:10px;margin:0 0 10px;background:#fff7a8}
 .pending-pic .post-img{max-width:320px;opacity:.85}
@@ -761,6 +814,7 @@ body.ttt-full{overflow:hidden}
     <button class="acct-btn" id="acctBtn" type="button">LOG IN</button>
     <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav">MENU</button>
     <nav class="nav" id="nav" aria-label="Main">
+      <button class="tab to-hub" data-tab="hub">◀ PUPPETMASTER8</button>
       <button class="tab" data-tab="home">HOME</button>
       <button class="tab" data-tab="episodes">EPISODES</button>
       <button class="tab" data-tab="characters">CHARACTERS</button>
@@ -770,13 +824,64 @@ body.ttt-full{overflow:hidden}
       <button class="tab" data-tab="fanart">FAN ART</button>
       <button class="tab" data-tab="music">MUSIC</button>
       <button class="tab" data-tab="games">GAMES</button>
-      <a class="tab" href="/makeyourown/" style="text-decoration:none">🎬 ANIMATION MAKER</a>
       <button class="tab" data-tab="leaders">LEADERBOARD</button>
     </nav>
   </div>
 </header>
 
 <main>
+
+  <!-- ================= PUPPETMASTER8 HOME (nwaos.com/) ================= -->
+  <section class="page" id="hub" aria-labelledby="hub-title">
+    <div class="pm8"><div class="pm8-in">
+      <div class="pm8-hero">
+        <img class="pm8-mascot" src="images/pm8/puppetmaster8.png" alt="PuppetMaster8, a happy teal arcade machine with a yellow face">
+        <h1 class="pm8-title" id="hub-title"><small>WELCOME TO</small>PUPPETMASTER8'S<br>OFFICIAL WEBSITE</h1>
+        <p class="pm8-sub">Games, animations and the NWAOS show. One account works for everything.</p>
+      </div>
+      <div class="pm8-acct" id="pm8Acct" aria-live="polite"></div>
+      <div class="pm8-grid">
+        <div class="pm8-tile big s1">
+          <div class="ico">🐌</div>
+          <h3>NWAOS: NO WAY AN OBJECT SHOW</h3>
+          <p>Episodes, characters, news, voting, theories, fan art, music, To The Top and Don't Touch the Lava Ball.</p>
+          <div class="pm8-row" style="justify-content:flex-start"><button class="pm8-btn" data-link="home">▶ GO TO NWAOS</button><button class="pm8-btn dim" data-link="games">🎮 TO THE TOP &amp; LAVA BALL</button></div>
+        </div>
+        <div class="pm8-tile s2">
+          <div class="ico">🎬</div>
+          <h3>ANIMATION STUDIO</h3>
+          <p>Make your own animations, then watch what everyone else made in the gallery.</p>
+          <div class="pm8-row" style="justify-content:flex-start"><a class="pm8-btn y" href="/makeyourown/">✏️ MAKE ONE</a><a class="pm8-btn y" href="/makeyourown/?gallery=1">🌍 GALLERY</a></div>
+        </div>
+        <div class="pm8-tile s3">
+          <div class="ico">🔬</div>
+          <h3>SEP FOUNDATION</h3>
+          <p>Contain the anomalies before they get out.</p>
+          <div class="pm8-row" style="justify-content:flex-start"><a class="pm8-btn" href="/sep/">SEP 1</a><a class="pm8-btn" href="/sep2/">SEP 2</a></div>
+          <p class="pm8-note">SEP 2 is for approved accounts.</p>
+        </div>
+        <div class="pm8-tile s4">
+          <div class="ico">🦷</div>
+          <h3>EMMETT DISGUISED</h3>
+          <p>The Crossover. Find who's in disguise.</p>
+          <div class="pm8-row" style="justify-content:flex-start"><a class="pm8-btn y" href="/emmett/">▶ PLAY</a></div>
+        </div>
+        <div class="pm8-tile s1">
+          <div class="ico">🏆</div>
+          <h3>GET THE TROPHY</h3>
+          <p>Get to the trophy. Easier said than done.</p>
+          <div class="pm8-row" style="justify-content:flex-start"><a class="pm8-btn" href="/trophy/">▶ PLAY</a></div>
+        </div>
+        <div class="pm8-tile s5">
+          <div class="ico">💎</div>
+          <h3>CREATCHY MERGE</h3>
+          <p>Mine crystals, summon Creatchies and merge them.</p>
+          <div class="pm8-row" style="justify-content:flex-start"><button class="pm8-btn" disabled>COMING SOON</button></div>
+        </div>
+      </div>
+      <p class="pm8-foot"><img src="images/pm8/puppetmaster8-icon.png" alt="">© <span id="pm8Year"></span> PuppetMaster8</p>
+    </div></div>
+  </section>
 
   <!-- ================= HOME ================= -->
   <section class="page" id="home" aria-labelledby="home-title">
@@ -797,17 +902,11 @@ body.ttt-full{overflow:hidden}
           <button class="btn red" data-link="episodes">▶ WATCH NOW</button>
           <button class="btn" data-link="vote" id="heroVoteBtn">★ VOTE</button>
           <button class="btn white" data-link="theories">✎ THEORIES</button>
-          <a class="btn yellow" href="/makeyourown/" style="text-decoration:none">🎬 NWAOS ANIMATION MAKER</a>
         </div>
       </div>
       <div class="box hero-art tilt-r" id="heroArt"></div>
     </div>
 
-    <!-- games you pinned from MORE NWAOS GAMES (only on your own home page) -->
-    <div class="box home-pins" id="homePins" hidden>
-      <h3>📌 YOUR GAMES</h3>
-      <div class="home-pins-list" id="homePinsList"></div>
-    </div>
 
     <div class="grid grid-2">
       <div class="box sticky-note">
@@ -1068,12 +1167,6 @@ body.ttt-full{overflow:hidden}
       </div>
     </div>
 
-    <!-- more NWAOS games that live at their own address -->
-    <div class="box more-games" id="moreGames">
-      <h3>MORE NWAOS GAMES</h3>
-      <p class="form-note">Tap 📌 to put a game on your home page, so you can jump right in from there.</p>
-      <div class="more-games-list" id="moreGamesList"></div>
-    </div>
 
     <!-- To The Top -->
     <div id="ttt" hidden>
@@ -1665,6 +1758,7 @@ document.addEventListener('click', e => {
   toast(i >= 0 ? 'Taken off your home page.' : '📌 Added to your home page!');
 });
 setTimeout(renderPins, 0);   // after the rest of the page's code has loaded
+setTimeout(renderHub, 0);
 function renderAll() { renderNews(); renderPoll(); renderComments(); updateAccountUI(); }
 
 // Live data everyone can see
@@ -1759,7 +1853,28 @@ function updateCreatorSide() {
   $('#switchBtn').title = back ? 'Back to admin' : 'Switch to ' + ALT_NAME;   // same grin picture both ways
 }
 
+function renderHub() {
+  const box = $('#pm8Acct'); if (!box) return;
+  const y = $('#pm8Year'); if (y) y.textContent = new Date().getFullYear();
+  if (!ME) {
+    box.innerHTML = `<h2>MAKE YOUR ACCOUNT HERE</h2><p>One account works on the whole website: NWAOS, the games and the Animation Studio. Use a made-up name, never your real one.</p>
+      <div class="pm8-row"><button class="pm8-btn" data-hub="signup">✨ MAKE AN ACCOUNT</button><button class="pm8-btn dim" data-hub="login">🔑 LOG IN</button></div>`;
+    return;
+  }
+  const st = ME.admin ? '⭐ Admin.' : ME.status === 'approved' ? '✅ Approved. You can post and play everything.'
+    : ME.status === 'banned' ? '🚫 This account is banned.' : '⏳ Waiting for PuppetMaster8 to approve your account. You can still play most games!';
+  box.innerHTML = `<div class="pm8-who"><img src="${pfpSrc(myPfp())}" alt=""><b>${esc(ME.username)}</b></div><p>${st}</p>
+    <div class="pm8-row"><button class="pm8-btn" data-hub="profile">👤 MY PROFILE</button><button class="pm8-btn dim" data-hub="logout">LOG OUT</button></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-hub]'); if (!b) return;
+  const a = b.dataset.hub;
+  if (a === 'signup' || a === 'login') { if (!auth) return toast('Accounts are offline right now. Try again later!'); openGate(a); }
+  else if (a === 'profile' && ME) openProfile(ME.uid);
+  else if (a === 'logout') logOut();
+});
 function updateAccountUI() {
+  renderHub();
   const b = $('#acctBtn'); if (!b) return;
   b.classList.toggle('in', !!ME && (ME.admin || ME.status === 'approved'));
   b.classList.toggle('waiting', !!ME && !ME.admin && ME.status !== 'approved');
@@ -1863,16 +1978,20 @@ const EP_COLORS = ['#ffd400', '#7ee0ff', '#ff9ad1', '#9dff8a', '#ffb066', '#c9b6
 /* =========================================================
    NAVIGATION (hash-based tabs)
    ========================================================= */
-const PAGES = ['home', 'episodes', 'characters', 'news', 'vote', 'theories', 'fanart', 'music', 'games', 'leaders'];
+const PAGES = ['hub', 'home', 'episodes', 'characters', 'news', 'vote', 'theories', 'fanart', 'music', 'games', 'leaders'];
 const voteLocked = () => (CONFIG.poll.status || 'open') === 'locked';
 function showPage(name) {
+  if (!name) name = 'hub';
   if (!PAGES.includes(name)) name = 'home';
+  const wasHub = document.body.classList.contains('on-hub');
   if (name === 'vote' && voteLocked()) name = 'home';
   $$('.page').forEach(p => p.classList.toggle('active', p.id === name));
   $$('.tab').forEach(t => t.setAttribute('aria-current', t.dataset.tab === name ? 'page' : 'false'));
   $('#nav').classList.remove('open');
   $('#menuBtn').setAttribute('aria-expanded', 'false');
-  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  document.body.classList.toggle('on-hub', name === 'hub');
+  if (name === 'hub') { if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
+  else if (location.hash !== '#' + name) history[wasHub && showPage.ready ? 'pushState' : 'replaceState'](null, '', '#' + name);   // so Back goes to the PuppetMaster8 page
   const bg = (CONFIG.backgrounds || {})[name];
   $('#scene').style.backgroundImage = bg ? `url("${bg}")` : 'none';
   if (name === 'leaders' && typeof renderLeaderboard === 'function') renderLeaderboard();
@@ -3077,6 +3196,9 @@ function openGate(mode = 'login') {
   $('#gateCode').autocomplete = signup ? 'new-password' : 'current-password';
   $('#gateMsg').textContent = '';
   renderQuickList();
+  const hub = document.body.classList.contains('on-hub');
+  $('#gateForm .logo-mark').textContent = hub ? 'PUPPETMASTER8' : 'NWAOS';
+  $('#gateForm > img').src = hub ? 'images/pm8/puppetmaster8.png' : 'images/giant-snail.png';
   $('#gate').hidden = false; document.body.classList.add('gated');
   setTimeout(() => $('#gateUser').focus(), 50);
 }
@@ -4893,7 +5015,7 @@ renderCharacters();
 renderSnailToy();
 renderFindBoard();
 placeHiders();
-showPage(location.hash.slice(1) || 'home');
+showPage(location.hash.slice(1) || 'hub');
 updateAccountUI();
 startLiveData();
 
