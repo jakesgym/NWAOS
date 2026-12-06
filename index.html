@@ -406,6 +406,8 @@ body.on-hub main{max-width:none;padding:0;margin:0}
 .pm8-foot{text-align:center;color:var(--y2);font-size:.8rem;margin-top:32px}
 .pm8-foot img{width:28px;height:auto;vertical-align:middle;margin-right:6px}
 .pm8-note{font-size:.75rem;opacity:.85}
+body:not(.nwaos-home) #moreGames,body:not(.nwaos-home) #homePins{display:none!important}
+.homepref-wrap{margin:14px 0 0}
 body.on-hub #gate{background:rgba(7,84,86,.93)}
 @media (max-width:480px){.pm8-btn{font-size:.62rem;padding:11px 10px}.pm8-tile h3{font-size:.82rem}}
 .tab.to-hub{background:#0b7c7f;color:#ffd400}
@@ -846,6 +848,7 @@ body.ttt-full{overflow:hidden}
           <h3>NWAOS: NO WAY AN OBJECT SHOW</h3>
           <p>Episodes, characters, news, voting, theories, fan art, music, To The Top and Don't Touch the Lava Ball.</p>
           <div class="pm8-row" style="justify-content:flex-start"><button class="pm8-btn" data-link="home">▶ GO TO NWAOS</button><button class="pm8-btn dim" data-link="games">🎮 TO THE TOP &amp; LAVA BALL</button></div>
+          <div class="pm8-row" style="justify-content:flex-start"><button class="pm8-btn y homepref-btn" data-homepref style="border-color:#075456">🏠 MAKE NWAOS MY HOME PAGE</button></div>
         </div>
         <div class="pm8-tile s2">
           <div class="ico">🎬</div>
@@ -907,6 +910,14 @@ body.ttt-full{overflow:hidden}
       <div class="box hero-art tilt-r" id="heroArt"></div>
     </div>
 
+
+    <p class="homepref-wrap"><button class="btn small white homepref-btn" data-homepref>🏠 MAKE NWAOS MY HOME PAGE</button></p>
+
+    <!-- games you pinned from MORE NWAOS GAMES (only on your own home page) -->
+    <div class="box home-pins" id="homePins" hidden>
+      <h3>📌 YOUR GAMES</h3>
+      <div class="home-pins-list" id="homePinsList"></div>
+    </div>
 
     <div class="grid grid-2">
       <div class="box sticky-note">
@@ -1167,6 +1178,13 @@ body.ttt-full{overflow:hidden}
       </div>
     </div>
 
+
+    <!-- more NWAOS games that live at their own address (only when NWAOS is your home page) -->
+    <div class="box more-games" id="moreGames">
+      <h3>MORE NWAOS GAMES</h3>
+      <p class="form-note">Tap 📌 to put a game on your home page, so you can jump right in from there.</p>
+      <div class="more-games-list" id="moreGamesList"></div>
+    </div>
 
     <!-- To The Top -->
     <div id="ttt" hidden>
@@ -1699,12 +1717,12 @@ let ME = null;   // { uid, username, status, admin } when logged in
 const emailFor = name => name.trim().toLowerCase() + '@' + CONFIG.accountDomain;
 
 // Game progress saves to your account when you're logged in
-const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent', 'pins', 'emmett'];
+const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent', 'pins', 'emmett', 'homepref'];
 const rawSet = store.set.bind(store);
 store.set = (k, v) => { const ok = rawSet(k, v); if (ME && SAVE_KEYS.includes(k)) scheduleSave(); return ok; };
 let saveTimer;
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(pushSave, 1200); }
-function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false), pins: store.get('pins', []), emmett: store.get('emmett', null) }; }
+function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false), pins: store.get('pins', []), emmett: store.get('emmett', null) , homepref: store.get('homepref', null)}; }
 function pushSave() { if (typeof syncProfile === 'function') syncProfile(); return ME && db ? db.collection('users').doc(ME.uid).update({ save: localSave() }).catch(e => console.warn('save failed', e)) : Promise.resolve(); }
 function mergeLava(a = {}, b = {}) {
   return { wins: Math.max(a.wins || 0, b.wins || 0), kills: Math.max(a.kills || 0, b.kills || 0), rounds: Math.max(a.rounds || 0, b.rounds || 0),
@@ -1723,10 +1741,12 @@ function mergeSave(a = {}, b = {}) {
     foundAll: !!(a.foundAll || b.foundAll),   // Master Finder stays even after starting over
     xmasPresent: !!(a.xmasPresent || b.xmasPresent),   // the Christmas present stays opened
     pins: Array.isArray(b.pins) && b.pins.length ? b.pins : Array.isArray(a.pins) ? a.pins : [],   // games pinned to the home page
+    homepref: ((b.homepref && b.homepref.t) || 0) >= ((a.homepref && a.homepref.t) || 0) ? (b.homepref || a.homepref || null) : a.homepref,   // NWAOS as your home page (the newest choice wins)
     emmett: ((b.emmett && b.emmett.t) || 0) >= ((a.emmett && a.emmett.t) || 0) ? (b.emmett || a.emmett || null) : a.emmett,   // Emmett Disguised settings (the newest wins)
   };
 }
 function refreshGames() {
+  if (typeof applyHomePref === 'function') applyHomePref();
   if (typeof renderPins === 'function') renderPins();
   if (typeof renderGamesHub === 'function') renderGamesHub();
   if (typeof renderSnailToy === 'function') renderSnailToy();
@@ -1759,6 +1779,27 @@ document.addEventListener('click', e => {
 });
 setTimeout(renderPins, 0);   // after the rest of the page's code has loaded
 setTimeout(renderHub, 0);
+// "Make NWAOS my home page": skips the PuppetMaster8 page and brings the game boxes back on NWAOS
+const nwaosHome = () => { const h = store.get('homepref', null); return !!(h && h.on); };
+let hubPicked = false;   // they tapped ◀ PUPPETMASTER8 themselves
+function applyHomePref() {
+  const on = nwaosHome();
+  document.body.classList.toggle('nwaos-home', on);
+  document.querySelectorAll('[data-homepref]').forEach(b => {
+    b.textContent = on ? '✓ NWAOS IS MY HOME PAGE (TAP TO UNDO)' : '🏠 MAKE NWAOS MY HOME PAGE';
+    b.setAttribute('aria-pressed', on);
+  });
+  if (on && !hubPicked && document.body.classList.contains('on-hub')) showPage('home');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-tab="hub"],[data-link="hub"]')) hubPicked = true;
+  const b = e.target.closest('[data-homepref]'); if (!b) return;
+  const on = !nwaosHome();
+  store.set('homepref', { on, t: Date.now() });
+  hubPicked = !on; applyHomePref();
+  toast(on ? '🏠 nwaos.com will open to NWAOS now. ◀ PUPPETMASTER8 still takes you back.' : 'nwaos.com will open to the PuppetMaster8 page again.');
+});
+setTimeout(applyHomePref, 0);
 function renderAll() { renderNews(); renderPoll(); renderComments(); updateAccountUI(); }
 
 // Live data everyone can see
@@ -5017,7 +5058,7 @@ renderCharacters();
 renderSnailToy();
 renderFindBoard();
 placeHiders();
-showPage(location.hash.slice(1) || 'hub');
+showPage(location.hash.slice(1) || (nwaosHome() ? 'home' : 'hub'));
 updateAccountUI();
 startLiveData();
 
