@@ -324,7 +324,7 @@ const emmettsFor = (n, set) => Math.max(1, Math.min(set.emm === 'auto' ? autoEmm
 const WALK = {"bba":{"walk":[10,128,128,64,46],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"b":[102,113,65]},"cyfatg-paper":{"walk":[11,171,126,86,50],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"b":[108,113,58]},"find-xmas":{"walk":[11,171,126,86,50],"b":[160,113,66]}};
 const CHARS = [
   ['piece1', 'Piece 1'], ['sweater', 'Sweater'], ['piece2', 'Piece 2'], ['spikester', 'Spikester'], ['bba', 'BBA'], ['giant-snail', 'Giant Snail'],
-  ['heart-balloon', 'Heart Balloon'], ['cyfatg-paper', 'CYFATG Paper'], ['gd', 'GD'], ['skibidi', 'Skibidi'], ['ball', 'Ball'], ['cloudini', 'Cloudini'],
+  ['heart-balloon', 'Heart Balloon'], ['cyfatg-paper', 'CYFATG Paper'], ['gd', 'Cube Man'], ['skibidi', 'Toilet Man'], ['ball', 'Ball'], ['cloudini', 'Cloudini'],
   ['robot', 'Robot Cube Thing'], ['mr-face-man', 'Mr. Face Man'], ['face-mister', 'Face Mister'], ['baby-giant-snail', 'Baby Giant Snail'], ['find-the-fire', 'Find the Fire'], ['piece2763', 'Piece 2763'],
   ['guard', 'SEP Guard', 'sep'], ['scientist', 'SEP Scientist', 'sep'], ['janitor', 'SEP Janitor', 'sep'], ['dclass', 'D-Class', 'sep'],
   ['stickman', 'Trophy Stickman'], ['find-xmas', 'Find the Christmas Stuff'],
@@ -1471,7 +1471,7 @@ function addChat(p, text) {
   for (const id of a.def) G.meet.acc.push({ by: p.id, on: id, h: !p.bot, def: true });
   if (!p.bot) hearHuman(p, t);
 }
-// computer players read the chat: capitals, periods and question marks don't matter ("SUS GD???" = "sus gd")
+// computer players read the chat: capitals, periods and question marks don't matter ("SUS CUBE MAN???" = "sus cube man")
 const norm = t => ' ' + String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
 // the ways people can name someone: the whole name, without spaces, or a word only they have ("robot", "spikester")
 function nameKeys(q) {
@@ -1481,7 +1481,7 @@ function nameKeys(q) {
 }
 const ACCUSE = /\b(sus|sussy|suspicious|saw|seen|see|chomp|chomped|chomping|kill|killed|ate|eat|did it|its|it is|was|emmett|emmet|imposter|impostor|vote|votes|voting|kick|throw|lava|lying|liar|lie|weird|following|followed|caught|guilty|bad|faker|fake|vent|slide|body|there|near|by the)\b/;
 const DEFEND = /\b(safe|innocent|not|isnt|wasnt|didnt|cant be|with me|trust|clear|cleared|good|nice|no way)\b/;
-// task code: "Skibidi Glob" / "Skibidi fountain" = "I saw them do a visual task" (safe). "Skibidi Glob fake", "Skibidi egg", "Skibidi long task" = they faked one (sus!)
+// task code: "Toilet Man Glob" / "Toilet Man fountain" = "I saw them do a visual task" (safe). "Toilet Man Glob fake", "Toilet Man egg", "Toilet Man long task" = they faked one (sus!)
 const FAKEWORD = /\b(fake|faked|faking|faker|egg|long task|short task|too long|too short)\b/;
 const VISUALWORD = /\b(glob|hug|hugged|hugging|doors?|cells?|locked|lock|fountain|coin|visual)\b/;
 const STRONG = /\b(sus|sussy|chomp|chomped|kill|killed|emmett|emmet|imposter|impostor|vote|kick|lying|liar)\b/;
@@ -1491,10 +1491,10 @@ function accused(p, t) {
   const named = G.players.filter(q => q !== p && q.alive && !q.copied).filter(q => nameKeys(q).some(k => low.includes(' ' + k + ' ')));
   if (named.length !== 1) return out;   // only when it's clear who they mean
   const q = named[0], words = low.trim().split(' ').length;
-  if (FAKEWORD.test(low)) { out.acc.push(q.id); out.fake = true; }   // "Skibidi egg fake", "Skibidi long task"
-  else if (VISUALWORD.test(low) && !STRONG.test(low)) { out.def.push(q.id); out.vis = true; }   // "Skibidi Glob": saw them do a visual task
+  if (FAKEWORD.test(low)) { out.acc.push(q.id); out.fake = true; }   // "Toilet Man egg fake", "Toilet Man long task"
+  else if (VISUALWORD.test(low) && !STRONG.test(low)) { out.def.push(q.id); out.vis = true; }   // "Toilet Man Glob": saw them do a visual task
   else if (DEFEND.test(low)) out.def.push(q.id);
-  else if (ACCUSE.test(low) || words <= 2) out.acc.push(q.id);   // "GD!!!" or "gd?" counts too
+  else if (ACCUSE.test(low) || words <= 2) out.acc.push(q.id);   // "Cube!!!" or "cube?" counts too
   return out;
 }
 // when a real person says something, a computer player answers back

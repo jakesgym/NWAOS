@@ -1542,17 +1542,17 @@ const CONFIG = {
       desc: "Talks in a monotone voice, like they never get enough sleep. CYFATG Paper auditioned to join in NWAOS 3 but didn't make it, so they just kind of sat around... until NWAOS 5, when they took over as host after Floating Text got turned to stone.",
       fun: "CYFATG Paper existed before NWAOS! PuppetMaster8 drew gems on a real paper that said \"Can you find all the gems?\" and hid them around the bathroom for people to find." },
 
-    { group: 'hosts', name: 'GD', img: 'images/characters/gd.jpg',
+    { group: 'hosts', name: 'Cube Man', img: 'images/characters/gd.jpg',
       status: ['other', 'Potential debuter · 0 votes'],
       facts: { 'Audition': 'NWAOS 3', 'Voice': 'PuppetMaster8\'s friend' },
-      desc: "An average Geometry Dash character. GD just kind of slides along, goes through portals, and turns into things like a ball or a ship. Not a lot of personality. GD got the fewest votes ever: zero, the only character with none.",
-      fun: "GD is one of PuppetMaster8's random characters from before Ball the Movie. PuppetMaster8 voiced GD in Ball the Movie's end-credits scene." },
+      desc: "An average cube character. Cube Man just kind of slides along, goes through portals, and turns into things like a ball or a ship. Not a lot of personality. Cube Man got the fewest votes ever: zero, the only character with none.",
+      fun: "Cube Man is one of PuppetMaster8's random characters from before Ball the Movie. PuppetMaster8 voiced Cube Man in Ball the Movie's end-credits scene." },
 
-    { group: 'hosts', name: 'Skibidi', img: 'images/characters/skibidi.jpg',
+    { group: 'hosts', name: 'Toilet Man', img: 'images/characters/skibidi.jpg',
       status: ['other', 'Potential debuter · 1 vote'],
       facts: { 'Audition': 'NWAOS 3', 'Voice': 'Never talks' },
-      desc: "A toilet with a head sticking out. Skibidi auditioned to join in NWAOS 3, got 1 vote, and hasn't really been seen since.",
-      fun: "PuppetMaster8 says Skibidi is irritating to animate sometimes (but not that hard)." },
+      desc: "A toilet with a head sticking out. Toilet Man auditioned to join in NWAOS 3, got 1 vote, and hasn't really been seen since.",
+      fun: "PuppetMaster8 says Toilet Man is irritating to animate sometimes (but not that hard)." },
 
     { group: 'other', name: 'Baby Giant Snail', img: 'images/characters/baby-giant-snail.png',
       status: ['other', "Giant Snail's baby"],
@@ -1617,7 +1617,7 @@ const CONFIG = {
   //   anchor = something on the page to hide next to, style = where exactly (CSS), size = width in px
   findGame: [
     { id: 'piece1',        name: 'Piece 1',        anchor: '#heroArt',                  style: 'left:6px;bottom:-20px', r: -12 },
-    { id: 'skibidi',       name: 'Skibidi',        anchor: '.snail-toy',                style: 'right:14px;bottom:12px', r: 8, size: 40 },
+    { id: 'skibidi',       name: 'Toilet Man',     anchor: '.snail-toy',                style: 'right:14px;bottom:12px', r: 8, size: 40 },
     { id: 'cloudini',      name: 'Cloudini',       anchor: '.sticky-note.blue',         style: 'right:-16px;top:-22px', r: 10 },
     { id: 'spikester',     name: 'Spikester',      anchor: '.marathon-banner',          style: 'left:46%;bottom:-30px', r: 4, size: 30 },
     { id: 'bba',           name: 'BBA',            anchor: '#episodes .section-head',   style: 'left:42%;top:-4px', r: -6, size: 40 },
@@ -1627,7 +1627,7 @@ const CONFIG = {
     { id: 'cyfatg-paper',  name: 'CYFATG Paper',   anchor: '#news .section-head',       style: 'right:30%;top:-10px', r: -8 },
     { id: 'find-the-fire', name: 'Find the Fire',  anchor: '#news',                     style: 'right:4px;bottom:-34px', r: 12 },
     { id: 'piece2763',     name: 'Piece 2763',     anchor: '#news',                     style: 'left:26%;bottom:-30px', r: -4, size: 44 },
-    { id: 'gd',            name: 'GD',             anchor: '#commentForm',              style: 'right:-6px;top:-26px', r: 14, size: 38 },
+    { id: 'gd',            name: 'Cube Man',       anchor: '#commentForm',              style: 'right:-6px;top:-26px', r: 14, size: 38 },
     { id: 'piece2',        name: 'Piece 2',        img: 'images/ttt/piece2.png', anchor: '#commentFilters',           style: 'right:0;top:-8px', r: -10 },
     { id: 'sweater',       name: 'Sweater',        anchor: '#theories',                 style: 'left:44%;bottom:-38px', r: 6, size: 40 },
     { id: 'floating-text', name: 'Floating Text',  anchor: '#commentList .comment.mine', style: 'right:16px;bottom:14px', r: -3, size: 92, afterFirstPost: true }, // only appears next to your own theory after you post one
@@ -2678,8 +2678,8 @@ const TTT = {
     { id: 'giant-snail', name: 'Giant Snail', unlock: { beat: 'hard' }, how: 'Beat Hard' },
     { id: 'heart-balloon', name: 'Heart Balloon', unlock: { endless: 2000 }, how: '2,000 in Endless' },
     { id: 'cyfatg-paper', name: 'CYFATG Paper', unlock: { findAll: true }, how: 'Find all the characters', secret: true }, // stays hidden until unlocked
-    { id: 'gd', name: 'GD', price: 20 },
-    { id: 'skibidi', name: 'Skibidi', price: 50 },
+    { id: 'gd', name: 'Cube Man', price: 20 },
+    { id: 'skibidi', name: 'Toilet Man', price: 50 },
     { id: 'ball', name: 'Ball', price: 100 },
     { id: 'face-mister', name: 'Person Guy Dude Man Face Mister', price: 1000 },
     { id: 'cloudini', name: 'Cloudini', unlock: { badge: 'perfect-climb' }, how: 'Get the Perfect Climb badge' },
@@ -3684,7 +3684,7 @@ function lavaStep(dt) {
     const sp = p.st.walk * (p.tired > 0 ? 0.55 : p.sprinting ? LAVA.sprint : 1) * control * (p.st.power === 'field' ? p.speedMul : 1);
     p.vx += (dir.x * sp - p.vx) * Math.min(1, dt * 10); p.vy += (dir.y * sp - p.vy) * Math.min(1, dt * 10);
     if (Math.hypot(dir.x, dir.y) > 0.2 && p.dash <= 0) { const m = Math.hypot(dir.x, dir.y); p.fx = dir.x / m; p.fy = dir.y / m; }
-    if (p.dash > 0) {   // GD's dash
+    if (p.dash > 0) {   // Cube Man's dash
       p.dash -= dt; p.vx = p.fx * lavaTune().dashSpeed; p.vy = p.fy * lavaTune().dashSpeed;
       for (const o of L.players) if (o !== p && o.alive && !p.dashHit.has(o) && Math.hypot(o.x - p.x, o.y - p.y) < p.st.r + o.st.r + 0.25) { p.dashHit.add(o); lavaKnock(o, p, p.fx, p.fy, p.st.push); }
     }
@@ -3851,7 +3851,7 @@ function lavaDrawChar(g, p, x, y, h, time, alpha) {
     const im = lavaImg(fr.src), look = LAVA.look[p.ch] || 1, s = h * look / Math.max(fr.b[1], fr.b[0] * 0.5);
     if (im.complete && im.naturalWidth) {
       g.translate(x, y - fr.b[2] * s); if (p.face < 0) g.scale(-1, 1);
-      if (p.ch === 'gd' && fr.name !== 'push') g.rotate((p.gdTurn || 0) * Math.PI / 2);   // GD lands a quarter turn over after each push
+      if (p.ch === 'gd' && fr.name !== 'push') g.rotate((p.gdTurn || 0) * Math.PI / 2);   // Cube Man lands a quarter turn over after each push
       g.drawImage(im, fr.f * fr.w, 0, fr.w, fr.h, -fr.ax * s, -fr.ay * s, fr.w * s, fr.h * s);
     } else { g.beginPath(); g.arc(0, -h * 0.4, h * 0.38, 0, 7); g.fillStyle = '#ccc'; g.fill(); }
   } else {   // no animation (Floating Text): just floats
@@ -4641,7 +4641,7 @@ const BADGES = [
   { id: 'beloved-animator',   name: 'Beloved Animator',  how: 'Get 50 heart balloons on all your published animations together' },
   { id: 'vote-master',        name: 'Vote Master',       how: 'Get 10 votes on one vote under your animation (or get it from the creator)', creatorGives: true },
   // voice actor badges: the voice actor (and the creator) has it, and can give it to as many people as they want
-  { id: 'gd-voice',           name: 'Voice of GD',          how: 'Given by the voice of GD', owner: 'KdFwcEPy3RadC3UzGCALIWHLUP53' },
+  { id: 'gd-voice',           name: 'Voice of Cube Man',    how: 'Given by the voice of Cube Man', owner: 'KdFwcEPy3RadC3UzGCALIWHLUP53' },
   { id: 'p2763-voice',        name: 'Voice of Piece 2763',  how: 'Given by the voice of Piece 2763', owner: 'Jw8Q90FYWfWETAzSNZtvkHYNrya2' },
 ];
 const PFPS = [
@@ -4655,7 +4655,7 @@ const PFPS = [
   { id: 'cyfatg', name: 'CYFATG Paper', badge: 'master-finder' },
   { id: 'pole-master', name: 'Pole Master', badge: 'pole-master' },
   { id: 'super-powers', name: 'Super Powers', badge: 'powered-up' },
-  { id: 'gd-voice', name: 'GD (voice actor)', badge: 'gd-voice' },
+  { id: 'gd-voice', name: 'Cube Man (voice actor)', badge: 'gd-voice' },
   { id: 'p2763-voice', name: 'Piece 2763 (voice actor)', badge: 'p2763-voice' },
   // unlocks with the SEP Foundation badge (talk to Spikester in SEP Foundation). 
   { id: 'sep-foundation', name: 'SEP Foundation', badge: 'sep-foundation' },
