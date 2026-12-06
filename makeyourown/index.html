@@ -17,7 +17,7 @@
   --sw:44px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-/* Eli's official colors (the same 🎨 choice as nwaos.com): NWAOS = black, white, grey #A3A3A3 + mint teal and banana yellow; PuppetMaster8 = dark teal + bold yellow */
+/* PuppetMaster8's official colors (the same 🎨 choice as nwaos.com): NWAOS = black, white, grey #A3A3A3 + mint teal and banana yellow; PuppetMaster8 = dark teal + bold yellow */
 html[data-theme="nwaos"]{--paper:#ffffff;--yellow:#fbe98a;--red:#6fd6c2;--on-red:#111;--blue:#a3a3a3;--on-blue:#111;--green:#6fd6c2;--on-green:#111;--pink:#a3a3a3;--soft:#f2f2f2;--cool:#eaeaea;
   --fcAcc:#6fd6c2;--fcAccTxt:#13827a;--fcOnAcc:#111}
 html[data-theme="pm8"]{--paper:#ffffff;--yellow:#ffd400;--red:#0b7c7f;--on-red:#fff;--blue:#0b7c7f;--on-blue:#fff;--green:#13a39a;--on-green:#fff;--soft:#fff7c2;--cool:#e3f4f4;
@@ -2184,7 +2184,7 @@ const STICKERS = [['piece1', 'piece1.jpg'], ['piece2', 'piece2.jpg'], ['sweater'
   ['cyfatg-paper', 'cyfatg-paper.jpg'], ['gd', 'gd.jpg'], ['skibidi', 'skibidi.jpg'], ['ball', 'ball.jpg'], ['face-mister', 'face-mister-v2.jpg'], ['mr-face-man', 'mr-face-man.jpg'], ['cloudini', 'cloudini.jpg'],
   ['find-the-fire', 'find-the-fire.jpg'], ['robot', 'robot-v2.jpg'], ['piece2763', 'piece2763.jpg'], ['floating-text', 'floating-text.jpg'], ['baby-giant-snail', 'baby-giant-snail.png']]
   .map(([id, f]) => ({ id, src: IMG + 'characters/' + f })).concat([{ id: 'giant-snail', src: IMG + 'giant-snail.png' }, { id: 'lava-ball', name: 'The Lava Ball', src: IMG + 'games/lava-ball-ball.png' }]);
-// Eli's animations from Don't Touch the Lava Ball: [frames, width, height, anchorX, anchorY, file suffix]
+// PuppetMaster8's animations from Don't Touch the Lava Ball: [frames, width, height, anchorX, anchorY, file suffix]
 const ANIM = {"bba":{"walk":[10,128,128,64,46],"idle":[10,123,99,62,37],"push":[10,168,104,84,38,"2"]},"piece1":{"walk":[5,174,134,87,57],"push":[12,276,136,138,50],"win":[8,150,181,75,86]},"piece2":{"walk":[8,172,122,86,50],"idle":[8,180,136,90,60],"push":[8,147,104,74,44]},"giant-snail":{"walk":[10,418,125,209,74],"idle":[10,350,119,175,70]},"spikester":{"walk":[9,54,122,27,58],"push":[9,100,128,50,61]},"sweater":{"walk":[10,138,141,69,62],"push":[8,236,135,118,56]},"heart-balloon":{"walk":[5,144,142,72,59],"stun":[6,172,146,86,62],"push":[11,186,146,93,58]},"team":{"walk":[8,135,117,68,47],"push":[10,153,88,76,35],"idle":[8,152,104,76,46]},"cyfatg-paper":{"walk":[11,171,126,86,50],"push":[11,260,142,130,52]},"gd":{"push":[9,178,132,89,65]},"skibidi":{"walk":[10,110,166,55,89],"push":[10,216,166,108,89],"idle":[10,152,191,76,95]},"baby-giant-snail":{"walk":[10,255,120,128,59],"idle":[10,264,230,132,94]},"piece2763":{"walk":[5,264,126,132,58],"push":[9,332,180,166,84]},"ball":{"walk":[12,124,137,62,68],"push":[6,178,100,89,49]},"cloudini":{"walk":[6,284,149,142,74],"push":[12,478,190,239,101]},"find-the-fire":{"walk":[14,230,140,115,60],"push":[13,198,107,99,52]},"robot":{"walk":[13,156,144,78,72],"push":[6,242,129,121,62]},"face-mister":{"walk":[7,105,117,52,42],"push":[8,134,122,67,46]},"mr-face-man":{"walk":[4,138,119,69,58],"push":[7,196,124,98,62],"mini":[9,268,124,134,62]},"sep-guard":{"walk":[8,108,117,46,62],"push":[5,108,117,46,62]},"find-xmas":{"walk":[11,171,126,86,50],"push":[11,260,142,130,52]}};
 const ANIM_NAMES = { walk: 'WALK', idle: 'STAND', push: 'PUSH', win: 'WIN', stun: 'FLAIL', mini: 'MINI' };
 const hasXmas = (() => { try { return localStorage.getItem('nwaos_xmasPresent') === 'true'; } catch { return false; } })();
@@ -2213,7 +2213,7 @@ function openStickers(tab) {
   const ids = Object.keys(ANIM).filter(id => id !== 'find-xmas' || hasXmas);
   const b = sheet(`${X}<h2>NWAOS CHARACTERS</h2>
     <div class="tabs"><button class="tb${tab === 'move' ? ' on' : ''}" data-tab="move">🎬 MOVING</button><button class="tb${tab === 'still' ? ' on' : ''}" data-tab="still">🖼️ PICTURES</button><button class="tb${tab === 'own' ? ' on' : ''}" data-tab="own">📷 YOURS</button></div>
-    <div data-pane="move" ${tab !== 'move' ? 'hidden' : ''}><p class="note">Eli's real animations from Don't Touch the Lava Ball! Pick one and it plays over your frames. Make them walk across the screen too.</p>
+    <div data-pane="move" ${tab !== 'move' ? 'hidden' : ''}><p class="note">PuppetMaster8's real animations from Don't Touch the Lava Ball! Pick one and it plays over your frames. Make them walk across the screen too.</p>
       <div class="grid-pick">${ids.flatMap(id => Object.keys(ANIM[id]).map(k => `<button class="pick" data-anim="${id}|${k}"><canvas width="120" height="70" data-strip="${id}|${k}"></canvas><span>${esc(NAMES[id] || id).toUpperCase()}<br>${ANIM_NAMES[k] || k.toUpperCase()}</span></button>`)).join('')}</div></div>
     <div data-pane="still" ${tab !== 'still' ? 'hidden' : ''}><p class="note">The background gets cut away (✂️ MAGIC CUT). You can turn that off after you pick one.</p>
       <div class="grid-pick">${STICKERS.map((s, i) => `<button class="pick" data-st="${i}"><img src="${s.src}" alt="" loading="lazy"><span>${esc(s.name || NAMES[s.id] || s.id).toUpperCase()}</span></button>`).join('')}</div></div>
@@ -2692,7 +2692,7 @@ function soundSheet() {
   b.querySelector('#sRec').onclick = () => { b.close(); startRecording(); };
 }
 
-/* sound effects, made right here (no files needed), plus Eli's pop */
+/* sound effects, made right here (no files needed), plus PuppetMaster8's pop */
 const SFX = [
   ['boing', '🪀 BOING', .9, (c, o) => { const s = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); s.type = 'sine';
     s.frequency.setValueAtTime(140, 0); s.frequency.exponentialRampToValueAtTime(330, .8); l.frequency.value = 13; lg.gain.setValueAtTime(90, 0); lg.gain.linearRampToValueAtTime(5, .85);
@@ -2735,7 +2735,7 @@ function wav(buf) {
 }
 function sfxSheet() {
   const b = sheet(`${X}<h2>🎵 SOUND EFFECTS</h2><p class="note">▶ to hear it, ＋ to put it on frame ${cur.i + 1}.</p>
-    <div class="grid-pick"><div class="pick" data-fx="pop"><div class="ic">🎈</div><span>POP (ELI'S, FROM LAVA BALL)</span><div class="row"><button class="tb sm" data-hear>▶</button><button class="tb sm green" data-add>＋</button></div></div>
+    <div class="grid-pick"><div class="pick" data-fx="pop"><div class="ic">🎈</div><span>POP (PUPPETMASTER8'S, FROM LAVA BALL)</span><div class="row"><button class="tb sm" data-hear>▶</button><button class="tb sm green" data-add>＋</button></div></div>
     ${SFX.map((f, k) => `<div class="pick" data-fx="${k}"><div class="ic">${f[1].split(' ')[0]}</div><span>${f[1].split(' ').slice(1).join(' ')}</span><div class="row"><button class="tb sm" data-hear>▶</button><button class="tb sm green" data-add>＋</button></div></div>`).join('')}</div>`, renderSoundRow);
   const get = async k => { if (k === 'pop') return await (await fetch(IMG + 'lava/pop.mp3')).blob(); return await renderSfx(SFX[+k]); };
   const nameOf = k => k === 'pop' ? 'Pop' : SFX[+k][1].split(' ').slice(1).join(' ').toLowerCase().replace(/^./, m => m.toUpperCase());
@@ -2991,7 +2991,7 @@ function lzw(ix, min) {
 
 
 /* =====================================================================
-   🌍 GALLERY: publish your animation; an admin (Eli or Bob) approves it,
+   🌍 GALLERY: publish your animation; an admin (PuppetMaster8 or Bob) approves it,
    then everyone can watch it. Makers can add a vote under it.
    Stored in Firestore: anims/{id} (+ chunks with the pictures and sound, + votes).
    ===================================================================== */
@@ -3037,7 +3037,7 @@ function creditLine(a) {
   return '';
 }
 const heartsOf = a => Object.keys(a.likes || {}).length;
-const HB = '<img src="/images/heart-balloon.png" alt="" style="width:22px;height:24px;vertical-align:middle;object-fit:contain">';   // Eli's heart balloon
+const HB = '<img src="/images/heart-balloon.png" alt="" style="width:22px;height:24px;vertical-align:middle;object-fit:contain">';   // PuppetMaster8's heart balloon
 $('#galBtn').onclick = () => gallerySheet('all');
 
 /* a vote under an animation: the maker types the message and the choices */
@@ -3160,7 +3160,7 @@ function publishSheet() {
       <div class="row"><a class="tb red" href="/">🔑 LOG IN ON NWAOS.COM</a></div>`); return;
   }
   if (ME.status === 'banned') { toast("This account can't publish."); return; }
-  const b = sheet(`${X}<h2>📤 PUBLISH</h2><p class="note">${ME.mod ? 'You\'re an admin, so it goes public right away.' : 'It goes to Eli (or Bob) first. Once they approve it, everyone can watch it in the 🌍 GALLERY.'} It goes up as it is now: ${P.frames.length} frames${P.sounds.filter(x => !x.mute).length ? ' with sound' : ''}.</p>
+  const b = sheet(`${X}<h2>📤 PUBLISH</h2><p class="note">${ME.mod ? 'You\'re an admin, so it goes public right away.' : 'It goes to PuppetMaster8 (or Bob) first. Once they approve it, everyone can watch it in the 🌍 GALLERY.'} It goes up as it is now: ${P.frames.length} frames${P.sounds.filter(x => !x.mute).length ? ' with sound' : ''}.</p>
     <h3>NAME</h3><input class="field" id="pTitle" maxlength="60" value="${esc(P.name)}">
     ${P.from ? `<p class="note">⧉ This was copied from ${esc(P.from.name)}’s “${esc(P.from.title || '')}”, so it will say that.</p>` : ''}
     <label class="check"><input type="checkbox" id="pCopy"> LET PEOPLE COPY IT INTO THEIR STUDIO</label>
@@ -3396,7 +3396,7 @@ run(async () => {
     sheet(`<h2>NWAOS ANIMATION MAKER! 🐌</h2>
       <p class="note">Draw a picture, tap ＋ for the next frame, draw it again a little different, then press ▶ to watch it move!</p>
       <p class="note">🧅 Onion skin shows the frame before in red, so you know where to draw next (hold 🧅 for settings).<br>
-      🐌 CHARS has Eli's real NWAOS animations: make Piece 1 walk across your screen.<br>
+      🐌 CHARS has PuppetMaster8's real NWAOS animations: make Piece 1 walk across your screen.<br>
       🔊 SOUND: record your voice, add sound effects.<br>
       🎥 The box is the camera. You can draw outside it, and move it.<br>
       ✌️ Pinch with two fingers to zoom. Tap with two fingers to undo.<br>

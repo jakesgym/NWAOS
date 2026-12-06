@@ -342,7 +342,7 @@ const charPic = look => { const c = charById(look);
 // Trophy Stickman: only with the NWAOS Ending badge (from Get the Trophy), or for the creator
 const hasTrophyBadge = () => { try { return localStorage.getItem('nwaos_trophyBadge') === 'true'; } catch { return false; } };
 const hasPresent = () => { try { return localStorage.getItem('nwaos_xmasPresent') === 'true'; } catch { return false; } };
-const isCreator = () => !!(ME && ['nwaosmaker372', 'puppetmaster8', 'bob'].includes(ME.username.toLowerCase()));   // the admins (Eli and Bob)
+const isCreator = () => !!(ME && ['nwaosmaker372', 'puppetmaster8', 'bob'].includes(ME.username.toLowerCase()));   // the admins (PuppetMaster8 and Bob)
 const canPlay = id => id === 'stickman' ? hasTrophyBadge() || isCreator() : id === 'find-xmas' ? hasPresent() || isCreator() : true;
 const myLook = () => { const c = charById(EM.pick.who); return c.sep ? `${c.id}@${EM.pick.colors[c.id] || DEFAULT_COLOR[c.id]}` : c.id; };
 const imgs = {};
@@ -2469,7 +2469,7 @@ function renderLobby() {
   const box = $('#lobby'); if (!box) return;
   if (!rtdb) { box.innerHTML = '<p class="note">Online games are offline right now.</p>'; return; }
   if (!ME) { box.innerHTML = '<p class="note">Log in on <a href="/" style="color:#9fd0ff">nwaos.com</a> first to play online (same account). You can still play against computer players below.</p>'; return; }
-  if (!onlineOK()) { box.innerHTML = `<p class="note">${ME.status === 'banned' ? '🚫 This account can\'t play online.' : '⏳ Playing online (with chat) is only for approved accounts. Eli will approve yours soon! You can still play against computer players below.'}</p>`; return; }
+  if (!onlineOK()) { box.innerHTML = `<p class="note">${ME.status === 'banned' ? '🚫 This account can\'t play online.' : '⏳ Playing online (with chat) is only for approved accounts. PuppetMaster8 will approve yours soon! You can still play against computer players below.'}</p>`; return; }
   watchLobby(); if (G && G.lobby) renderTown();
   if (NET.room) {
     const ps = Object.entries(NET.players), n = ps.length, m = NET.meta || {};

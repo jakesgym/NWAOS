@@ -5,7 +5,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
-    // isAdmin() = the creator (Eli) only. isMod() = an admin: Eli or Bob.
+    // isAdmin() = the creator (PuppetMaster8) only. isMod() = an admin: PuppetMaster8 or Bob.
     function isAdmin() { return signedIn() && request.auth.token.email == 'nwaosmaker372@fans.nwaos.com'; }
     function isBob() { return signedIn() && request.auth.token.email == 'bob@fans.nwaos.com'; }
     function isMod() { return isAdmin() || isBob(); }
@@ -173,7 +173,7 @@ service cloud.firestore {
     }
 
     // ---------- published animations (Make Your Own NWAOS Episode, nwaos.com/makeyourown) ----------
-    // Anyone logged in (not banned) can send one in. An admin (Eli or Bob) approves it before everyone can see it.
+    // Anyone logged in (not banned) can send one in. An admin (PuppetMaster8 or Bob) approves it before everyone can see it.
     // The frames and sound are split into chunks (anims/{id}/chunks). The animation's maker can add a vote;
     // votes are hidden from everyone but the maker (even the admins) until the maker shows them.
     // Anyone logged in can give it a heart balloon (likes). Only the admins set the credit

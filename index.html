@@ -34,7 +34,7 @@
 *{box-sizing:border-box}
 button,input,textarea,select{color:var(--ink)}
 .yt-link{font-size:.85rem;font-weight:700}
-/* Orbitron (closest match to Eli's Floating Text font) runs smaller than the old pixel font, so bump it up */
+/* Orbitron (closest match to PuppetMaster8's Floating Text font) runs smaller than the old pixel font, so bump it up */
 h1,h2,h3,.btn,.tab,.logo-mark,.badge,.chip,.vote-card .name,.ep-num,.ep-len,.now-playing,.player-empty,.poll-closed,.locked-banner,.counter,.char-body h4,.soon-tag,.side-btn span{font-weight:900;font-size-adjust:.62}
 .facts dt,label,.char-status{font-family:var(--font-title);font-weight:700}
 #scene{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat;opacity:.2;pointer-events:none;transition:opacity .3s}
@@ -360,13 +360,13 @@ footer .linkish{background:none;border:0;color:#aaa;font:inherit;font-size:.8rem
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* =========================================================
-   HAND-DRAWN LOOK (Eli: "make it feel more like NWAOS")
+   HAND-DRAWN LOOK (PuppetMaster8: "make it feel more like NWAOS")
    Plain show paper, wobbly marker outlines, no heavy shadows.
    Each outlined thing draws its fill (::before) and its marker
    line (::after) through the #wobble SVG filter.
    ========================================================= */
 :root{--paper:#fcfcfa;--shadow:none}
-/* COLORS (Eli's): NWAOS = mostly black, white and the NWAOS grey (#A3A3A3), with mint teal and banana yellow for pops of color.
+/* COLORS (PuppetMaster8's): NWAOS = mostly black, white and the NWAOS grey (#A3A3A3), with mint teal and banana yellow for pops of color.
    PUPPETMASTER8 = dark turquoise teal and bold yellow. "Red" buttons use the teal; "yellow" ones the yellow. */
 html[data-theme="nwaos"]{--red:#6fd6c2;--on-red:#111;--yellow:#fbe98a;--blue:#a3a3a3;--on-blue:#111;--green:#6fd6c2;--on-green:#111;--grey:#a3a3a3}
 html[data-theme="pm8"]{--red:#0b7c7f;--on-red:#fff;--yellow:#ffd400;--blue:#0b7c7f;--on-blue:#fff;--green:#13a39a;--on-green:#fff;--grey:#a3a3a3}
@@ -888,7 +888,7 @@ body.ttt-full{overflow:hidden}
   <section class="page" id="news" aria-labelledby="news-title">
     <div class="section-head">
       <h2 id="news-title">CREATOR NEWS</h2>
-      <span class="hand">straight from Eli's desk</span>
+      <span class="hand">straight from PuppetMaster8's desk</span>
     </div>
 
     <div class="box admin-panel creator-only" style="margin:0 0 26px">
@@ -972,12 +972,12 @@ body.ttt-full{overflow:hidden}
         </div>
         <div class="field"><label for="cImage">Add a picture (optional, like fan art!)</label><input id="cImage" type="file" accept="image/*">
           <img id="cImagePreview" class="post-img" alt="" hidden>
-          <p class="form-note">Pictures show up after Eli approves them.</p>
+          <p class="form-note">Pictures show up after PuppetMaster8 approves them.</p>
         </div>
         <div class="field" id="cBadgesWrap" hidden><label>Show your badges (pick up to 3)</label><div class="badge-picker" id="cBadges"></div></div>
         <button class="btn blue" type="submit">POST IT</button>
         <p class="form-note" style="margin-top:10px">Keep it friendly! Use a nickname — never post your real name, address, school or contact info.</p>
-        <p class="form-note">🔒 You need an account to post. New accounts can post once Eli approves them.</p>
+        <p class="form-note">🔒 You need an account to post. New accounts can post once PuppetMaster8 approves them.</p>
         <p class="msg" id="commentMsg" role="status"></p>
       </form>
     </div>
@@ -1111,7 +1111,7 @@ body.ttt-full{overflow:hidden}
   <section class="page" id="fanart" aria-labelledby="fanart-title">
     <div class="section-head">
       <h2 id="fanart-title">FAN ART</h2>
-      <span class="hand">made by the users, handpicked by Eli</span>
+      <span class="hand">made by the users, handpicked by PuppetMaster8</span>
     </div>
     <div class="fanart-grid" id="fanartGrid"></div>
   </section>
@@ -1129,7 +1129,7 @@ body.ttt-full{overflow:hidden}
     </div>
     <div class="box" id="lbAdminBox" hidden style="margin-top:18px">
       <h3>⭐ ADMIN LEADERBOARD</h3>
-      <p class="form-note">Eli and Bob go here, so everyone else gets a real shot at #1.</p>
+      <p class="form-note">PuppetMaster8 and Bob go here, so everyone else gets a real shot at #1.</p>
       <ol class="lb-list" id="lbAdmin"></ol>
     </div>
   </section>
@@ -1145,7 +1145,7 @@ body.ttt-full{overflow:hidden}
 </main>
 
 <footer>
-  <p style="font-family:var(--font-title);font-size:.7rem">NWAOS © <span id="year"></span> Eli</p>
+  <p style="font-family:var(--font-title);font-size:.7rem">NWAOS © <span id="year"></span> PuppetMaster8</p>
   <p class="hand">Made with markers, stick figures, and one real garden snail.</p>
   <div class="theme-pick" id="themePick" aria-label="Colors">🎨
     <button type="button" data-theme-pick="nwaos">NWAOS COLORS</button>
@@ -1232,11 +1232,11 @@ body.ttt-full{overflow:hidden}
 <dialog id="nameDialog">
   <form method="dialog" id="nameForm" style="text-align:center">
     <h3>ASK FOR A NEW USERNAME</h3>
-    <p class="form-note">Eli has to say yes. You can only ask once a month, so pick carefully! Letters, numbers and _ only, never your real name.</p>
+    <p class="form-note">PuppetMaster8 has to say yes. You can only ask once a month, so pick carefully! Letters, numbers and _ only, never your real name.</p>
     <input id="nameInput" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="New username">
     <p class="msg err" id="nameMsg" role="status"></p>
     <div class="row" style="justify-content:center">
-      <button class="btn red" type="submit">SEND TO ELI</button>
+      <button class="btn red" type="submit">SEND TO PUPPETMASTER8</button>
       <button class="btn white" type="button" id="nameCancel">CANCEL</button>
     </div>
   </form>
@@ -1298,7 +1298,7 @@ body.ttt-full{overflow:hidden}
 <script>
 /* =========================================================
    NWAOS FAN SITE — SETTINGS
-   ★ Eli: this CONFIG block is the only part you normally edit. ★
+   ★ PuppetMaster8: this CONFIG block is the only part you normally edit. ★
    ========================================================= */
 const CONFIG = {
   // The shared database (Firebase project "nwaos"). These settings are public on purpose;
@@ -1326,7 +1326,7 @@ const CONFIG = {
     { num: 5, title: 'Can You Find All The Gems', youtubeId: 'H6UU-ikH-MA', thumb: 'images/ep5-find-all-the-gems.jpg', length: '', desc: "Don't press it." },
   ],
 
-  // Marathon: Eli's full marathon video (with bonus content!). Paste its YouTube ID here.
+  // Marathon: PuppetMaster8's full marathon video (with bonus content!). Paste its YouTube ID here.
   // If blank, it falls back to a playlist ID, then to playing the episodes above in order.
   marathonVideoId: '-MkjO0gdNG0',
   marathonPlaylistId: '',
@@ -1355,7 +1355,7 @@ const CONFIG = {
     ],
   },
 
-  // Posts that are built into the site (always shown). Eli can add more from admin mode.
+  // Posts that are built into the site (always shown). PuppetMaster8 can add more from admin mode.
   starterPosts: [
     {
       id: 'starter-1', date: '2026-11-04', type: 'announcement',
@@ -1382,17 +1382,17 @@ const CONFIG = {
       status: ['in', 'Still in the game'],
       facts: { 'Team': 'Team Grimm (until the merge in NWAOS 4)', 'Voice': "Doesn't talk", 'Limbs': 'None', 'Favorite food': 'Lettuce', 'Up for elimination': '2 times', 'Realistic look': 'Looks the same everywhere' },
       desc: "A giant snail with strange powers that nobody understands. Giant Snail can climb walls, and in NWAOS 2 was even seen flying! Giant Snail mysteriously disappeared between NWAOS 3 and NWAOS 4 (to have a baby: Baby Giant Snail!) and is in an alliance with Sweater.",
-      fun: "Giant Snail's picture is Eli's real pet snail, Spud!" },
+      fun: "Giant Snail's picture is PuppetMaster8's real pet snail, Spud!" },
 
     { group: 'contestants', name: 'Sweater', img: 'images/characters/sweater.jpg',
       status: ['in', 'Still in the game'],
-      facts: { 'Team': 'Team Grimm (until the merge in NWAOS 4)', 'Voice': 'Eli', 'Limbs': 'Arms and legs', 'Favorite food': 'Candy', 'Up for elimination': '2 times', 'Realistic look': 'Looks the same everywhere' },
+      facts: { 'Team': 'Team Grimm (until the merge in NWAOS 4)', 'Voice': 'PuppetMaster8', 'Limbs': 'Arms and legs', 'Favorite food': 'Candy', 'Up for elimination': '2 times', 'Realistic look': 'Looks the same everywhere' },
       desc: "Very, very happy. Sweater is friends with Spikester, in an alliance with Giant Snail, and doesn't really have any enemies. Sweater also loves Win Tokens.",
       fun: "The design on Sweater comes from the Jackbox game TKO 2." },
 
     { group: 'contestants', name: 'Piece 2', img: 'images/characters/piece2.jpg',
       status: ['out', 'Eliminated in NWAOS 5 · up for rejoin'],
-      facts: { 'Team': 'Team Piece (until the merge in NWAOS 4)', 'Voice': 'Eli', 'Limbs': 'Arms only', 'Favorite food': 'Candy', 'Up for elimination': '2 times', 'Realistic look': 'Turns BLUE' },
+      facts: { 'Team': 'Team Piece (until the merge in NWAOS 4)', 'Voice': 'PuppetMaster8', 'Limbs': 'Arms only', 'Favorite food': 'Candy', 'Up for elimination': '2 times', 'Realistic look': 'Turns BLUE' },
       desc: "Fast-paced and really happy. Piece 2 is best friends with Piece 1, enemies with BBA, and really, really loves Win Tokens. Piece 2 turns blue in realistic dimensions, like high up the pole or in the PDOL.",
       fun: "Piece 2 and Piece 1 fit together to make a square!" },
 
@@ -1406,17 +1406,17 @@ const CONFIG = {
       status: ['out', 'Eliminated in NWAOS 3 · up for rejoin'],
       facts: { 'Team': 'Team Piece', 'Voice': "Doesn't talk", 'Favorite food': 'Probably candy', 'Up for elimination': 'NWAOS 2', 'Realistic look': 'Stays white' },
       desc: "BBA won NWAOS 1 and got the Win Token, then became enemies with Piece 1 and Piece 2 when they both tried to steal it, which is pretty funny since they were all on the same team. After getting eliminated, BBA became friends with Spikester.",
-      fun: "BBA is based on Ball from Ball the Movie, the animation Eli made before NWAOS that inspired the whole show." },
+      fun: "BBA is based on Ball from Ball the Movie, the animation PuppetMaster8 made before NWAOS that inspired the whole show." },
 
     { group: 'contestants', name: 'Spikester', img: 'images/characters/spikester.jpg',
       status: ['out', 'First one eliminated (NWAOS 2) · up for rejoin'],
-      facts: { 'Team': 'Team Grimm', 'Voice': 'Eli (a low voice)', 'Favorite food': 'Candy', 'Up for elimination': 'NWAOS 1', 'Realistic look': 'Brown handle, gray spike' },
+      facts: { 'Team': 'Team Grimm', 'Voice': 'PuppetMaster8 (a low voice)', 'Favorite food': 'Candy', 'Up for elimination': 'NWAOS 1', 'Realistic look': 'Brown handle, gray spike' },
       desc: "Kind of grouchy, but nice on the inside. Spikester is friends with Sweater, even if they don't really admit it, and became friends with BBA after they both got eliminated. Spikester was the villain in Ball the Movie.",
-      fun: "Eli dressed up as Spikester for Halloween!" },
+      fun: "PuppetMaster8 dressed up as Spikester for Halloween!" },
 
     { group: 'contestants', name: 'Heart Balloon', img: 'images/characters/heart-balloon.jpg',
       status: ['out', 'Up for elimination right now'],
-      facts: { 'Debut': 'NWAOS 3 (won the audition by a landslide)', 'Voice': 'Eli (deep, buff, tough and confident)', 'Power level': 'Overpowered' },
+      facts: { 'Debut': 'NWAOS 3 (won the audition by a landslide)', 'Voice': 'PuppetMaster8 (deep, buff, tough and confident)', 'Power level': 'Overpowered' },
       desc: "Looks like a sweet, peaceful heart balloon... until they flex. Heart Balloon is the buffest contestant in the show. In NWAOS 4 they super-jumped straight to the top of the pole, and in NWAOS 5 they pressed a button they REALLY shouldn't have.",
       quote: "If you think this is hard, you should see my morning vaulting sessions." },
 
@@ -1427,21 +1427,21 @@ const CONFIG = {
 
     { group: 'hosts', name: 'CYFATG Paper', aka: 'Can You Find All The Gems Paper', img: 'images/characters/cyfatg-paper.jpg',
       status: ['host', 'Host since NWAOS 5'],
-      facts: { 'Audition': 'NWAOS 3 (didn\'t get in)', 'Voice': 'Eli (sleepy monotone)', 'Favorite food': 'Probably gems' },
+      facts: { 'Audition': 'NWAOS 3 (didn\'t get in)', 'Voice': 'PuppetMaster8 (sleepy monotone)', 'Favorite food': 'Probably gems' },
       desc: "Talks in a monotone voice, like they never get enough sleep. CYFATG Paper auditioned to join in NWAOS 3 but didn't make it, so they just kind of sat around... until NWAOS 5, when they took over as host after Floating Text got turned to stone.",
-      fun: "CYFATG Paper existed before NWAOS! Eli drew gems on a real paper that said \"Can you find all the gems?\" and hid them around the bathroom for people to find." },
+      fun: "CYFATG Paper existed before NWAOS! PuppetMaster8 drew gems on a real paper that said \"Can you find all the gems?\" and hid them around the bathroom for people to find." },
 
     { group: 'hosts', name: 'GD', img: 'images/characters/gd.jpg',
       status: ['other', 'Potential debuter · 0 votes'],
-      facts: { 'Audition': 'NWAOS 3', 'Voice': 'Eli\'s friend' },
+      facts: { 'Audition': 'NWAOS 3', 'Voice': 'PuppetMaster8\'s friend' },
       desc: "An average Geometry Dash character. GD just kind of slides along, goes through portals, and turns into things like a ball or a ship. Not a lot of personality. GD got the fewest votes ever: zero, the only character with none.",
-      fun: "GD is one of Eli's random characters from before Ball the Movie. Eli voiced GD in Ball the Movie's end-credits scene." },
+      fun: "GD is one of PuppetMaster8's random characters from before Ball the Movie. PuppetMaster8 voiced GD in Ball the Movie's end-credits scene." },
 
     { group: 'hosts', name: 'Skibidi', img: 'images/characters/skibidi.jpg',
       status: ['other', 'Potential debuter · 1 vote'],
       facts: { 'Audition': 'NWAOS 3', 'Voice': 'Never talks' },
       desc: "A toilet with a head sticking out. Skibidi auditioned to join in NWAOS 3, got 1 vote, and hasn't really been seen since.",
-      fun: "Eli says Skibidi is irritating to animate sometimes (but not that hard)." },
+      fun: "PuppetMaster8 says Skibidi is irritating to animate sometimes (but not that hard)." },
 
     { group: 'other', name: 'Baby Giant Snail', img: 'images/characters/baby-giant-snail.png',
       status: ['other', "Giant Snail's baby"],
@@ -1455,7 +1455,7 @@ const CONFIG = {
 
     { group: 'other', name: 'Piece 2763', img: 'images/characters/piece2763.jpg',
       status: ['other', 'Never joined'],
-      facts: { 'Seen in': 'NWAOS 5', 'Voice': 'Eli\'s brother (deep voice)', 'Made by': 'Eli\'s brother' },
+      facts: { 'Seen in': 'NWAOS 5', 'Voice': 'PuppetMaster8\'s brother (deep voice)', 'Made by': 'PuppetMaster8\'s brother' },
       desc: "\"The most powerful piece\" (it's a joke). Heart Balloon held Piece 2763 up to CYFATG Paper to ask if they were a gem, and they looked tiny. But in the end-credits scene with Sweater, they explain they're actually HUGE. Heart Balloon was just holding them far away from the camera." },
 
     { group: 'other', name: 'Ball', img: 'images/characters/ball.jpg',
@@ -1466,21 +1466,21 @@ const CONFIG = {
 
     { group: 'other', name: 'Find the Fire', img: 'images/characters/find-the-fire.jpg',
       status: ['other', 'Never joined'],
-      facts: { 'Seen in': 'NWAOS 5', 'Voice': 'Eli' },
+      facts: { 'Seen in': 'NWAOS 5', 'Voice': 'PuppetMaster8' },
       desc: "A silly paper character. When Heart Balloon held them up to CYFATG Paper, they yelled \"Brother, help!\" and CYFATG Paper just said \"That's not a gem.\" Find the Fire calls CYFATG Paper their brother, but nobody knows if they actually are. They also announced the vote in NWAOS 5's end credits.",
-      fun: "Find the Fire is based on another one of the papers Eli hid in the bathroom." },
+      fun: "Find the Fire is based on another one of the papers PuppetMaster8 hid in the bathroom." },
 
     { group: 'other', name: 'Person Guy Dude Man Face Mister', img: 'images/characters/face-mister-v2.jpg',
       status: ['other', 'Guardian of the pyramid'],
       facts: { 'Seen in': 'NWAOS 4 and 5', 'Voice': 'Never talks', 'Power level': 'Extraordinary' },
       desc: "A faceless stick man who guards the pyramid. They can shoot laser beams and are super powerful. Nobody knows if they'd win a fight against Floating Text. When you see them from a first-person view, they have a cool eye.",
-      fun: "Their name is \"Mr. Face Man Dude Guy Person\" backwards! They're one of Eli's very first animation characters." },
+      fun: "Their name is \"Mr. Face Man Dude Guy Person\" backwards! They're one of PuppetMaster8's very first animation characters." },
 
     { group: 'other', name: 'Mr. Face Man Dude Guy Person', img: 'images/characters/mr-face-man.jpg',
       status: ['other', 'Never joined'],
       facts: { 'Seen in': 'NWAOS 5', 'Voice': 'Never talks', 'Power level': 'The most powerful of everyone' },
       desc: "A circle with eyes and a smile. Don't let that fool you: they're extremely powerful and can shoot laser beams. In the show, they only appear when Sweater holds them up to CYFATG Paper to see if they're a gem.",
-      fun: "In an older animation of Eli's, Mr. Face Man Dude Guy Person beat Person Guy Dude Man Face Mister." },
+      fun: "In an older animation of PuppetMaster8's, Mr. Face Man Dude Guy Person beat Person Guy Dude Man Face Mister." },
 
     { group: 'other', name: 'Robot Cube Thing', img: 'images/characters/robot-v2.jpg',
       status: ['other', 'Unknown'],
@@ -1584,7 +1584,7 @@ const store = {
 let db = null, auth = null, rtdb = null;
 // The creator can keep two accounts signed in at once and flip between them:
 // the main one, and "DefinitelyNotAdmin273" (a normal fan account that starts approved).
-// Two admins: the creator (Eli) and Bob. Each one flips to their own normal account (never the other's).
+// Two admins: the creator (PuppetMaster8) and Bob. Each one flips to their own normal account (never the other's).
 const ADMINS = { nwaosmaker372: { alt: 'DefinitelyNotAdmin273', secret: 'alt' }, bob: { alt: 'WimpyBob', secret: 'bobalt' } };
 const ALT_NAMES = ['definitelynotadmin273', 'wimpybob'];
 const SWITCH_ONLY = ['definitelynotadmin273'];   // can't be logged into from the log-in screen: only from NWAOSmaker372's switch button
@@ -1740,7 +1740,7 @@ if (auth) auth.onAuthStateChanged(async user => {
   }
   document.body.classList.toggle('is-admin', admin); document.body.classList.toggle('is-creator', creator);
   meUnsub = ref.onSnapshot(d => { if (d.exists && ME) { const dd = d.data(); ME.status = dd.status; ME.nameRequest = dd.nameRequest || null;
-    if (dd.username && dd.username !== ME.username) { ME.username = dd.username; toast(`✅ Eli said yes! You're now ${dd.username}.`); } updateAccountUI(); syncProfile(true); renderPostBadgePicker(); checkNewBadges(); } }, () => {});
+    if (dd.username && dd.username !== ME.username) { ME.username = dd.username; toast(`✅ PuppetMaster8 said yes! You're now ${dd.username}.`); } updateAccountUI(); syncProfile(true); renderPostBadgePicker(); checkNewBadges(); } }, () => {});
   const picsQuery = admin ? db.collection('pics') : db.collection('pics').where('uid', '==', user.uid);
   picsUnsub = picsQuery.onSnapshot(q => { DB.picsMine = {}; q.docs.forEach(d => { DB.picsMine[d.id] = d.data(); }); renderComments(); }, () => {});
   if (admin) usersUnsub = db.collection('users').onSnapshot(q => {
@@ -1778,7 +1778,7 @@ function needAccount(then) {
   if (!db) { toast('Accounts are offline right now. Try again later!'); return false; }
   if (!ME) { afterUnlock = then; openGate('login'); return false; }
   if (ME.admin || ME.status === 'approved') return true;
-  toast(ME.status === 'banned' ? 'This account isn\'t allowed to post.' : 'Your account is waiting for Eli to approve it. Check back soon!');
+  toast(ME.status === 'banned' ? 'This account isn\'t allowed to post.' : 'Your account is waiting for PuppetMaster8 to approve it. Check back soon!');
   return false;
 }
 // Can I like or vote? (any account that isn't banned)
@@ -1798,8 +1798,8 @@ const emojify = html => html.replace(/:([a-z0-9]+):/gi, (m, k) => {
   const src = CONFIG.emojis[k.toLowerCase()];
   return src ? `<img class="emo" src="${src}" alt="${m}" title="${m}">` : m;
 });
-const isAdmin = () => document.body.classList.contains('is-admin');          // Eli or Bob
-const isCreator = () => document.body.classList.contains('is-creator');      // only Eli
+const isAdmin = () => document.body.classList.contains('is-admin');          // PuppetMaster8 or Bob
+const isCreator = () => document.body.classList.contains('is-creator');      // only PuppetMaster8
 // colors: NWAOS (black, white, grey + mint teal and banana yellow) or PuppetMaster8 (dark turquoise + bold yellow), remembered on this device
 function markTheme() { const t = document.documentElement.dataset.theme || 'nwaos'; document.querySelectorAll('[data-theme-pick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themePick === t)); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-theme-pick]'); if (!b) return;
@@ -1908,7 +1908,7 @@ function playerMessage(text) {
 function playEpisode(num) {
   const ep = CONFIG.episodes.find(e => String(e.num) === String(num));
   $$('.ep-card').forEach(c => c.classList.toggle('playing', c.dataset.num === String(num)));
-  if (!ep.youtubeId) return playerMessage(`${esc(ep.title).toUpperCase()}<br>COMING SOON!<br><small>(Eli: add the YouTube ID in CONFIG)</small>`);
+  if (!ep.youtubeId) return playerMessage(`${esc(ep.title).toUpperCase()}<br>COMING SOON!<br><small>(PuppetMaster8: add the YouTube ID in CONFIG)</small>`);
   embed(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(ep.youtubeId)}?autoplay=1&rel=0`, ep.title, ytWatch(ep.youtubeId));
 }
 function playMarathon() {
@@ -1920,7 +1920,7 @@ function playMarathon() {
     return embed(`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(CONFIG.marathonPlaylistId)}&autoplay=1&rel=0`, 'FULL MARATHON', `https://www.youtube.com/playlist?list=${encodeURIComponent(CONFIG.marathonPlaylistId)}`);
   }
   const ids = CONFIG.episodes.filter(e => e.youtubeId).map(e => encodeURIComponent(e.youtubeId));
-  if (!ids.length) return playerMessage('MARATHON COMING SOON!<br><small>(Eli: add episode IDs in CONFIG)</small>');
+  if (!ids.length) return playerMessage('MARATHON COMING SOON!<br><small>(PuppetMaster8: add episode IDs in CONFIG)</small>');
   // YouTube's "playlist" param plays the remaining IDs in order after the first
   embed(`https://www.youtube-nocookie.com/embed/${ids[0]}?autoplay=1&rel=0&playlist=${ids.slice(1).join(',')}`, `FULL MARATHON (${ids.length} episodes)`, ytWatch(decodeURIComponent(ids[0])));
 }
@@ -2140,7 +2140,7 @@ $('#resetPollBtn').addEventListener('click', async () => {
    FAN THEORIES / COMMENTS
    ========================================================= */
 let commentFilter = 'all';
-// Theories from the database, shaped for the page. Pictures are kept separately until Eli approves them.
+// Theories from the database, shaped for the page. Pictures are kept separately until PuppetMaster8 approves them.
 const WHO_LIKED = new Set();   // posts whose "who hearted it" list is open
 function getComments() {
   return DB.comments.map(c => {
@@ -2206,7 +2206,7 @@ function renderComments() {
   renderFanArt();
   if (typeof CONFIG.findGame !== 'undefined' && document.readyState !== 'loading' && typeof placeHiders === 'function') placeHiders();
 }
-// Fan Art tab: approved pictures Eli picked with "Add to Fan Art"
+// Fan Art tab: approved pictures PuppetMaster8 picked with "Add to Fan Art"
 function renderFanArt() {
   const art = getComments().filter(c => c.fanart && c.image && c.imageStatus === 'approved').sort((a, b) => b.time - a.time);
   $('#fanartGrid').innerHTML = art.length ? art.map((c, i) => `
@@ -2214,7 +2214,7 @@ function renderFanArt() {
       <img src="${esc(c.image)}" alt="Fan art by ${esc(c.name)}" loading="lazy">
       <figcaption><strong>by ${esc(c.name)}</strong><span>${emojify(esc(c.text.length > 90 ? c.text.slice(0, 90) + '…' : c.text))}</span></figcaption>
       <button class="btn small red admin-only" data-fanart-remove="${c.id}">REMOVE</button>
-    </figure>`).join('') : '<p class="box empty">No fan art yet! Post your drawings on the Theories page, and Eli might pick yours. 🎨</p>';
+    </figure>`).join('') : '<p class="box empty">No fan art yet! Post your drawings on the Theories page, and PuppetMaster8 might pick yours. 🎨</p>';
 }
 const commentDoc = id => db.collection('comments').doc(id);
 const oops = msg => () => toast(msg || 'Something went wrong. Try again!');
@@ -2230,7 +2230,7 @@ function commentImage(c) {
   if (isAdmin()) return `<div class="pending-pic"><span class="badge teaser">WAITING FOR YOUR OK</span>
       <img class="post-img" src="${esc(c.image)}" alt="Picture waiting for approval">
       <div class="row"><button class="btn small green" data-approve="${c.id}">APPROVE</button><button class="btn small red" data-reject="${c.id}">REJECT</button></div></div>`;
-  if (mine(c)) return '<p class="form-note">📷 Your picture is waiting for Eli to approve it.</p>';
+  if (mine(c)) return '<p class="form-note">📷 Your picture is waiting for PuppetMaster8 to approve it.</p>';
   return '';
 }
 $('#cImage').addEventListener('change', async () => {
@@ -2278,10 +2278,10 @@ $('#commentForm').addEventListener('submit', async e => {
   store.set('lastPost', Date.now());
   $('#cText').value = '';
   $('#cImage').value = ''; $('#cImagePreview').hidden = true;
-  flash(msg, image && !ME.admin ? 'Posted! 🐌 Your picture shows up once Eli approves it.' : 'Posted! 🐌');
+  flash(msg, image && !ME.admin ? 'Posted! 🐌 Your picture shows up once PuppetMaster8 approves it.' : 'Posted! 🐌');
   if (firstPost && !findFound().includes('floating-text')) toast('Wait... did something just pop up next to your post?');
 });
-// replies can have a picture too (hidden until Eli approves it, like posts) and show your post badges
+// replies can have a picture too (hidden until PuppetMaster8 approves it, like posts) and show your post badges
 $('#commentList').addEventListener('change', async e => {
   const inp = e.target.closest('.reply-image'); if (!inp) return;
   const f = inp.closest('.reply-form'), prev = f.querySelector('.reply-preview'), file = inp.files[0];
@@ -2314,7 +2314,7 @@ $('#commentList').addEventListener('submit', async e => {
   }
   delete f.dataset.busy;
   store.set('lastPost', Date.now());
-  toast(image && !ME.admin ? 'Reply posted! 🐌 Your picture shows up once Eli approves it.' : 'Reply posted! 🐌');
+  toast(image && !ME.admin ? 'Reply posted! 🐌 Your picture shows up once PuppetMaster8 approves it.' : 'Reply posted! 🐌');
 });
 $('#commentList').addEventListener('click', async e => {
   const open = e.target.closest('[data-reply-open]');
@@ -3092,7 +3092,7 @@ function usernameProblem(name) {
   if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) return 'Usernames are 3 to 20 letters, numbers or _ (no spaces).';
   const lower = name.toLowerCase(), squish = t => t.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (CONFIG.blockedWords.some(w => w && lower.includes(w))) return 'Pick a friendlier username!';
-  if (squish(name).includes(squish(CONFIG.creatorNickname)) || /nwaos|admin|creator|puppetmaster|^eli$/i.test(name)) return 'That name is saved for the creator. Pick a different one!';
+  if (squish(name).includes(squish(CONFIG.creatorNickname)) || /nwaos|admin|creator|puppetmaster/i.test(name)) return 'That name is saved for the creator. Pick a different one!';
   return '';
 }
 $('#gateForm').addEventListener('submit', async e => {
@@ -3131,7 +3131,7 @@ $('#gateForm').addEventListener('submit', async e => {
   }
   go.disabled = false;
   closeGate();
-  toast(gateMode === 'signup' ? `Welcome, ${name}! 🐌 Eli will approve your account soon so you can post.` : `Welcome back, ${name}! 🐌`);
+  toast(gateMode === 'signup' ? `Welcome, ${name}! 🐌 PuppetMaster8 will approve your account soon so you can post.` : `Welcome back, ${name}! 🐌`);
   const then = afterUnlock; afterUnlock = null;
   if (then) setTimeout(then, 1500);   // give the account a moment to load
 });
@@ -3170,7 +3170,7 @@ const LAVA = {
   coinMax: 3, coinEvery: 15,
   winCoins: 5, killCoins: 2,
   pick: { who: 'sweater', bots: 3 },
-  // SPEED / PUSH STRENGTH / RESILIENCE out of 10 (Eli's numbers). lavaStats() turns them into game numbers.
+  // SPEED / PUSH STRENGTH / RESILIENCE out of 10 (PuppetMaster8's numbers). lavaStats() turns them into game numbers.
   stats: {
     sweater: [7, 4, 4], spikester: [5, 6, 6], bba: [5, 5, 5], piece1: [7, 3, 6], piece2: [3, 5, 7],
     'giant-snail': [2, 9, 8], 'heart-balloon': [9, 9, 1], cloudini: [5, 4, 8], skibidi: [4, 5, 6], gd: [8, 6, 5],
@@ -3200,7 +3200,7 @@ const LAVA = {
   },
   // how big each one LOOKS (LAVA.size is the hitbox)
   look: { 'giant-snail': 1.35, 'baby-giant-snail': 0.7, spikester: 1.12, piece2763: 1.1, 'find-the-fire': 1.05, cloudini: 1.1 },
-  // the animations cut out of Eli's "Lava ball" video: [frames, frame width, height, anchor x, anchor y]; b = [width, height, feet]
+  // the animations cut out of PuppetMaster8's "Lava ball" video: [frames, frame width, height, anchor x, anchor y]; b = [width, height, feet]
   anim: {"bba":{"walk":[10,128,128,64,46],"idle":[10,123,99,62,37],"push":[10,168,104,84,38,"2"],"b":[96,113,70]},"piece1":{"walk":[5,174,134,87,57],"push":[12,276,136,138,50],"win":[8,150,181,75,86],"b":[118,113,68]},"piece2":{"walk":[8,172,122,86,50],"idle":[8,180,136,90,60],"push":[8,147,104,74,44],"b":[130,113,64]},"giant-snail":{"walk":[10,418,125,209,74],"idle":[10,350,119,175,70],"b":[287,113,46]},"spikester":{"walk":[9,54,122,27,58],"push":[9,100,128,50,61],"b":[42,113,58]},"sweater":{"walk":[10,138,141,69,62],"push":[8,236,135,118,56],"b":[105,113,63]},"heart-balloon":{"walk":[5,144,142,72,59],"stun":[6,172,146,86,62],"push":[11,186,146,93,58],"b":[102,113,65]},"team":{"walk":[8,135,117,68,47],"push":[10,153,88,76,35],"idle":[8,152,104,76,46],"b":[130,113,68]},"cyfatg-paper":{"walk":[11,171,126,86,50],"push":[11,260,142,130,52],"b":[160,113,66]},"gd":{"walk":[1,116,118,58,60],"push":[9,178,132,89,65],"b":[110,114,56]},"skibidi":{"walk":[10,110,166,55,89],"push":[10,216,166,108,89],"idle":[10,152,191,76,95],"b":[83,113,58]},"baby-giant-snail":{"walk":[10,255,120,128,59],"idle":[10,264,230,132,94],"b":[212,115,58]},"piece2763":{"walk":[5,264,126,132,58],"push":[9,332,180,166,84],"b":[249,113,63]},"ball":{"walk":[12,124,137,62,68],"push":[6,178,100,89,49],"b":[113,114,62]},"cloudini":{"walk":[6,284,149,142,74],"push":[12,478,190,239,101],"b":[189,113,46]},"find-the-fire":{"walk":[14,230,140,115,60],"push":[13,198,107,99,52],"b":[206,113,67]},"robot":{"walk":[13,156,144,78,72],"push":[6,242,129,121,62],"b":[128,114,57]},"face-mister":{"walk":[7,105,117,52,42],"push":[8,134,122,67,46],"b":[73,113,74]},"mr-face-man":{"walk":[4,138,119,69,58],"push":[7,196,124,98,62],"mini":[9,268,124,134,62],"b":[108,113,58]},"sep-guard":{"walk":[8,108,117,46,62],"push":[5,108,117,46,62],"b":[90,114,52]},"find-xmas":{"walk":[11,171,126,86,50],"push":[11,260,142,130,52],"b":[160,113,66]}},
   // turning the 1-10 numbers into game numbers (balanced by playing thousands of computer rounds)
   tune: { walk0: 2.6, walkK: 0.13, push0: 6, pushK: 1.8, take0: 1.6, takeK: 0.13,
@@ -3274,7 +3274,7 @@ let lava = null;
 const lavaImgs = {};
 const lavaImg = src => { if (!lavaImgs[src]) { const i = new Image(); i.src = src; lavaImgs[src] = i; } return lavaImgs[src]; };
 const LK = { up: false, down: false, left: false, right: false, sprint: false, pad: { x: 0, y: 0 } };
-// the pop sound (Eli's). Several copies so pops can overlap.
+// the pop sound (PuppetMaster8's). Several copies so pops can overlap.
 const lavaPopSnd = (() => { const list = []; let i = 0; return () => { try {
   if (!list.length) for (let k = 0; k < 4; k++) { const a = new Audio('images/lava/pop.mp3'); a.preload = 'auto'; list.push(a); }
   const a = list[i++ % list.length]; a.currentTime = 0; a.volume = 0.9; a.play().catch(() => {}); } catch {} }; })();
@@ -4258,7 +4258,7 @@ document.addEventListener('submit', async e => {
   flash(m, '✅ Saved! Switching now works on every device with one tap.', 'ok');
 });
 
-/* ---------- ASK FOR A NEW USERNAME (Eli says yes or no, once a month) ---------- */
+/* ---------- ASK FOR A NEW USERNAME (PuppetMaster8 says yes or no, once a month) ---------- */
 const MONTH = 30 * 24 * 3600 * 1000;
 const reqTime = r => r && r.time && r.time.toMillis ? r.time.toMillis() : 0;
 function renderNameBox() {
@@ -4267,8 +4267,8 @@ function renderNameBox() {
   if (box.hidden) return;
   const r = ME.nameRequest, next = reqTime(r) + MONTH;
   let state = '';
-  if (r && r.status === 'waiting') state = `<p class="form-note">⏳ You asked to be called <strong>${esc(r.name)}</strong>. Waiting for Eli.</p>`;
-  else if (r && r.status === 'no') state = `<p class="form-note">Eli said no to <strong>${esc(r.name)}</strong>.</p>`;
+  if (r && r.status === 'waiting') state = `<p class="form-note">⏳ You asked to be called <strong>${esc(r.name)}</strong>. Waiting for PuppetMaster8.</p>`;
+  else if (r && r.status === 'no') state = `<p class="form-note">PuppetMaster8 said no to <strong>${esc(r.name)}</strong>.</p>`;
   const can = !(r && r.status === 'waiting') && Date.now() > next;
   box.innerHTML = `<strong>✏️ USERNAME</strong>${state}
     ${can ? `<div class="row"><button type="button" class="btn small white" id="nameAsk">ASK FOR A NEW USERNAME</button></div>`
@@ -4287,10 +4287,10 @@ $('#nameForm').addEventListener('submit', async e => {
   if (name.toLowerCase() === ME.username.toLowerCase()) return void (msg.textContent = "That's already your name!");
   const taken = await db.collection('usernames').doc(name.toLowerCase()).get().catch(() => null);
   if (taken && taken.exists) return void (msg.textContent = 'That username is taken! Try another one.');
-  if (!(await ask(`Ask Eli to change your name to ${name}? You can only ask once a month.`))) return;
+  if (!(await ask(`Ask PuppetMaster8 to change your name to ${name}? You can only ask once a month.`))) return;
   try {
     await db.collection('users').doc(ME.uid).update({ nameRequest: { name, time: FV().serverTimestamp(), status: 'waiting' } });
-    $('#nameDialog').close(); toast('Sent to Eli! ✏️'); ME.nameRequest = { name, status: 'waiting', time: { toMillis: () => Date.now() } }; renderNameBox();
+    $('#nameDialog').close(); toast('Sent to PuppetMaster8! ✏️'); ME.nameRequest = { name, status: 'waiting', time: { toMillis: () => Date.now() } }; renderNameBox();
   } catch (err) { console.warn(err); msg.textContent = "Couldn't send that. You might have asked already this month."; }
 });
 // the creator's device makes sure every account's name is saved as taken (for accounts made before name changes existed)
@@ -4437,7 +4437,7 @@ $('#acctList').addEventListener('click', async e => {
 });
 
 /* =========================================================
-   BADGES + PROFILE PICTURES (Eli's designs)
+   BADGES + PROFILE PICTURES (PuppetMaster8's designs)
    Badges are only earned by approved accounts. NWAOSmaker372 has every badge,
    but never counts for the "only one person" badges (DefinitelyNotAdmin273 does).
    ========================================================= */
@@ -4470,7 +4470,7 @@ const BADGES = [
   { id: 'claustrophobic',     name: 'Claustrophobic',    how: 'Pop by getting squished by the wall in Lava Ball' },
   { id: 'crowded-win',        name: 'Crowded Win',       how: 'Win a Lava Ball round with 10 players (at least 3 real people, you included)' },
   // NWAOS Animation Maker (nwaos.com/makeyourown): heart balloons on animations, not post hearts
-  // (badge pictures drawn by Eli)
+  // (badge pictures drawn by PuppetMaster8)
   { id: 'animator',           name: 'Animator',          how: 'Publish 10 animations in the 🌍 GALLERY of NWAOS Animation Maker' },
   { id: 'beloved-animation',  name: 'Beloved Animation', how: 'Get 5 heart balloons on one published animation' },
   { id: 'beloved-animator',   name: 'Beloved Animator',  how: 'Get 50 heart balloons on all your published animations together' },
@@ -4685,7 +4685,7 @@ function lbBoard(id, admins = false) {
   const H = heartTotals(), rows = [];
   const uids = new Set(Object.keys(DB.profiles)); if (ME && (ME.admin || ME.status === 'approved')) uids.add(ME.uid);
   for (const uid of uids) {
-    if (isAdminUid(uid) !== admins) continue;   // the admins (Eli and Bob) have their own board, so everyone else can be #1
+    if (isAdminUid(uid) !== admins) continue;   // the admins (PuppetMaster8 and Bob) have their own board, so everyone else can be #1
     const prof = DB.profiles[uid] || {}, st = statsOf(uid);
     const name = ME && uid === ME.uid ? ME.username : prof.username; if (!name) continue;
     const v = id === 'hearts' ? (H.total[uid] || 0) : id === 'animHearts' ? (H.animTotal[uid] || 0) : id === 'anims' ? (H.animCount[uid] || 0)
@@ -4776,7 +4776,7 @@ function openProfile(uid) {
     $('#profStatus').innerHTML = ME.creator ? 'You are the creator! You have every badge.' : ME.admin ? "⭐ You're an admin! You have every badge and picture." 
       : ME.status === 'approved' ? '✅ Approved! You can post, and earn badges.'
       : ME.status === 'banned' ? '🚫 This account can\'t post, like or vote.'
-      : '⏳ Waiting for Eli to approve your account. You can still play, like and vote! Badges start once you\'re approved.';
+      : '⏳ Waiting for PuppetMaster8 to approve your account. You can still play, like and vote! Badges start once you\'re approved.';
     $('#profPfps').innerHTML = PFPS.filter(p => (!p.creatorOnly || ME.admin) && (!p.badge || badgeById(p.badge)) && (!((badgeById(p.badge) || {}).owner || (badgeById(p.badge) || {}).secret) || pfpUnlocked(p, got))).map(p => {   // voice actor pictures only show for people who have them
       const open = pfpUnlocked(p, got), on = myPfp() === p.id;
       return `<button type="button" class="pfp-pick ${open ? '' : 'locked'}" data-pfp="${p.id}" aria-pressed="${on}" title="${esc(p.name)}">
@@ -4898,7 +4898,7 @@ updateAccountUI();
 startLiveData();
 
 /* =========================================================
-   NOTES FOR ELI
+   NOTES FOR PUPPETMASTER8
    1. HOSTING: upload this file (index.html) and the images folder to GitHub Pages.
    2. EPISODES: paste YouTube IDs into CONFIG.episodes above.
    3. CREATOR: log in with the LOG IN button at the top as NWAOSmaker372.

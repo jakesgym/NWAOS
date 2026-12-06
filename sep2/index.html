@@ -124,7 +124,7 @@ button.on{background:#e7c46a;color:#111;border-color:#e7c46a}
       try{
         const d=await app.firestore().collection('users').doc(u.uid).get(), st=d.exists?d.data().status:'new';
         if(st==='approved') gate.remove();
-        else say(st==='banned'?'This account can\'t play.':'Your account is waiting to be approved. Eli will approve it soon!');
+        else say(st==='banned'?'This account can\'t play.':'Your account is waiting to be approved. PuppetMaster8 will approve it soon!');
       }catch(e){ say('Couldn\'t check your account. Try reloading.'); }
     });
   }catch(e){ say('Couldn\'t check your account. Try reloading.'); }
@@ -234,7 +234,7 @@ button.on{background:#e7c46a;color:#111;border-color:#e7c46a}
     <li>Inventory: 5 slots (a backpack gives 5 more) and a radio slot that builds up as you find pieces.</li>
     <li>Batteries, bandages, energy drinks, sandwiches for Glob, bread mix for the Yeast, knives and guns.</li>
     <li>Glob snuggles anomalies to calm them down, and stays closer when you're nice to him.</li>
-    <li>Voices for Glob and Spikester by Eli.</li>
+    <li>Voices for Glob and Spikester by PuppetMaster8.</li>
   </ul>
   <div class="row" style="margin-top:14px"><button id="bLogClose" class="on">Close</button></div>
 </div></div>
@@ -367,14 +367,14 @@ function hit(freq=200, dur=.15, vol=.3, type='noise', dist=0){
   if(type==='noise'){ const s=AC.createBufferSource(); s.buffer=noiseBuf(dur+.05); const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=1.2; s.connect(f); f.connect(g); s.start(t); }
   else { const o=AC.createOscillator(); o.type=type; o.frequency.setValueAtTime(freq,t); o.frequency.exponentialRampToValueAtTime(Math.max(30,freq*.5),t+dur); o.connect(g); o.start(t); o.stop(t+dur+.02); }
 }
-/* Eli's recorded voices for Glob and Spikester */
+/* PuppetMaster8's recorded voices for Glob and Spikester */
 const voices={glob:[],spk:[]}, lastV={glob:-1,spk:-1};
 function loadVoices(){
   const go=(list,key)=>list.forEach((u,i)=>{ try{ const b=atob(u.split(',')[1]), arr=new Uint8Array(b.length); for(let k=0;k<b.length;k++) arr[k]=b.charCodeAt(k);
     AC.decodeAudioData(arr.buffer, buf=>{ voices[key][i]=buf; }, ()=>{}); }catch(e){} });
   go(VOICE_GLOB,'glob'); go(VOICE_SPIKESTER,'spk');
 }
-/* Eli's sorting (voice sorter, Dec 2 2026). Clip numbers here start at 0, so Eli's clip 1 = 0. */
+/* PuppetMaster8's sorting (voice sorter, Dec 2 2026). Clip numbers here start at 0, so PuppetMaster8's clip 1 = 0. */
 const GV={normal:[0,10,11,14,16], newThing:[1], hurt:[2], hurtAgain:[4], done:[3], death:[5,9], starving:[6], confusing:[7], hungry:[8,15], extraHappy:[12], silly:[17,18]};
 const SV={usual:[0,1,2,4,6], notSafe:[5], hurt:[3,7,8], fight:[9,4,1], goAway:[10], sweater:[11]};
 const SPK_WORDS=['Ughh.','Agghh!','Agghh!','Stop that!','Ahhh!',"It's not safe here.",'Uhhhghhh.','Stop that!','Ugh!','You know I have a point.','Go away.','Have you seen Sweater?'];
@@ -664,7 +664,7 @@ function person(shirt,pants,skin){
 const bm = person(0x6e6e6e,0x4a4a4a,0xcfc4b8); scene.add(bm.g);
 const knifeMesh=new THREE.Group(); { const b=new THREE.Mesh(new THREE.BoxGeometry(.03,.35,.08),M(0xcfd3d6,{metalness:.9,roughness:.2})); b.position.y=-.2; const h=new THREE.Mesh(new THREE.BoxGeometry(.05,.14,.06),M(0x2a1a10)); knifeMesh.add(b,h); }
 const gunMesh=new THREE.Group(); { const b=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,.38),M(0x1a1a1a,{metalness:.5})); b.position.z=.12; const h=new THREE.Mesh(new THREE.BoxGeometry(.07,.2,.08),M(0x1a1a1a)); h.position.y=-.1; gunMesh.add(b,h); }
-/* Spikester: Eli's drawing in 3D. Pyramid head with his real face on the front, tall tan body, stick arms and legs */
+/* Spikester: PuppetMaster8's drawing in 3D. Pyramid head with his real face on the front, tall tan body, stick arms and legs */
 const sp = {g:new THREE.Group()}; scene.add(sp.g);
 {
   const loader=new THREE.TextureLoader();
@@ -727,7 +727,7 @@ function bananaMesh(){
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,.006,8),new THREE.MeshStandardMaterial({color:0x3a2a18})); cap.position.copy(end).addScaledVector(dir,.046); cap.quaternion.copy(stem.quaternion); g.add(cap);
   return g;
 }
-/* The Yeast (E24): Eli's drawing on the front of a puffy 3D bag. Its rips are slits that tear open into eyes and a mouth */
+/* The Yeast (E24): PuppetMaster8's drawing on the front of a puffy 3D bag. Its rips are slits that tear open into eyes and a mouth */
 const yeast={g:new THREE.Group()}; scene.add(yeast.g);
 {
   const L=new THREE.TextureLoader(); yeast.texC=L.load(YEAST_CLOSED); yeast.texO=L.load(YEAST_OPEN); yeast.texC.colorSpace=yeast.texO.colorSpace=THREE.SRGBColorSpace;
@@ -805,7 +805,7 @@ const dv={g:new THREE.Group()}; scene.add(dv.g); dv.g.visible=false;
 }
 /* bubbles that show where he's about to come up */
 const bubbles=new THREE.Group(); scene.add(bubbles); { const bm2=new THREE.MeshStandardMaterial({color:0xcfe8ff,emissive:0x6a9ac0,emissiveIntensity:.6,transparent:true,opacity:.8,roughness:.1}); const rip=new THREE.Mesh(new THREE.RingGeometry(.5,.62,28),new THREE.MeshBasicMaterial({color:0xcfe8ff,transparent:true,opacity:.5,side:THREE.DoubleSide})); rip.rotation.x=-Math.PI/2; rip.position.y=.04; bubbles.add(rip); bubbles.userData.rip=rip; for(let i=0;i<30;i++){ const b=new THREE.Mesh(new THREE.SphereGeometry(rand(.07,.17),8,6),bm2); b.userData.sp=rand(.6,1.6); bubbles.add(b); } bubbles.visible=false; }
-/* Soul Eater (E88): Eli's drawing in 3D. A tall purple crayon ghost with a toothy grin and claw hands */
+/* Soul Eater (E88): PuppetMaster8's drawing in 3D. A tall purple crayon ghost with a toothy grin and claw hands */
 const se={g:new THREE.Group()}; scene.add(se.g); se.g.visible=false;
 {
   const L=new THREE.TextureLoader(); const skin=L.load(SE_SKIN); skin.colorSpace=THREE.SRGBColorSpace; skin.wrapS=skin.wrapT=THREE.RepeatWrapping; skin.repeat.set(3,3);
@@ -825,7 +825,7 @@ const se={g:new THREE.Group()}; scene.add(se.g); se.g.visible=false;
 const tray=new THREE.Group(); { const t=new THREE.Mesh(new THREE.BoxGeometry(.9,.04,.5),M(0x9a9aa2,{metalness:.8,roughness:.3})); tray.add(t); for(let k=0;k<3;k++){ const b=breadMesh([0xc98a4a,0x8a8580,0xb07a3a][k]); b.scale.setScalar(.55); b.position.set(-.27+k*.27,0,0); tray.add(b); } tray.visible=false; scene.add(tray); }
 /* Blink Man's wide-open staring eyes, only for his jump scare */
 const bmEyes=new THREE.Group(); { const w=new THREE.MeshBasicMaterial({color:0xf4f0e6}), k=new THREE.MeshBasicMaterial({color:0x050505}); for(const x of [-.075,.075]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),w); e.position.set(x,.03,.16); const p=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),k); p.position.set(x,.03,.212); bmEyes.add(e,p); } bmEyes.visible=false; bm.head.add(bmEyes); }
-/* Glob: Eli's drawing as a flat cutout that always turns to face you */
+/* Glob: PuppetMaster8's drawing as a flat cutout that always turns to face you */
 const globTex=new THREE.TextureLoader().load(GLOB_PNG); globTex.colorSpace=THREE.SRGBColorSpace;
 const globMat=new THREE.SpriteMaterial({map:globTex,color:0xb0b0b0});
 const glob=new THREE.Sprite(globMat); glob.scale.set(1.05,1.13,1); scene.add(glob);

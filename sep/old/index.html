@@ -270,7 +270,7 @@ function roomName(id){return id==='main'||id==='OLDMAIN'?'Main facility (old ver
 async function netJoin(room){if(!ACCT.uid||!ACCT.be){NET.err='Sign in with your nwaos.com account first.';menuRefresh();return;}
  if(NET.on)netLeave(true);retireP();P=null;
  Object.assign(NET,{gpre:new Map(),gbuf:new Map(),buf:null,on:true,host:false,client:false,room,uid:ACCT.uid,unsub:[],states:{},ghosts:new Map(),cmap:new Map(),acts:[],inQ:[],meta:null,err:'',joinedAt:Date.now(),pubBase:{},seenShots:{},myShots:[],shotsOut:[],pend:{e:{},m:{},p:{}}});
- const me=NET.ref('players/'+NET.uid);me.set({n:S.name,at:Date.now()}).catch(e=>{NET.err='The online database isn\'t switched on yet (ask Eli\'s dad!).';netLeave();menuRefresh();});me.onDiscRemove();
+ const me=NET.ref('players/'+NET.uid);me.set({n:S.name,at:Date.now()}).catch(e=>{NET.err='The online database isn\'t switched on yet (ask PuppetMaster8\'s dad!).';netLeave();menuRefresh();});me.onDiscRemove();
  NET.unsub.push(NET.ref('players').onValue(v=>{NET.states=v||{};if(mode==='menu')menuRefreshSoon();}));
  NET.unsub.push(NET.ref('meta').onValue(v=>{NET.meta=v;}));
  NET.unsub.push(NET.ref('inbox/'+NET.uid).onChild((k,v)=>{NET.inQ.push(v);NET.ref('inbox/'+NET.uid+'/'+k).remove();}));
