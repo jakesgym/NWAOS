@@ -835,7 +835,7 @@ body.ttt-full{overflow:hidden}
   <section class="page" id="hub" aria-labelledby="hub-title">
     <div class="pm8"><div class="pm8-in">
       <div class="pm8-hero">
-        <img class="pm8-mascot" src="images/pm8/puppetmaster8.png" alt="PuppetMaster8, a happy teal arcade machine with a yellow face">
+        <img class="pm8-mascot" src="images/pm8/puppetmaster8.png?v=2" alt="PuppetMaster8, a happy teal arcade machine with a yellow face">
         <h1 class="pm8-title" id="hub-title"><small>WELCOME TO</small>PUPPETMASTER8'S<br>OFFICIAL WEBSITE</h1>
         <p class="pm8-sub">Games, animations and the NWAOS show. One account works for everything.</p>
       </div>
@@ -879,7 +879,7 @@ body.ttt-full{overflow:hidden}
           <div class="pm8-row" style="justify-content:flex-start"><button class="pm8-btn" disabled>COMING SOON</button></div>
         </div>
       </div>
-      <p class="pm8-foot"><img src="images/pm8/puppetmaster8-icon.png" alt="">© <span id="pm8Year"></span> PuppetMaster8</p>
+      <p class="pm8-foot"><img src="images/pm8/puppetmaster8-icon.png?v=2" alt="">© <span id="pm8Year"></span> PuppetMaster8</p>
     </div></div>
   </section>
 
@@ -3200,7 +3200,7 @@ function openGate(mode = 'login') {
   renderQuickList();
   const hub = document.body.classList.contains('on-hub');
   $('#gateForm .logo-mark').textContent = hub ? 'PUPPETMASTER8' : 'NWAOS';
-  $('#gateForm > img').src = hub ? 'images/pm8/puppetmaster8.png' : 'images/giant-snail.png';
+  $('#gateForm > img').src = hub ? 'images/pm8/puppetmaster8.png?v=2' : 'images/giant-snail.png';
   $('#gate').hidden = false; document.body.classList.add('gated');
   setTimeout(() => $('#gateUser').focus(), 50);
 }
