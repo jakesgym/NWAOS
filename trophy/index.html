@@ -186,7 +186,7 @@
 <div class="overlay" id="confirmOverlay" style="z-index:30">
   <div class="panel" style="text-align:center;max-width:360px">
     <h2>⚠️ Are you sure?</h2>
-    <p class="sub" style="margin-top:8px">This erases ALL your endings and story. (Don't worry: a ♻️ button in Home can bring your old progress back.)</p>
+    <p class="sub" style="margin-top:8px">This erases ALL your endings and story. (Don't worry: a ♻️ button in Home can always bring your old endings back.)</p>
     <button class="btn" id="confirmNo">No, keep everything</button>
     <button class="btn plain" id="confirmYes" style="background:#fee2e2">Yes, erase it all</button>
   </div>
@@ -4065,17 +4065,33 @@ $("resetBtn").onclick = () => $("confirmOverlay").classList.add("show");
 $("confirmNo").onclick = () => $("confirmOverlay").classList.remove("show");
 // backup of your progress, so a reset can be undone
 const BACKUP_KEY = "stickman_backup";
-function backupProgress() {
-  try { const b = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("stickman_") && k !== BACKUP_KEY) b[k] = localStorage.getItem(k); }
-    localStorage.setItem(BACKUP_KEY, JSON.stringify({ when: Date.now(), count: found.size, data: b })); } catch (e) {}
+function backupProgress() {   // the backup only ever GROWS: every ending you've ever had stays in it
+  try {
+    const old = getBackup() || {}, oldData = old.data || {};
+    const un = (key, cur) => { let o = []; try { o = JSON.parse(oldData[key] || "[]"); } catch (e) {} return JSON.stringify([...new Set([...o, ...cur])]); };
+    const b = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("stickman_") && k !== BACKUP_KEY) b[k] = localStorage.getItem(k); }
+    b.stickman_endings = un("stickman_endings", [...found]); b.stickman_story = un("stickman_story", [...lore]);
+    localStorage.setItem(BACKUP_KEY, JSON.stringify({ when: Date.now(), count: JSON.parse(b.stickman_endings).length, data: b }));
+  } catch (e) {}
 }
 function getBackup() { try { return JSON.parse(localStorage.getItem(BACKUP_KEY) || "null"); } catch (e) { return null; } }
-function showRestore() { const b = getBackup(); $("restoreBtn").style.display = b ? "" : "none"; if (b) $("restoreBtn").textContent = `♻️ Bring back my old progress (${b.count} endings)`; }
-$("restoreBtn").onclick = () => {
-  const b = getBackup(); if (!b) return;
-  try { Object.keys(localStorage).filter(k => k.startsWith("stickman_")).forEach(k => localStorage.removeItem(k));
-    for (const k in b.data) localStorage.setItem(k, b.data[k]); } catch (e) {}
-  location.reload();
+function backupMissing() {   // endings in the backup that you don't have right now
+  const b = getBackup(); if (!b || !b.data) return [];
+  let e = []; try { e = JSON.parse(b.data.stickman_endings || "[]"); } catch (x) {}
+  return e.filter(id => !found.has(id) && ENDINGS.some(q => q.id === id));
+}
+function showRestore() {
+  const miss = backupMissing();
+  $("restoreBtn").style.display = miss.length ? "" : "none";
+  if (miss.length) $("restoreBtn").textContent = `♻️ Bring back my old endings (+${miss.length})`;
+}
+$("restoreBtn").onclick = () => {   // ADDS your old endings back. It never takes any away.
+  const b = getBackup(); if (!b || !b.data) return;
+  const miss = backupMissing();
+  miss.forEach(id => found.add(id));
+  try { JSON.parse(b.data.stickman_story || "[]").forEach(x => lore.add(x)); } catch (e) {}
+  save(); updateCount(); setTimeout(updateUnlock, 0); openHome();
+  toast(`♻️ ${miss.length} ending${miss.length === 1 ? "" : "s"} came back!`);
 };
 $("confirmYes").onclick = () => { backupProgress(); $("confirmOverlay").classList.remove("show"); setWordWorld(false); cage = null; saveCage(); found.clear(); setTimeout(updateUnlock, 0); lore.clear(); combo = 0; declined = false; saveDeclined(); setCloudWorld(false); setBroken(false); dimSwitches = 0; saveSwitches(); brokenStage = 0; bLoops = 0; saveBrokenStage(); setSky("day"); applyWeird(); save(); updateCount(); openHome(); };
 
