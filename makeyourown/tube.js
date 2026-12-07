@@ -165,6 +165,7 @@ async function tubeWatch(view) {
   const hb = body.querySelector('#wHeart');
   const paintH = () => { const on = ME && a.likes && a.likes[ME.uid]; hb.classList.toggle('on', !!on); body.querySelector('#wHn').textContent = heartsOf(a); }; paintH();
   hb.onclick = async () => { if (!ME) return; const on = a.likes && a.likes[ME.uid], key = 'likes.' + ME.uid;
+    if (!on && ME.alt) { toast("🎭 Alt accounts can't give heart balloons."); return; }
     try { await fdb.collection('anims').doc(a.id).update({ [key]: on ? firebase.firestore.FieldValue.delete() : true }); a.likes = { ...(a.likes || {}) }; if (on) delete a.likes[ME.uid]; else a.likes[ME.uid] = true; paintH(); if (!on) toast('🎈 Heart balloon!'); }
     catch (e) { console.warn(e); toast("Couldn't do that."); } };
   const cp = body.querySelector('#wCopy'); if (cp) cp.onclick = () => { stopW(); tubeClose(); copyIntoStudio(a, imgs, abuf); };

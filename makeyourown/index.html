@@ -3010,9 +3010,9 @@ try {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') follow(); });
   app.auth().onAuthStateChanged(async u => {
     if (!u) { ME = null; galBadge(); return; }
-    let name = (u.email || '').split('@')[0], status = 'new';
-    try { const d = await fdb.collection('users').doc(u.uid).get(); if (d.exists) { name = d.data().username || name; status = d.data().status || 'new'; } } catch {}
-    ME = { uid: u.uid, username: name, status, mod: MODS.includes((u.email || '').split('@')[0].toLowerCase()) };
+    let name = (u.email || '').split('@')[0], status = 'new', alt = '';
+    try { const d = await fdb.collection('users').doc(u.uid).get(); if (d.exists) { name = d.data().username || name; status = d.data().status || 'new'; alt = d.data().alt || ''; } } catch {}
+    ME = { uid: u.uid, username: name, status, alt, mod: MODS.includes((u.email || '').split('@')[0].toLowerCase()) };
     galBadge();
   });
 } catch (e) { console.warn('accounts offline', e); }

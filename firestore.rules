@@ -17,6 +17,8 @@ service cloud.firestore {
     function hasAccount() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
     function approved() { return isMod() || (hasAccount() && me().status == 'approved'); }
     function notBanned() { return isMod() || (hasAccount() && me().status != 'banned'); }
+    // accounts PuppetMaster8 or Bob marked as someone's alt: they can play and post, but can't vote or give hearts
+    function markedAlt() { return hasAccount() && me().get('alt', '') != ''; }
     function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
 
     // ---------- accounts ----------
@@ -37,8 +39,9 @@ service cloud.firestore {
             && request.resource.data.nameRequest.name.matches('^[A-Za-z0-9_]{3,20}$')
             && request.resource.data.nameRequest.time == request.time
             && (!('nameRequest' in resource.data) || request.time > resource.data.nameRequest.time + duration.value(30, 'd')))
-        || (isMod() && onlyChanged(['status', 'username', 'login', 'nameRequest'])
+        || (isMod() && onlyChanged(['status', 'username', 'login', 'nameRequest', 'alt'])
             && request.resource.data.status in ['new', 'approved', 'banned']
+            && request.resource.data.get('alt', '') is string && request.resource.data.get('alt', '').size() <= 30
             && !(request.resource.data.status == 'banned' && isProtected(resource.data.username)));
       allow delete: if isAdmin();
 
@@ -101,7 +104,8 @@ service cloud.firestore {
       allow update: if isMod()
         // like / unlike: only your own heart changes
         || (notBanned() && onlyChanged(['likes'])
-            && request.resource.data.likes.diff(resource.data.likes).affectedKeys().hasOnly([request.auth.uid]))
+            && request.resource.data.likes.diff(resource.data.likes).affectedKeys().hasOnly([request.auth.uid])
+            && (!(request.auth.uid in request.resource.data.likes) || !markedAlt()))
         // reply: adds exactly one reply, written by you, and keeps all the old ones
         || (approved() && onlyChanged(['replies'])
             && request.resource.data.replies.size() == resource.data.replies.size() + 1
@@ -131,7 +135,7 @@ service cloud.firestore {
       allow write: if isAdmin();
       match /votes/{uid} {
         allow read: if true;
-        allow create: if notBanned() && request.auth.uid == uid
+        allow create: if notBanned() && !markedAlt() && !isAlt() && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['choice', 'time'])
           && request.resource.data.choice is string;
         allow update: if false;
@@ -242,7 +246,8 @@ service cloud.firestore {
             && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 60)
         // heart balloon / take it back: only your own heart changes
         || (notBanned() && resource.data.status == 'approved' && onlyChanged(['likes'])
-            && request.resource.data.likes.diff(resource.data.get('likes', {})).affectedKeys().hasOnly([request.auth.uid]));
+            && request.resource.data.likes.diff(resource.data.get('likes', {})).affectedKeys().hasOnly([request.auth.uid])
+            && (!(request.auth.uid in request.resource.data.likes) || !markedAlt()));
       allow delete: if isMod() || (signedIn() && resource.data.uid == request.auth.uid);
       match /chunks/{k} {
         allow read: if anim(id).status == 'approved' || isMod() || (signedIn() && anim(id).uid == request.auth.uid);

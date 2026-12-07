@@ -1283,6 +1283,18 @@ body.ttt-full{overflow:hidden}
   </form>
 </dialog>
 
+<dialog id="markAltDialog">
+  <form method="dialog">
+    <h3>🎭 MARK <span id="altDialogName"></span> AS AN ALT</h3>
+    <p class="form-note">Alts can still play and post, but they can't vote or give hearts.</p>
+    <div class="field"><label for="altOwner">Whose alt is it? (you can leave this empty)</label>
+      <input id="altOwner" list="altOwners" maxlength="30" autocomplete="off"><datalist id="altOwners"></datalist></div>
+    <div class="row">
+      <button class="btn green" value="yes">MARK AS ALT</button>
+      <button class="btn white" value="no">CANCEL</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="askDialog">
   <form method="dialog">
     <h3 id="askText">Are you sure?</h3>
@@ -1865,7 +1877,7 @@ if (auth) auth.onAuthStateChanged(async user => {
       snap = await ref.get();
     }
     const data = snap.data();
-    ME = { uid: user.uid, username: data.username, status: data.status, admin, creator, nameRequest: data.nameRequest || null };
+    ME = { uid: user.uid, username: data.username, status: data.status, admin, creator, nameRequest: data.nameRequest || null, alt: data.alt || '' };
     const merged = mergeSave(data.save, localSave());
     SAVE_KEYS.forEach(k => rawSet(k, merged[k]));
     ref.update({ save: merged }).catch(() => {});
@@ -2191,6 +2203,8 @@ $('#newsList').addEventListener('click', async e => {
    VOTING POLL
    ========================================================= */
 const P = CONFIG.poll;
+// alt accounts can't vote: the ones PuppetMaster8 or Bob marked as alts, and the admins' own alts
+const cantVote = () => !!(ME && (ME.alt || ALT_NAMES.includes((ME.username || '').toLowerCase())));
 const pollKey = k => `poll_${P.id}_${k}`;
 function pollData() {
   const online = {};
@@ -2228,7 +2242,7 @@ function renderPoll() {
   voteTab.title = preLaunch ? 'Voting opens when NWAOS 6 comes out!' : '';
   voteTab.innerHTML = preLaunch ? 'VOTE! <span class="soon-tag">WAIT FOR NWAOS 6!</span>' : 'VOTE!';
 
-  const locked = preLaunch || d.myVote || d.closed;
+  const locked = preLaunch || d.myVote || d.closed || cantVote();
   $('#pollOptions').innerHTML = P.options.map(o => `
     <button class="vote-card ${d.myVote === o.id ? 'picked' : ''}" data-vote="${o.id}" ${locked ? 'disabled' : ''}
             aria-label="Vote for ${esc(o.name)}">
@@ -2240,6 +2254,7 @@ function renderPoll() {
   if (preLaunch) $('#voteMsg').textContent = '';
   else if (d.closed) $('#voteMsg').innerHTML = '<span class="poll-closed">VOTING IS CLOSED</span>';
   else if (d.myVote) flash($('#voteMsg'), 'Thanks for voting! Check back for the results in the next episode.');
+  else if (cantVote()) $('#voteMsg').textContent = "🎭 Alt accounts can't vote, but you can still see the results!";
   else $('#voteMsg').textContent = '';
 
   const totals = P.options.map(o => ({ ...o, n: (d.online[o.id] || 0) + (d.offline[o.id] || 0) }));
@@ -2269,6 +2284,7 @@ $('#pollOptions').addEventListener('click', e => {
   const d = pollData();
   if (!b || d.myVote || d.closed || P.status !== 'open') return;
   if (!needLogin(() => b.click())) return;
+  if (cantVote()) return toast("Alt accounts can't vote.");
   pollDoc().collection('votes').doc(ME.uid).set({ choice: b.dataset.vote, time: Date.now() })
     .catch(() => toast('Couldn\'t save your vote. Try again!'));
 });
@@ -2492,6 +2508,7 @@ $('#commentList').addEventListener('click', async e => {
   if (like) {
     if (!needLogin(() => like.click())) return;
     const c = find(like.dataset.like); if (!c) return;
+    if (ME.alt && !c.likesMap[ME.uid]) { toast("🎭 Alt accounts can't give hearts."); return; }
     // you get ONE heart for your own posts: put it on your favorite (moving it takes it off the old one).
     // People who already hearted 2+ of their own posts keep those hearts, but can't add more.
     if (c.uid === ME.uid && !c.likesMap[ME.uid]) {
@@ -2597,6 +2614,18 @@ function renderCharacters() {
   }).join('');
 }
 
+// "Whose alt is it?" box (for marking alt accounts)
+function askAltOwner(name) {
+  return new Promise(resolve => {
+    const d = $('#markAltDialog');
+    $('#altDialogName').textContent = name;
+    $('#altOwner').value = '';
+    $('#altOwners').innerHTML = DB.users.filter(u => !u.alt && u.username && u.username !== name).map(u => `<option value="${esc(u.username)}">`).join('');
+    d.returnValue = '';
+    d.addEventListener('close', () => resolve(d.returnValue === 'yes' ? $('#altOwner').value.trim().slice(0, 30) : null), { once: true });
+    d.showModal();
+  });
+}
 // "Are you sure?" box built into the page (some places block the browser's own popup)
 function ask(text) {
   return new Promise(resolve => {
@@ -4557,8 +4586,9 @@ function renderAccounts() {
     const creator = isAdminName(u.username), safe = PROTECTED.includes((u.username || '').toLowerCase());
     return `<div class="acct-row">
       <strong>${creator ? '⭐ ' : ''}${esc(u.username || '?')}</strong>
-      <span class="muted">${label[u.status] || esc(u.status)}${u.created ? ' · joined ' + timeAgo(u.created) : ''}</span>
+      <span class="muted">${label[u.status] || esc(u.status)}${u.alt ? ' · 🎭 alt of ' + esc(u.alt) : ''}${u.created ? ' · joined ' + timeAgo(u.created) : ''}</span>
       ${creator ? '' : `${u.status !== 'approved' ? `<button type="button" class="btn small green" data-acct="${u.id}" data-to="approved">APPROVE</button>` : ''}
+      ${safe ? '' : `<button type="button" class="btn small ${u.alt ? 'yellow' : 'white'}" data-markalt="${u.id}">${u.alt ? '🎭 ALT · UNMARK' : '🎭 MARK AS ALT'}</button>`}
       <button type="button" class="btn small ${(DB.profiles[u.id] || {}).special ? 'yellow' : 'white'}" data-special="${u.id}">${(DB.profiles[u.id] || {}).special ? '✨ TAKE FLOATING TEXT' : '✨ GIVE FLOATING TEXT'}</button>
       <button type="button" class="btn small ${goldenLeft(u.id) ? 'yellow' : 'white'}" data-golden="${u.id}">🌟 ${goldenLeft(u.id) ? 'GOLDEN · ' + goldenTime(goldenLeft(u.id)) : 'GOLDEN CLICKER'}</button>
       ${ME && ME.creator ? `<button type="button" class="btn small ${(DB.profiles[u.id] || {}).friend ? 'yellow' : 'white'}" data-friend="${u.id}">${(DB.profiles[u.id] || {}).friend ? "★ CREATOR'S FRIEND" : "☆ MAKE FRIEND"}</button>` : ''}
@@ -4575,6 +4605,18 @@ $('#acctFilter').addEventListener('click', e => {
   renderAccounts();
 });
 $('#acctList').addEventListener('click', async e => {
+  const al = e.target.closest('[data-markalt]');
+  if (al && isAdmin()) {
+    const u = DB.users.find(x => x.id === al.dataset.markalt); if (!u) return;
+    if (u.alt) {
+      if (!(await ask(`Unmark ${u.username}? They'll be able to vote and give hearts again.`))) return;
+      return db.collection('users').doc(u.id).update({ alt: FV().delete() }).then(() => { toast('Unmarked.'); renderAccounts(); }).catch(oops('Couldn\'t change that.'));
+    }
+    const owner = await askAltOwner(u.username); if (owner == null) return;
+    return db.collection('users').doc(u.id).update({ alt: owner || '?' })
+      .then(() => { toast(`🎭 ${u.username} is marked as ${owner ? owner + "'s" : 'an'} alt. They can't vote or give hearts.`); renderAccounts(); })
+      .catch(oops('Couldn\'t change that.'));
+  }
   const sp = e.target.closest('[data-special]');
   if (sp && isAdmin()) {
     const on = !(DB.profiles[sp.dataset.special] || {}).special, u = DB.users.find(x => x.id === sp.dataset.special);
