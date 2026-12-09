@@ -854,6 +854,7 @@ let cam = { ...NORMAL_CAM };
 function reset() {
   p = { x: START.x, y: START.y, vx: 0, vy: 0, onGround: true, face: 1, walk: 0, glow: false, on: platforms[0], hops: 0 };
   if (window.MP && MP.room && !MP.room.host) p.x += 50;   // multiplayer: the guest starts next to the host
+  if (window.MP && MP.room) { MP.life = (MP.life || 0) + 1; MP.grace = 1.5; setTimeout(() => window.MP && MP.room && MP.sendState(true), 0); }
   coin = { x: -175, y: 368, taken: brokenWorld };   // (no coin in the broken dimension)
   blob = { dead: false, squish: 0 };
   king = null; irr = null; portalMode = false; merge = null; ult = null; D = null;
@@ -4131,7 +4132,9 @@ requestAnimationFrame(loop);
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 (() => {
-const CHAIN = 64;            // about one player-length of chain between you
+const CHAIN = 150;           // about two player-lengths of chain between you (room to jump!)
+const CHAIN_MAX = 420;       // further than this (a respawn, or different worlds), the chain just stretches: no teleporting
+const CHAIN_PULL = 700;      // the chain can pull you at most this fast (pixels per second)
 const TUG_COOLDOWN = 5;      // seconds
 const SEND_EVERY = 66;       // ms between position updates
 const TEST_NAME = new URLSearchParams(location.search).get("mptest");   // ?mptest=Name : local two-tab test mode (no servers)
@@ -4272,7 +4275,9 @@ const MP = window.MP = {
         if (left) return MP.leave(`${MP.room ? MP.room.partnerName : "Your partner"} left the game.`);
         if (!obj) return;
         const old = MP.partner;
-        MP.partner = { ...obj, rx: old ? old.rx : obj.x, ry: old ? old.ry : obj.y };
+        const jumped = !old || old.lf !== obj.lf || Math.hypot(obj.x - old.x, obj.y - old.y) > 300;   // they respawned (or teleported)
+        if (jumped) MP.grace = Math.max(MP.grace || 0, 1.2);
+        MP.partner = { ...obj, rx: old && !jumped ? old.rx : obj.x, ry: old && !jumped ? old.ry : obj.y };
         MP.lastPartner = performance.now();
         if (!MP.active) MP.start();
       },
@@ -4307,7 +4312,8 @@ const MP = window.MP = {
     MP.lastSend = now;
     MP.T.setState(MP.room, MP.me, {
       name: MP.me.name, x: Math.round(p.x), y: Math.round(p.y), f: p.face, w: +(p.walk || 0).toFixed(2), g: p.glow ? 1 : 0,
-      on: (p.onGround || p.climbing) ? 1 : 0, iv: inVoid ? 1 : 0, r: p.returned ? 1 : 0, gone: p.gone ? 1 : 0, t: Date.now()
+      on: (p.onGround || p.climbing) ? 1 : 0, iv: inVoid ? 1 : 0, r: p.returned ? 1 : 0, gone: p.gone ? 1 : 0, t: Date.now(),
+      dm: MP.dim(), lf: MP.life || 0, pl: state === "play" ? 1 : 0
     });
   },
 
@@ -4336,7 +4342,7 @@ const MP = window.MP = {
       if (state !== "play" || p.gone) return;
       const dx = ev.x - p.x;
       p.tugVx = Math.sign(dx || 1) * Math.min(520, Math.abs(dx) * 5 + 200);
-      p.vy = -640; p.onGround = false; p.voidFall = false; p.climbing = false;
+      p.vy = -820; p.onGround = false; p.voidFall = false; p.climbing = false;   // (strong enough to lift you back up over the edge)
       MP.tugFlash = .5;
       popups.push({ text: `${name} yanked you!`, x: p.x, y: p.y - 80, life: 1.4 });
     } else if (ev.type === "snap") {
@@ -4346,21 +4352,33 @@ const MP = window.MP = {
 
   tug() {
     if (!MP.active || MP.tugCd > 0 || state !== "play" || MP.snapped || p.gone) return;
-    MP.tugCd = TUG_COOLDOWN; MP.tugFlash = .5;
+    MP.tugCd = TUG_COOLDOWN; MP.tugFlash = .5; MP.free = 1.1;   // tugging frees YOU for a moment: TUG + JUMP = a full normal jump
     MP.send({ type: "tug", x: p.x, y: p.y });
     popups.push({ text: "TUG!", x: p.x, y: p.y - 80, life: 1.2 });
   },
 
   // the chain: if you're further apart than one player-length, it pulls you toward each other
-  chain() {
+  dim() { return (typeof sky !== "undefined" ? sky : "day") + (cloudWorld ? "c" : "") + (wordWorld ? "w" : "") + (brokenWorld ? "b" : "") + ((typeof D !== "undefined" && D) || (typeof DK !== "undefined" && DK) || (typeof MN !== "undefined" && MN) ? "x" : ""); },
+  // is your partner really here with you right now? (same world, fresh news, nobody just respawned)
+  linked() {
     const q = MP.partner;
-    if (!MP.active || !q || q.gone || MP.snapped || p.climbing || p.gone) return;
+    return !!(MP.active && q && !q.gone && q.pl !== 0 && state === "play" && !MP.snapped && !p.gone && (MP.grace || 0) <= 0
+      && (q.dm == null || q.dm === MP.dim()) && Date.now() - (q.t || 0) < 1500);
+  },
+  // the chain: if you're further apart than the chain, it pulls you toward each other (gently)
+  chain(dt) {
+    dt = dt || 1 / 60;
+    MP.grace = Math.max(0, (MP.grace || 0) - dt); MP.free = Math.max(0, (MP.free || 0) - dt);
+    const q = MP.partner;
+    if (!MP.linked() || p.climbing || MP.free > 0) return;
     const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
-    if (d <= CHAIN || d > 2000) return;
+    if (d <= CHAIN || d > CHAIN_MAX) return;
     let share = .5;                                   // both on the ground or both in the air: meet in the middle
-    if (p.onGround && !q.on) share = .12;              // you're standing, they're dangling: you hold them (but slowly get dragged)
-    else if (!p.onGround && q.on) share = .9;          // you're dangling: they're holding you
-    const ux = dx / d, uy = dy / d, move = (d - CHAIN) * share;
+    if (p.onGround && !q.on) share = .15;             // you're standing, they're dangling: you hold them (but slowly get dragged)
+    else if (!p.onGround && q.on) share = .85;        // you're dangling: they're holding you
+    let move = (d - CHAIN) * share;                    // a tight chain holds you right away...
+    if (d - CHAIN > 80) move = Math.min(move, CHAIN_PULL * dt);   // ...but a big gap closes gently (no teleporting)
+    const ux = dx / d, uy = dy / d;
     p.x += ux * move; p.y += uy * move;
     const away = -(p.vy * uy);                         // stop falling away from them
     if (away > 0) p.vy += away * uy;
@@ -4374,7 +4392,8 @@ const MP = window.MP = {
   },
 
   voidSync() {
-    const q = MP.partner; if (!MP.active || !q) return;
+    const q = MP.partner; if (!MP.linked()) return;
+    if (Math.hypot(q.x - p.x, q.y - p.y) > CHAIN_MAX) return;   // only if they're really right there with you
     if (!inVoid && q.iv && p.y > 650) { inVoid = true; p.voidFall = true; }
     if (inVoid && !q.iv && q.r && p.y < 1200) { inVoid = false; p.returned = true; }
   },
@@ -4409,9 +4428,10 @@ const MP = window.MP = {
   draw() {
     const q = MP.partner;
     if (!MP.active || !q || q.gone) return;
+    if (q.dm != null && q.dm !== MP.dim()) return;   // they're in a different world right now
     const x = q.rx, y = q.ry, dark = curDark > .3;
     // the chain
-    if (!MP.snapped && !p.gone) {
+    if (!MP.snapped && !p.gone && Math.hypot(x - p.x, y - p.y) < CHAIN_MAX) {
       const ax = p.x, ay = p.y - 28, bx = x, by = y - 28, d = Math.hypot(bx - ax, by - ay);
       const sag = Math.max(0, CHAIN - d) * .7 + 4, mx = (ax + bx) / 2, my = (ay + by) / 2 + sag;
       ctx.save(); ctx.lineWidth = 2.5;
