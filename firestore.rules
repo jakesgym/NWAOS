@@ -32,6 +32,10 @@ service cloud.firestore {
       // You can update your own saved games, and ask for a new username once a month.
       // Only the creator can approve, ban, or change a username.
       allow update: if (signedIn() && request.auth.uid == uid && onlyChanged(['save']))
+        // a short note to PuppetMaster8 and Bob: who you are, or why you want a new name
+        || (signedIn() && request.auth.uid == uid && onlyChanged(['note', 'nameNote']) && me().status != 'banned'
+            && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 200
+            && request.resource.data.get('nameNote', '') is string && request.resource.data.get('nameNote', '').size() <= 200)
         || (signedIn() && request.auth.uid == uid && onlyChanged(['nameRequest']) && me().status != 'banned'
             && request.resource.data.nameRequest.keys().hasOnly(['name', 'time', 'status'])
             && request.resource.data.nameRequest.status == 'waiting'

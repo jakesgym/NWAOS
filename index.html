@@ -226,6 +226,7 @@ textarea{min-height:110px;resize:vertical}
 .msg.ok{color:var(--green)}
 
 /* ---------- poll ---------- */
+.acct-note{display:block;flex-basis:100%;font-family:var(--hand,'Patrick Hand',cursive);font-size:1.05rem;background:color-mix(in srgb,var(--yellow) 35%,transparent);border-radius:8px;padding:4px 10px;margin:4px 0;overflow-wrap:anywhere}
 .poll-options{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin:18px 0}
 .vote-card{
   text-align:center;cursor:pointer;padding:16px 12px;
@@ -797,6 +798,7 @@ body.ttt-full{overflow:hidden}
     <div class="field"><label for="gateUser">Username</label><input id="gateUser" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>
     <div class="field"><label for="gateCode">Password</label><input id="gateCode" type="password" minlength="6" autocomplete="current-password" required></div>
     <div class="field" id="gateCode2Wrap" hidden><label for="gateCode2">Type the password again</label><input id="gateCode2" type="password" autocomplete="new-password"></div>
+    <div class="field" id="gateNoteWrap" hidden><label for="gateNote">Tell PuppetMaster8 who you are, so you get approved faster! (optional)</label><textarea id="gateNote" maxlength="200" rows="2" placeholder="Like: I'm your friend from the bus stop" style="width:100%;resize:vertical"></textarea><p class="form-note" style="margin:4px 0 0">Only PuppetMaster8 and Bob can see this.</p></div>
     <p class="form-note" id="gateRules" hidden>Use a made-up username, never your real name. Letters, numbers and _ only. Write your password down! There's no email, so it can't be reset.</p>
     <div class="row" style="justify-content:center">
       <button class="btn red" type="submit" id="gateGo">LOG IN</button>
@@ -1357,6 +1359,8 @@ body.ttt-full{overflow:hidden}
     <h3>ASK FOR A NEW USERNAME</h3>
     <p class="form-note">PuppetMaster8 has to say yes. You can only ask once a month, so pick carefully! Letters, numbers and _ only, never your real name.</p>
     <input id="nameInput" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="New username">
+    <label for="nameNote" style="display:block;margin-top:12px">Add a note for PuppetMaster8 (optional, but it helps!)</label>
+    <textarea id="nameNote" maxlength="200" rows="2" placeholder="Like: why you want the new name, or who you are" style="width:100%;resize:vertical"></textarea>
     <p class="msg err" id="nameMsg" role="status"></p>
     <div class="row" style="justify-content:center">
       <button class="btn red" type="submit">SEND TO PUPPETMASTER8</button>
@@ -1853,7 +1857,7 @@ function startLiveData() {
   }, oops('votes'));
 }
 
-let pendingName = '', leavingPage = false;   // the username typed when making a new account
+let pendingName = '', pendingNote = '', leavingPage = false;   // the username typed when making a new account
 if (auth) auth.onAuthStateChanged(async user => {
   [picsUnsub, usersUnsub, meUnsub].forEach(f => f && f());
   picsUnsub = usersUnsub = meUnsub = null; DB.picsMine = {}; DB.users = [];
@@ -1874,6 +1878,8 @@ if (auth) auth.onAuthStateChanged(async user => {
       const name = creator ? CONFIG.creatorNickname : isAlt ? ALT_NAME
         : (pendingName && emailFor(pendingName) === user.email ? pendingName.trim() : user.email.split('@')[0]);
       await ref.set({ username: name, status: admin || isAlt ? 'approved' : 'new', created: Date.now(), save: localSave() });
+      // their note to PuppetMaster8 ("who are you?"), sent on its own so a new account never fails because of it
+      if (pendingNote) { const n = pendingNote; pendingNote = ''; ref.update({ note: n }).catch(err => console.warn('note', err)); }
       snap = await ref.get();
     }
     const data = snap.data();
@@ -3262,7 +3268,7 @@ function openGate(mode = 'login') {
   const signup = mode === 'signup';
   $('#tabLogin').setAttribute('aria-pressed', !signup);
   $('#tabSignup').setAttribute('aria-pressed', signup);
-  $('#gateCode2Wrap').hidden = !signup; $('#gateCode2').required = signup;
+  $('#gateCode2Wrap').hidden = !signup; $('#gateCode2').required = signup; $('#gateNoteWrap').hidden = !signup;
   $('#gateRules').hidden = !signup;
   $('#gateGo').textContent = signup ? 'MAKE MY ACCOUNT' : 'LOG IN';
   $('#gateCode').autocomplete = signup ? 'new-password' : 'current-password';
@@ -3274,7 +3280,7 @@ function openGate(mode = 'login') {
   $('#gate').hidden = false; document.body.classList.add('gated');
   setTimeout(() => $('#gateUser').focus(), 50);
 }
-function closeGate() { $('#gate').hidden = true; document.body.classList.remove('gated'); $('#gateCode').value = ''; $('#gateCode2').value = ''; }
+function closeGate() { $('#gate').hidden = true; document.body.classList.remove('gated'); $('#gateCode').value = ''; $('#gateCode2').value = ''; $('#gateNote').value = ''; }
 $('#tabLogin').addEventListener('click', () => openGate('login'));
 $('#tabSignup').addEventListener('click', () => openGate('signup'));
 $('#gateCancel').addEventListener('click', () => { afterUnlock = null; closeGate(); });
@@ -3305,7 +3311,7 @@ $('#gateForm').addEventListener('submit', async e => {
     const taken = db ? await db.collection('usernames').doc(name.toLowerCase()).get().catch(() => null) : null;
     if (gateMode === 'signup') {
       if (taken && taken.exists) throw { code: 'auth/email-already-in-use' };
-      pendingName = name; rawSet('pendingLogin', 'new account'); await auth.createUserWithEmailAndPassword(emailFor(name), pw);
+      pendingName = name; pendingNote = $('#gateNote').value.trim().slice(0, 200); rawSet('pendingLogin', 'new account'); await auth.createUserWithEmailAndPassword(emailFor(name), pw);
     } else {
       // someone who changed their username still logs in with their first one behind the scenes
       const login = taken && taken.exists && taken.data().login ? taken.data().login : name;
@@ -4484,6 +4490,9 @@ $('#nameForm').addEventListener('submit', async e => {
   if (!(await ask(`Ask PuppetMaster8 to change your name to ${name}? You can only ask once a month.`))) return;
   try {
     await db.collection('users').doc(ME.uid).update({ nameRequest: { name, time: FV().serverTimestamp(), status: 'waiting' } });
+    const nn = $('#nameNote').value.trim().slice(0, 200);
+    if (nn) db.collection('users').doc(ME.uid).update({ nameNote: nn }).catch(err => console.warn('note', err));
+    $('#nameNote').value = '';
     $('#nameDialog').close(); toast('Sent to PuppetMaster8! ✏️'); ME.nameRequest = { name, status: 'waiting', time: { toMillis: () => Date.now() } }; renderNameBox();
   } catch (err) { console.warn(err); msg.textContent = "Couldn't send that. You might have asked already this month."; }
 });
@@ -4503,7 +4512,7 @@ async function reserveAllNames() {
 function renderNameRequests() {
   const box = $('#nameReqs'); if (!box) return;
   const reqs = DB.users.filter(u => u.nameRequest && u.nameRequest.status === 'waiting');
-  box.innerHTML = reqs.map(u => `<div class="name-req"><strong>✏️ ${esc(u.username)} wants to be called ${esc(u.nameRequest.name)}</strong>
+  box.innerHTML = reqs.map(u => `<div class="name-req"><strong>✏️ ${esc(u.username)} wants to be called ${esc(u.nameRequest.name)}</strong>${u.nameNote ? `<span class="acct-note">💬 ${esc(u.nameNote)}</span>` : ''}
     <button type="button" class="btn small green" data-name-yes="${u.id}">YES</button><button type="button" class="btn small red" data-name-no="${u.id}">NO</button></div>`).join('');
 }
 $('#nameReqs').addEventListener('click', async e => {
@@ -4586,7 +4595,7 @@ function renderAccounts() {
     const creator = isAdminName(u.username), safe = PROTECTED.includes((u.username || '').toLowerCase());
     return `<div class="acct-row">
       <strong>${creator ? '⭐ ' : ''}${esc(u.username || '?')}</strong>
-      <span class="muted">${label[u.status] || esc(u.status)}${u.alt ? ' · 🎭 alt of ' + esc(u.alt) : ''}${u.created ? ' · joined ' + timeAgo(u.created) : ''}</span>
+      <span class="muted">${label[u.status] || esc(u.status)}${u.alt ? ' · 🎭 alt of ' + esc(u.alt) : ''}${u.created ? ' · joined ' + timeAgo(u.created) : ''}</span>${u.note ? `<span class="acct-note">💬 ${esc(u.note)}</span>` : ''}
       ${creator ? '' : `${u.status !== 'approved' ? `<button type="button" class="btn small green" data-acct="${u.id}" data-to="approved">APPROVE</button>` : ''}
       ${safe ? '' : `<button type="button" class="btn small ${u.alt ? 'yellow' : 'white'}" data-markalt="${u.id}">${u.alt ? '🎭 ALT · UNMARK' : '🎭 MARK AS ALT'}</button>`}
       <button type="button" class="btn small ${(DB.profiles[u.id] || {}).special ? 'yellow' : 'white'}" data-special="${u.id}">${(DB.profiles[u.id] || {}).special ? '✨ TAKE FLOATING TEXT' : '✨ GIVE FLOATING TEXT'}</button>
