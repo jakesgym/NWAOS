@@ -32,7 +32,7 @@ const FCI = {
 };
 const fcI = k => `<svg viewBox="0 0 24 24">${FCI[k]}</svg>`;
 const fcGrip = () => `<div class="fcGrip" title="Drag to move"><i>${'<b></b>'.repeat(6)}</i></div>`;
-const FC_MAIN_TOOLS = [['brush', 'Pen / brush'], ['eraser', 'Eraser'], ['fill', 'Fill'], ['text', 'Text'], ['lasso', 'Lasso']];
+const FC_MAIN_TOOLS = [['brush', 'Pen / brush (P)'], ['eraser', 'Eraser (E)'], ['fill', 'Fill (F)'], ['text', 'Text (T)'], ['lasso', 'Lasso (L)']];
 const FC_MORE_TOOLS = [['blur', '🌫️', 'Blur'], ['smudge', '👆', 'Smudge'], ['shape', '⬜', 'Shapes'], ['magic', '✂️', 'Magic cut'], ['move', '✋', 'Move'],
   ['camera', '🎥', 'Camera'], ['picker', '💧', 'Pick a color'], ['ruler', '📏', 'Ruler'], ['chars', '🐌', 'NWAOS characters']];
 const fcOn = () => document.body.classList.contains('fc');
@@ -62,12 +62,12 @@ function fcBuild() {
   app.insertBefore(top, app.firstChild);
   const bot = document.createElement('footer'); bot.id = 'fcBot';
   bot.innerHTML = `<div class="fcHandle" id="fcHandle" title="Drag up for layer rows"></div>
-    <div class="fcg" data-g="undo"><button class="fcb" id="fcUndo" title="Undo">${fcI('undo')}</button><button class="fcb" id="fcRedo" title="Redo">${fcI('redo')}</button></div>
+    <div class="fcg" data-g="undo"><button class="fcb" id="fcUndo" title="Undo (Ctrl+Z)">${fcI('undo')}</button><button class="fcb" id="fcRedo" title="Redo (Ctrl+Y)">${fcI('redo')}</button></div>
     <div class="fcg frames" data-g="frames">
       <button class="fcb fcLayerBtn" id="fcLayer" title="Layers"><canvas width="68" height="52"></canvas><span>Layer 1</span></button>
       <button class="fcb" id="fcFirst" title="First frame">${fcI('first')}</button>
       <div class="fcStrip" id="fcStrip"></div>
-      <button class="fcb acc" id="fcPlay" title="Play">${fcI('play')}</button>
+      <button class="fcb acc" id="fcPlay" title="Play (Space)">${fcI('play')}</button>
       <button class="fcb" id="fcLast" title="Last frame">${fcI('last')}</button>
       <span class="fcTime" id="fcTime">00:00.01</span></div>
     <div class="fcg" data-g="media"><button class="fcb" id="fcMedia" title="Image / Video">${fcI('image')}</button><button class="fcb" id="fcAudio" title="Add audio">${fcI('music')}</button>
@@ -342,6 +342,9 @@ function fcOptRender() {
 }
 // hold a chip and drag up/down (or sideways) to change a number; a plain tap does "tap"
 function fcDragChip(el, o) {
+  el.addEventListener('wheel', e => { e.preventDefault(); const v = clamp(Math.round((o.get() - Math.sign(e.deltaY) * Math.max(1, (o.max - o.min) / 50)) / o.round) * o.round, o.min, o.max);
+    o.set(v); const sm = el.querySelector('small'); if (sm) sm.textContent = /%/.test(sm.textContent) ? v + '%' : String(v); clearTimeout(el._wt); el._wt = setTimeout(() => { saveSt(); updateUI(); }, 300); draw(); }, { passive: false });
+  el.title = (el.title || '') + ' (computer: scroll the mouse wheel over it)';
   el.addEventListener('pointerdown', e => {
     e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {}
     const x0 = e.clientX, y0 = e.clientY, v0 = o.get(); let drag = false, bub = null;
@@ -840,7 +843,7 @@ function fcDots() {
     <div class="fcLi"><span class="i">🧅</span><span class="t">Onion skin</span><button class="tb sm" id="mOe">Edit</button>${sw('mOs', O.on)}</div>
     <div class="fcLi"><span class="i">#️⃣</span><span class="t">Grid</span><button class="tb sm" id="mGe">Edit</button>${sw('mGs', G.on)}</div>
     ${li('mMc', '✂️', 'Magic cut')}${li('mAi', '🖼️', 'Add image')}${li('mAv', '🎞️', 'Add video')}${li('mSd', '🔊', 'Sounds')}${li('mFps', '⏱', `Speed (${P.fps} fps)`)}${li('mBg', '🌄', 'Background')}
-    ${li('mCh', '🐌', 'NWAOS characters')}${li('mGal', '🌍', 'Gallery')}${li('mCz', '🎨', 'Customize screen')}${li('mTour', '❓', 'Quick tour')}${li('mOld', '🧰', 'Switch to the NWAOS editor')}
+    ${li('mCh', '🐌', 'NWAOS characters')}${li('mGal', '🌍', 'Gallery')}${li('mCz', '🎨', 'Customize screen')}${li('mTour', '❓', 'Quick tour')}${li('mKeys', '⌨️', 'Keyboard and mouse')}${li('mOld', '🧰', 'Switch to the NWAOS editor')}
     </div><button class="fcBig" id="mMovie">🎬 Make movie</button>`);
   const on = (id, fn) => b.querySelector('#' + id).onclick = () => { b.close(); fn(); };
   on('mPs', fcProjectSheet); on('mFv', fcFramesViewer); on('mOe', onionSheet); on('mGe', fcGridSheet);
@@ -848,7 +851,7 @@ function fcDots() {
   b.querySelector('#mGs').onclick = e => { G.on = !G.on; e.currentTarget.classList.toggle('on', G.on); saveSt(); draw(); };
   on('mMc', () => fcToolTap('magic')); on('mAi', () => fcMediaMenu($('#fcMedia'))); on('mAv', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.onchange = () => i.files[0] && videoSheet(i.files[0]); i.click(); });
   on('mSd', soundSheet); on('mFps', () => $('#fpsBtn').click()); on('mBg', () => $('#bgBtn').click()); on('mCh', () => openStickers('move')); on('mGal', () => gallerySheet('all'));
-  on('mCz', fcCustomize); on('mTour', fcTour); on('mOld', () => { fcSet(false); toast('NWAOS editor. Get back with ⋯ MORE → 📱 FlipaClip screen.', 4500); });
+  on('mCz', fcCustomize); on('mTour', fcTour); on('mKeys', keysSheet); on('mOld', () => { fcSet(false); toast('NWAOS editor. Get back with ⋯ MORE → 📱 FlipaClip screen.', 4500); });
   on('mMovie', () => $('#exportBtn').click());
 }
 function fcGridSheet() {
@@ -877,6 +880,7 @@ function fcTour() {
     ['💧', 'Pick a color', 'Hold your finger still on the drawing to pick that color. On the fill tool it picks the fill color.'],
     ['🤏', 'Zoom and turn', 'Pinch to zoom, twist two fingers to turn the page, tap two fingers to undo. The ⛶ button at the top fits it back.'],
     ['🎞️', 'Frames', 'Tap ＋ for a new frame (hold it for more). Tap a frame twice or hold it for its menu. Drag the little handle up to see every layer in rows.'],
+    ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? [['⌨️', 'On a computer', 'Mouse wheel zooms, right-drag moves the page, Alt + click picks a color, Space plays. Press ? for all the keyboard shortcuts.']] : []),
     ['🎬', 'Make a movie', 'The green share button (or ⋮ → Make movie) saves a video or GIF, or publishes it to the NWAOS gallery.'],
   ];
   let k = 0; st.fcTour = true; saveSt();   // seen once is enough (even if you close it early)
@@ -992,6 +996,21 @@ function fcWire() {
   });
   const strip = $('#fcStrip');
   strip.addEventListener('scroll', fcScroll, { passive: true });
+  strip.addEventListener('wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); fcAuto = false; strip.scrollLeft += e.deltaY * (e.deltaMode ? 40 : 1); }, { passive: false });
+  strip.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.xb')) return;
+    const x0 = e.clientX, sl0 = strip.scrollLeft; let dragging = false;
+    const mv = ev => { if (!dragging && Math.abs(ev.clientX - x0) > 6) { dragging = true; fcTouch = true; fcAuto = false; strip.classList.add('drag'); }
+      if (dragging) strip.scrollLeft = sl0 - (ev.clientX - x0); };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+      if (dragging) { strip.classList.remove('drag'); strip._noClick = true; setTimeout(() => { strip._noClick = false; }, 50); fcTouch = false; clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 60); } };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  });
+  strip.addEventListener('click', e => { if (strip._noClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  strip.addEventListener('contextmenu', e => { const b = e.target.closest('[data-ff]'), a = e.target.closest('#fcAdd'); if (!b && !a) return; e.preventDefault(); if (a) addMenu(a); else frameMenu(+b.dataset.ff, b); });
+  // right-click a tool = its options; right-click a layer = its menu
+  $('#fcTools').addEventListener('contextmenu', e => { const b = e.target.closest('[data-fct]'); if (!b) return; e.preventDefault(); if (st.tool !== b.dataset.fct) fcToolTap(b.dataset.fct, b); fcOptToggle(true); });
+  $('#fcLayers').addEventListener('contextmenu', e => { const r = e.target.closest('[data-l]'); if (!r || r.dataset.l === 'ALL') return; e.preventDefault(); fcLayerMenu(r.dataset.l, r); });
   strip.addEventListener('touchstart', () => { fcTouch = true; fcAuto = false; }, { passive: true });
   const tEnd = () => { fcTouch = false; clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130); };
   strip.addEventListener('touchend', tEnd, { passive: true }); strip.addEventListener('touchcancel', tEnd, { passive: true });

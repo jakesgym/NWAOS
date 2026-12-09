@@ -116,6 +116,8 @@ input,textarea{user-select:text;-webkit-user-select:text}
 /* stage */
 .stage{grid-area:stage;position:relative;overflow:hidden;background:#cfc9b6;background-image:radial-gradient(#bdb6a0 1.5px,transparent 1.5px);background-size:18px 18px}
 #view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#ring{position:absolute;left:0;top:0;border-radius:50%;border:1.5px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(255,255,255,.8);pointer-events:none;z-index:2}
+#ring.er{border-style:dashed}#ring[hidden]{display:none}
 .tag{position:absolute;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:3px 9px;font-family:var(--title);font-weight:900;font-size:12px}
 #frameTag{left:10px;top:10px;pointer-events:none}
 #zoomTag{right:10px;top:10px;cursor:pointer}
@@ -215,6 +217,9 @@ input[type=range]{accent-color:var(--red)}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes popIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 .back>.sheet{animation:popIn .12s ease-out}
 .tb:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.keys{width:100%;border-collapse:collapse;font:500 14px system-ui,sans-serif}.keys td{padding:5px 6px;border-bottom:1px solid #eee;vertical-align:top}.keys td:first-child{white-space:nowrap;width:1%}
+.keys kbd{font:700 12px ui-monospace,monospace;background:#f2f2f2;border:1px solid #ccc;border-bottom-width:3px;border-radius:6px;padding:2px 6px}
+@media (hover:hover){.tb:hover{filter:brightness(.96)}}
 .menu{animation:popIn .09s ease-out;position:fixed;z-index:60;background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:6px;display:flex;flex-direction:column;gap:5px;min-width:200px}
 .menu .tb{justify-content:flex-start;box-shadow:none;min-height:36px;font-size:12px}
 </style>
@@ -261,7 +266,7 @@ input[type=range]{accent-color:var(--red)}
   </aside>
 
   <div class="stage" id="stage">
-    <canvas id="view"></canvas>
+    <canvas id="view"></canvas><div id="ring" hidden></div>
     <div class="tag" id="frameTag">FRAME 1 / 1</div>
     <div class="tag" id="layerTag">LAYER 1</div>
     <button class="tag" id="zoomTag" title="Back to the camera">100%</button>
@@ -298,7 +303,7 @@ input[type=range]{accent-color:var(--red)}
 <div id="sheets"></div>
 
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('nwaos_theme') || 'nwaos'; } catch (e) { document.documentElement.dataset.theme = 'nwaos'; }</script>
-<link rel="stylesheet" href="flip.css?v=9">
+<link rel="stylesheet" href="flip.css?v=10">
 <link rel="stylesheet" href="tube.css?v=4">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1217,14 +1222,14 @@ function updateUI() {
   $('#rulerBtn').classList.toggle('on', st.ruler !== 'none');
   $('#onionBtn').classList.toggle('on', !!onion().on);
   $('#undoBtn').disabled = !undoS.length; $('#redoBtn').disabled = !redoS.length;
-  view.style.cursor = st.tool === 'move' || st.tool === 'camera' ? 'move' : 'crosshair';
+  setCursor();
   $('#pasteBtn').hidden = !(selClip && st.tool === 'lasso' && !place);
   renderSide(); fcHook('ui');
 }
 
 /* ---------- pointers: draw with one finger / pen, pinch with two ---------- */
 const ptrs = new Map();
-let penSeen = false, gesture = null, spaceDown = false;
+let penSeen = false, gesture = null, spaceDown = false, spaceUsed = false;
 view.addEventListener('pointerdown', e => {
   if (!P) return;
   if (playing) { if (!playing.rec) stopPlay(); return; }
@@ -1233,12 +1238,14 @@ view.addEventListener('pointerdown', e => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
   const touches = [...ptrs.values()].filter(p => p.type === 'touch');
   if (touches.length >= 2 || (penSeen && e.pointerType === 'touch')) { if (stroke) cancelStroke(); if (place) place.drag = null; startGesture(); return; }
-  if (e.button === 1 || (e.button === 0 && e.altKey) || spaceDown) { startGesture(); gesture.mouse = true; return; }
+  if (e.button === 1 || e.button === 2 || spaceDown) { if (spaceDown) spaceUsed = true; startGesture(); gesture.mouse = true; view.style.cursor = 'grabbing'; return; }
   if (e.button !== 0) return;
+  if (e.altKey && e.pointerType !== 'touch' && !place) { ptrs.delete(e.pointerId); pickColor(toDoc(e), true); return; }   // alt + click = pick that color
   if (place) return placeDown(e);
   startStroke(e);
 });
 view.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'touch') ring(e);
   const p = ptrs.get(e.pointerId); if (!p) return;
   p.x = e.clientX; p.y = e.clientY;
   if (gesture) return moveGesture();
@@ -1253,6 +1260,7 @@ function endPtr(e) {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
   if (gesture) {
+    if (gesture.mouse) setCursor();
     if (!ptrs.size) { if (gesture.fingers >= 2 && !gesture.moved && performance.now() - gesture.t < 300) undo(); gesture = null; }
     else startGesture();
     return;
@@ -1262,11 +1270,34 @@ function endPtr(e) {
 }
 view.addEventListener('pointerup', endPtr);
 view.addEventListener('pointercancel', e => { if (stroke) cancelStroke(); endPtr(e); });
+// computer: a mouse wheel zooms; a trackpad's two-finger scroll moves the page and its pinch zooms; shift + wheel moves sideways
+let wheelKind = null, wheelT = 0;
 view.addEventListener('wheel', e => {
-  e.preventDefault();
-  const r = view.getBoundingClientRect();
-  if (e.ctrlKey || e.metaKey || !e.shiftKey) zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)));
+  e.preventDefault(); ring(e);
+  const r = view.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (e.ctrlKey || e.metaKey) return zoomAt(mx, my, Math.exp(-e.deltaY * (e.deltaMode ? .05 : .01)));
+  const now = performance.now();
+  if (now - wheelT > 400) wheelKind = (e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40 || !Number.isInteger(e.deltaY))) ? 'pad' : 'mouse';
+  wheelT = now;
+  if (wheelKind === 'pad' || e.shiftKey) {
+    const k = e.deltaMode ? 40 : 1, dx = (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k, dy = (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * k;
+    const c = Math.cos(-V.r), sn = Math.sin(-V.r); V.ox -= dx * c - dy * sn; V.oy -= dx * sn + dy * c; V.custom = true; viewChanged(); return;
+  }
+  zoomAt(mx, my, Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0015)));
 }, { passive: false });
+view.addEventListener('contextmenu', e => e.preventDefault());
+// a circle that shows how big the brush / eraser is, under the mouse or pen
+function ring(e) {
+  const el = $('#ring'); if (!el) return;
+  const t = st.tool, w = t === 'brush' || t === 'shape' ? st.size : t === 'eraser' ? st.eSize : t === 'blur' || t === 'smudge' ? st.fxSize : 0;
+  if (!w || playing || place || gesture || spaceDown || e.type === 'pointerleave') { el.hidden = true; return; }
+  const r = view.getBoundingClientRect(), d = Math.max(4, w * V.s);
+  el.hidden = false; el.style.width = el.style.height = d + 'px'; el.style.transform = `translate(${e.clientX - r.left - d / 2}px,${e.clientY - r.top - d / 2}px)`;
+  el.classList.toggle('er', t === 'eraser');
+}
+view.addEventListener('pointerleave', ring);
+view.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { const el = $('#ring'); if (el) el.hidden = true; } }, true);
+function setCursor() { view.style.cursor = spaceDown ? 'grab' : st.tool === 'move' || st.tool === 'camera' ? 'move' : 'crosshair'; }
 function zoomAt(mx, my, k) {
   const d = scrToDoc(mx, my); V.s = clamp(V.s * k, V.base * .05, V.base * 40); anchorAt(d, mx, my); V.custom = true; viewChanged();
 }
@@ -3351,21 +3382,50 @@ function editVote(box, a, mine, mod) {
 /* ---------- keyboard ---------- */
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea,select') || $('#sheets').children.length) return;
-  const k = e.key.toLowerCase();
-  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
-  if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
-  if ((e.ctrlKey || e.metaKey) && k === 'c' && place && place.kind === 'float') { e.preventDefault(); copySel(place); toast('📄 Copied!'); return; }
-  if ((e.ctrlKey || e.metaKey) && k === 'v' && selClip) { e.preventDefault(); if (st.tool !== 'lasso') setTool('lasso'); pasteSel(); return; }
-  if (e.ctrlKey || e.metaKey) return;
-  if (k === ' ') { e.preventDefault(); if (!e.repeat) togglePlay(); return; }
-  const tools = { b: 'brush', e: 'eraser', f: 'fill', s: 'shape', l: 'lasso', c: 'magic', m: 'move', k: 'camera', i: 'picker' };
-  if (k === 'arrowleft') $('#prevBtn').click(); else if (k === 'arrowright') $('#nextBtn').click();
-  else if (k === 'n') addFrame('empty'); else if (k === 'd') addFrame('dup');
-  else if (tools[k]) setTool(tools[k]);
-  else if (k === 'o') $('#onionBtn').click(); else if (k === 'escape' && place) cancelPlace(); else if (k === 'enter' && place) commitPlace();
-  else if (k === '[') { if (st.tool === 'eraser') st.eSize = Math.max(1, st.eSize - 2); else st.size = Math.max(1, st.size - 1); saveSt(); updateUI(); }
-  else if (k === ']') { if (st.tool === 'eraser') st.eSize = Math.min(200, st.eSize + 2); else st.size = Math.min(200, st.size + 1); saveSt(); updateUI(); }
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, fc = typeof fcOn === 'function' && fcOn();
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && k === 'y') { e.preventDefault(); redo(); return; }
+  if (mod && k === 'c') { e.preventDefault(); if (fc) fcCopy(); else if (place && place.kind === 'float') { copySel(place); toast('📄 Copied!'); } return; }
+  if (mod && k === 'v') { e.preventDefault(); if (fc) fcPaste(); else if (selClip) { if (st.tool !== 'lasso') setTool('lasso'); pasteSel(); } return; }
+  if (mod && k === 'a') { e.preventDefault(); lassoAll(); return; }
+  if (mod && k === 's') { e.preventDefault(); run(async () => { await commit(); await saveNow(); toast('💾 Saved'); }); return; }
+  if (mod && k === 'd') { e.preventDefault(); addFrame('dup'); return; }
+  if (mod && (k === '0')) { e.preventDefault(); centerOnCam(); return; }
+  if (mod && (k === '=' || k === '+' || k === '-')) { e.preventDefault(); zoomAt(V.w / 2, V.h / 2, k === '-' ? 1 / 1.25 : 1.25); return; }
+  if (mod) return;
+  if (k === ' ') { e.preventDefault(); if (!e.repeat) { spaceDown = true; spaceUsed = false; setCursor(); } return; }   // tap = play; hold and drag = move the page
+  const go = d => { const i = clamp(cur.i + d, 0, P.frames.length - 1); if (i === cur.i) return; if (fc) fcGo(i); else run(() => goTo(i)); };
+  const tools = { p: 'brush', b: 'brush', e: 'eraser', f: 'fill', s: 'shape', l: 'lasso', c: 'magic', m: 'move', k: 'camera', i: 'picker', u: 'blur', g: 'smudge' };
+  if (k === 'arrowleft' || k === ',') { e.preventDefault(); go(-1); }
+  else if (k === 'arrowright' || k === '.') { e.preventDefault(); go(1); }
+  else if (k === 'home') go(-1e9); else if (k === 'end') go(1e9);
+  else if (k === 'n') addFrame(fc ? (st.addMode || 'empty') : 'empty'); else if (k === 'd') addFrame('dup');
+  else if (k === 't') { if (fc) fcToolTap('text'); else $('#textBtn').click(); }
+  else if (tools[k]) { if (fc) fcToolTap(tools[k]); else setTool(tools[k]); }
+  else if (k === 'o') { if (fc) { const O = onion(); O.on = !O.on; run(buildOnion).then(draw); saveSoon(); toast(O.on ? '🧅 Onion skin on' : 'Onion skin off'); } else $('#onionBtn').click(); }
+  else if (k === 'escape') { if (place) commitPlace(); else if (fc) { fcOptToggle(false); $('#fcLayers').classList.remove('open'); } }
+  else if (k === 'enter' && place) commitPlace();
+  else if ((k === 'delete' || k === 'backspace') && place) { e.preventDefault(); if (place.kind === 'float') deleteFloat(); else cancelPlace(); }
+  else if (k === '0') centerOnCam();
+  else if (k === '=' || k === '+') zoomAt(V.w / 2, V.h / 2, 1.25); else if (k === '-') zoomAt(V.w / 2, V.h / 2, 1 / 1.25);
+  else if (k === '[' || k === ']') { const d = k === '[' ? -1 : 1, key = st.tool === 'eraser' ? 'eSize' : st.tool === 'blur' || st.tool === 'smudge' ? 'fxSize' : 'size';
+    st[key] = clamp(st[key] + d * Math.max(1, Math.round(st[key] * .1)), 1, 200); saveSt(); updateUI(); toast(`Size ${st[key]}`, 700); }
+  else if (k === '?' || k === '/') keysSheet();
 });
+addEventListener('keyup', e => {
+  if (e.key !== ' ' || !spaceDown) return;
+  spaceDown = false; setCursor();
+  if (!spaceUsed && !(e.target.closest && e.target.closest('input,textarea,select'))) togglePlay();
+});
+addEventListener('blur', () => { spaceDown = false; });
+function keysSheet() {
+  const rows = [['Space', 'Play / stop (hold Space and drag to move the page)'], ['← →  or  , .', 'Back / next frame'], ['Home / End', 'First / last frame'], ['N', 'New frame'], ['D  or  Ctrl+D', 'Copy this frame'],
+    ['P (or B)', 'Pen / brush'], ['E', 'Eraser'], ['F', 'Fill'], ['T', 'Text'], ['L', 'Lasso'], ['Ctrl+A', 'Select everything on the layer'], ['S', 'Shapes'], ['C', 'Magic cut'], ['U / G', 'Blur / smudge'], ['M', 'Move'], ['K', 'Camera'],
+    ['Alt + click', 'Pick a color from the drawing'], ['[  ]', 'Smaller / bigger brush'], ['O', 'Onion skin on/off'],
+    ['Ctrl+Z / Ctrl+Y', 'Undo / redo'], ['Ctrl+C / Ctrl+V', 'Copy / paste (what you lassoed, or the frame)'], ['Delete', 'Throw away what you picked up'], ['Enter / Esc', 'Put it down'],
+    ['Mouse wheel', 'Zoom (trackpad: two fingers move, pinch zooms)'], ['Right-drag or middle-drag', 'Move the page'], ['0  or  Ctrl+0', 'Fit to screen'], ['+  −', 'Zoom in / out'], ['Ctrl+S', 'Save'], ['Right-click a frame, tool or layer', 'Its menu / options'], ['?', 'This list']];
+  sheet(`${X}<h2>⌨️ KEYBOARD AND MOUSE</h2><table class="keys">${rows.map(([a, b]) => `<tr><td><kbd>${esc(a)}</kbd></td><td>${esc(b)}</td></tr>`).join('')}</table>`);
+}
 
 /* ---------- start up ---------- */
 applyUI(); $('#tlBigBtn').classList.toggle('on', !!st.tlBig);
@@ -3373,7 +3433,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-05-1530';
+const BUILD = '2026-12-09-1200';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3406,7 +3466,7 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=12"></script>
+<script src="flip.js?v=13"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>

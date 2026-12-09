@@ -273,3 +273,5 @@ body.fcHomeOn #fcHome{display:flex}
 #fcPeekImg[hidden]{display:none}
 .fcg.frames{position:relative}
 .ps .psName::placeholder{color:#c8c8c8;opacity:1}
+@media (hover:hover){.fcb:hover{filter:brightness(.95)}.fcFr:hover{border-color:#bbb}.htile:hover .th{box-shadow:0 4px 16px rgba(0,0,0,.18)}}
+.fcStrip.drag{cursor:grabbing}.fcStrip.drag *{pointer-events:none}
