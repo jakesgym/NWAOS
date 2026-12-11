@@ -843,7 +843,7 @@ function fcDots() {
     <div class="fcLi"><span class="i">🧅</span><span class="t">Onion skin</span><button class="tb sm" id="mOe">Edit</button>${sw('mOs', O.on)}</div>
     <div class="fcLi"><span class="i">#️⃣</span><span class="t">Grid</span><button class="tb sm" id="mGe">Edit</button>${sw('mGs', G.on)}</div>
     ${li('mMc', '✂️', 'Magic cut')}${li('mAi', '🖼️', 'Add image')}${li('mAv', '🎞️', 'Add video')}${li('mSd', '🔊', 'Sounds')}${li('mFps', '⏱', `Speed (${P.fps} fps)`)}${li('mBg', '🌄', 'Background')}
-    ${li('mCh', '🐌', 'NWAOS characters')}${li('mGal', '🌍', 'Gallery')}${li('mCz', '🎨', 'Customize screen')}${li('mTour', '❓', 'Quick tour')}${li('mKeys', '⌨️', 'Keyboard and mouse')}${li('mOld', '🧰', 'Switch to the NWAOS editor')}
+    ${li('mCh', '🐌', 'NWAOS characters')}${li('mGal', '🌍', 'Gallery')}${li('mCz', '🎨', 'Customize screen')}${li('mTour', '❓', 'Quick tour')}${li('mKeys', '⌨️', 'Keyboard and mouse')}${canSwitch() ? li('mSw', STUDIO_ALT ? '⭐' : '🎭', STUDIO_ALT ? 'Switch back to PuppetMaster8' : 'Switch to DefinitelyNotAdmin273') : ''}${li('mOld', '🧰', 'Switch to the NWAOS editor')}
     </div><button class="fcBig" id="mMovie">🎬 Make movie</button>`);
   const on = (id, fn) => b.querySelector('#' + id).onclick = () => { b.close(); fn(); };
   on('mPs', fcProjectSheet); on('mFv', fcFramesViewer); on('mOe', onionSheet); on('mGe', fcGridSheet);
@@ -851,7 +851,7 @@ function fcDots() {
   b.querySelector('#mGs').onclick = e => { G.on = !G.on; e.currentTarget.classList.toggle('on', G.on); saveSt(); draw(); };
   on('mMc', () => fcToolTap('magic')); on('mAi', () => fcMediaMenu($('#fcMedia'))); on('mAv', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.onchange = () => i.files[0] && videoSheet(i.files[0]); i.click(); });
   on('mSd', soundSheet); on('mFps', () => $('#fpsBtn').click()); on('mBg', () => $('#bgBtn').click()); on('mCh', () => openStickers('move')); on('mGal', () => gallerySheet('all'));
-  on('mCz', fcCustomize); on('mTour', fcTour); on('mKeys', keysSheet); on('mOld', () => { fcSet(false); toast('NWAOS editor. Get back with ⋯ MORE → 📱 FlipaClip screen.', 4500); });
+  on('mCz', fcCustomize); on('mTour', fcTour); on('mKeys', keysSheet); if (canSwitch()) on('mSw', studioSwitch); on('mOld', () => { fcSet(false); toast('NWAOS editor. Get back with ⋯ MORE → 📱 FlipaClip screen.', 4500); });
   on('mMovie', () => $('#exportBtn').click());
 }
 function fcGridSheet() {
@@ -1055,7 +1055,7 @@ async function fcHomeOpen() {
   const H = $('#fcHome'); document.body.classList.add('fcHomeOn');
   H.innerHTML = `<header class="hh"><button class="fcb" id="hMenu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h16"/></svg></button>
       <div class="hlogo"><span class="mark">NWAOS</span><small>animation maker</small></div>
-      <button class="fcb" id="hSearch" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></header>
+      <span style="display:flex;gap:4px"><button class="fcb hswitch" id="hSwitch" hidden></button><button class="fcb" id="hSearch" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></span></header>
     <input class="hq" id="hQ" placeholder="Search your animations" value="${esc(fcHomeQ)}" ${fcHomeQ ? '' : 'hidden'}>
     <nav class="htabs"><button data-ht="projects">Projects</button><button data-ht="movies">Movies</button><span style="flex:1"></span></nav>
     <div class="hbody" id="hBody"><p class="hnote">Loading…</p></div>
@@ -1063,7 +1063,9 @@ async function fcHomeOpen() {
       <button class="hplus" id="hNew" title="New animation">＋</button>
       <button class="hnav" id="hDisc"><svg viewBox="0 0 24 24"><path d="M5 19c1-4 3-6 5-7"/><path d="M14 4c3 0 6 3 6 6l-7 7-6-6z"/><circle cx="15" cy="9" r="1.6"/></svg><b>DISCOVER</b></button></footer>`;
   H.querySelectorAll('[data-ht]').forEach(b => { b.classList.toggle('on', b.dataset.ht === fcHomeTab); b.onclick = () => { fcHomeTab = b.dataset.ht; fcHomeOpen(); }; });
+  H.querySelector('#hSwitch').onclick = studioSwitch; fcSwitchBtn();
   H.querySelector('#hMenu').onclick = e => popMenu(e.currentTarget, [
+    ...(canSwitch() ? [{ t: STUDIO_ALT ? '⭐ Switch back to PuppetMaster8' : '🎭 Switch to DefinitelyNotAdmin273', fn: studioSwitch }] : []),
     { t: '← Back to the NWAOS site', fn: () => { location.href = '/'; } }, { t: '🌍 NWAOS gallery', fn: () => gallerySheet('all') },
     { t: '🎨 Customize screen', fn: fcCustomize }, { t: '❓ Quick tour', fn: () => { fcHomeClose(); fcTour(); } }, { t: '🧰 Switch to the NWAOS editor', fn: () => { fcHomeClose(); fcSet(false); } }]);
   H.querySelector('#hSearch').onclick = () => { const q = H.querySelector('#hQ'); q.hidden = !q.hidden; if (!q.hidden) q.focus(); else { fcHomeQ = ''; paint(); } };
@@ -1220,3 +1222,11 @@ function fcProjectSheet(isNew) {
 // the green ＋ (new animation) uses the same clean card as project settings
 { const _newSheet = newSheet; newSheet = function () { return fcOn() ? fcProjectSheet(true) : _newSheet(); }; }
 addEventListener('resize', () => requestAnimationFrame(() => { if (P && fcOn() && !playing) fcCenter(cur.i, false); }));
+
+// the switch button at the top of the home screen (only shows for PuppetMaster8 / DefinitelyNotAdmin273)
+function fcSwitchBtn() {
+  const b = document.getElementById('hSwitch'); if (!b) return;
+  b.hidden = !canSwitch(); if (b.hidden) return;
+  b.textContent = STUDIO_ALT ? '⭐ PuppetMaster8' : '🎭 DefinitelyNotAdmin273';
+  b.title = STUDIO_ALT ? 'Switch back to PuppetMaster8' : 'Switch to DefinitelyNotAdmin273 (one tap)';
+}

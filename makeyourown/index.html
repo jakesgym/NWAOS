@@ -303,7 +303,7 @@ input[type=range]{accent-color:var(--red)}
 <div id="sheets"></div>
 
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('nwaos_theme') || 'nwaos'; } catch (e) { document.documentElement.dataset.theme = 'nwaos'; }</script>
-<link rel="stylesheet" href="flip.css?v=10">
+<link rel="stylesheet" href="flip.css?v=11">
 <link rel="stylesheet" href="tube.css?v=4">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -3029,7 +3029,25 @@ function lzw(ix, min) {
 const FB = { apiKey: 'AIzaSyB5w-Jf6PyAUIVlRA7YrroTd3gokDiUIKE', authDomain: 'nwaos-65265.firebaseapp.com', projectId: 'nwaos-65265', storageBucket: 'nwaos-65265.firebasestorage.app',
   messagingSenderId: '479121092839', appId: '1:479121092839:web:c5d09145b026db384db242' };
 const MODS = ['nwaosmaker372', 'bob'];
-let ME = null, fdb = null;
+let ME = null, fdb = null, STUDIO_ALT = false;
+// one-tap switching between PuppetMaster8 (NWAOSmaker372) and DefinitelyNotAdmin273, right in the studio (only PuppetMaster8, not Bob)
+const SWITCH_FROM = 'nwaosmaker372', SWITCH_TO = 'definitelynotadmin273', switchEmail = n => n + '@fans.nwaos.com';
+const canSwitch = () => !!ME && (STUDIO_ALT ? ME.login === SWITCH_TO : ME.login === SWITCH_FROM);
+async function studioSwitch() {
+  if (!canSwitch()) return;
+  const go = mode => run(async () => { await commit(); await saveNow(); try { if (mode === 'alt') localStorage.setItem('nwaos_mode', 'alt'); else localStorage.removeItem('nwaos_mode'); } catch {} location.reload(); });
+  if (STUDIO_ALT) { toast('Switching to PuppetMaster8…'); return go('main'); }
+  toast('Switching to DefinitelyNotAdmin273…', 8000);
+  try {
+    const altApp = firebase.apps.find(a => a.name === 'alt') || firebase.initializeApp(FB, 'alt'), altAuth = altApp.auth();
+    const now = await new Promise(res => { const stop = altAuth.onAuthStateChanged(u => { stop(); res(u); }); });
+    if (now && (now.email || '').toLowerCase() === switchEmail(SWITCH_TO)) return go('alt');
+    // the password nwaos.com saved where only PuppetMaster8 can read it, so nobody has to type it
+    const d = await fdb.collection('secret').doc('alt').get();
+    if (d.exists && d.data().pw) { await altAuth.signInWithEmailAndPassword(switchEmail(SWITCH_TO), d.data().pw); return go('alt'); }
+    toast("😕 There's no saved password yet. Switch once with the grin button on nwaos.com, then this works in one tap.", 6000);
+  } catch (e) { console.warn('switch', e); toast("😕 Couldn't switch. Check the internet and try again."); }
+}
 try {
   // nwaos.com can switch to an admin's second account (DefinitelyNotAdmin273 / WimpyBob); that login is kept under the 'alt' app
   const altOn = (() => { try { return localStorage.getItem('nwaos_mode') === 'alt'; } catch { return false; } })();
@@ -3043,9 +3061,10 @@ try {
     if (!u) { ME = null; galBadge(); return; }
     let name = (u.email || '').split('@')[0], status = 'new', alt = '';
     try { const d = await fdb.collection('users').doc(u.uid).get(); if (d.exists) { name = d.data().username || name; status = d.data().status || 'new'; alt = d.data().alt || ''; } } catch {}
-    ME = { uid: u.uid, username: name, status, alt, mod: MODS.includes((u.email || '').split('@')[0].toLowerCase()) };
-    galBadge();
+    ME = { uid: u.uid, username: name, status, alt, login: (u.email || '').split('@')[0].toLowerCase(), mod: MODS.includes((u.email || '').split('@')[0].toLowerCase()) };
+    galBadge(); if (typeof fcSwitchBtn === 'function') fcSwitchBtn();
   });
+  STUDIO_ALT = altOn;
 } catch (e) { console.warn('accounts offline', e); }
 async function galBadge() {
   const el = $('#galCount'); if (!el) return;
@@ -3433,7 +3452,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-09-1200';
+const BUILD = '2026-12-11-1030';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3466,7 +3485,7 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=13"></script>
+<script src="flip.js?v=14"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>

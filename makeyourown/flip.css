@@ -275,3 +275,5 @@ body.fcHomeOn #fcHome{display:flex}
 .ps .psName::placeholder{color:#c8c8c8;opacity:1}
 @media (hover:hover){.fcb:hover{filter:brightness(.95)}.fcFr:hover{border-color:#bbb}.htile:hover .th{box-shadow:0 4px 16px rgba(0,0,0,.18)}}
 .fcStrip.drag{cursor:grabbing}.fcStrip.drag *{pointer-events:none}
+#fcHome .hh .fcb.hswitch{font:700 13px system-ui;background:#f2f2f2;border-radius:18px;padding:0 12px;white-space:nowrap}
+@media (max-width:640px){#fcHome .hh .fcb.hswitch{max-width:120px;overflow:hidden;text-overflow:ellipsis}}
