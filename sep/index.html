@@ -5398,7 +5398,7 @@ let XM_LAST=null;
 function xmasTick(dt){const on=XMAS();if(on!==XM_LAST){XM_LAST=on;mapDirty=true;}if(NET.client)return;let a=ents.find(e=>e.type==='ee333'&&!e.dead);
  if(a){a.dead=true;return;}
  if(a){const d=Math.hypot(a.x-XTREE.x,a.y-XTREE.y);a.wt=(a.wt||0)-dt;if(a.wt<=0){a.wt=rnd(3,7);a.goal={x:XTREE.x+rnd(-3,3)*T,y:XTREE.y+rnd(-1,2)*T};}if(a.goal)goTo(a,a.goal.x,a.goal.y,dt,50);if(Math.random()<dt*.08)say(a,pick(['Oh oh oh!','Samtsirhc yrrem!','Two presents each... choose wisely.','Ho ho... wait, OH OH OH.']),2.5);}}
-function giftCols(){if(!S.giftCols||S.giftCols.length<2)S.giftCols=[pick(['#d62828','#2a9d4a','#2f6fd6','#ffd23f','#8a4fd8']),pick(['#d62828','#2a9d4a','#2f6fd6','#ffd23f','#8a4fd8'])];return S.giftCols;}
+function giftCols(){if(!S.giftCols||S.giftCols.length<2||S.giftCols[0]===S.giftCols[1]){const L=['#d62828','#2a9d4a','#2f6fd6','#ffd23f','#8a4fd8'].sort(()=>Math.random()-.5);S.giftCols=[L[0],L[1]];}return S.giftCols;}
 function getPresents(e){if(S.atnasDay===todayKey()){msg('🎁 Your presents already showed up today. Come back tomorrow!');return;}S.atnasDay=todayKey();S.giftBomb=Math.random()<.5?1:2;S.giftCols=null;giftCols();
  for(const k of['gift1','gift2']){if(e.items.length<handCap(e))e.items.push(k);else pickups.push({x:e.x+rnd(-14,14),y:e.y+20,item:k,life:900});}save();msg('🎁 Two presents mysteriously appeared under the tree. The tags say "From Atnas"... but nobody has ever seen Atnas. One is great. One is a BOMB. Click one to open it (the other disappears).','#ffe14a');}
 function openPresent(e,k){const bomb=S.giftBomb===(k==='gift1'?1:2);e.items=e.items.filter(x=>x!=='gift1'&&x!=='gift2');e.sel=0;pickups=pickups.filter(p=>p.item!=='gift1'&&p.item!=='gift2');S.giftBomb=0;save();
