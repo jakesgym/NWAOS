@@ -585,9 +585,11 @@ function route(p, x, y) {
 /* ---------- accounts (shared with nwaos.com) + live games ---------- */
 const FB = { apiKey: 'AIzaSyB5w-Jf6PyAUIVlRA7YrroTd3gokDiUIKE', authDomain: 'nwaos-65265.firebaseapp.com', projectId: 'nwaos-65265', storageBucket: 'nwaos-65265.firebasestorage.app',
   messagingSenderId: '479121092839', appId: '1:479121092839:web:c5d09145b026db384db242', databaseURL: 'https://nwaos-65265-default-rtdb.firebaseio.com' };
-let ME = null, rtdb = null;
+let ME = null, rtdb = null, fsApp = null;
 try {
-  const app = firebase.initializeApp(FB); rtdb = app.database();
+  // follow the main site's account: when the creator has switched to DefinitelyNotAdmin273 (or Bob to WimpyBob), use that account here too
+  const alt = (() => { try { return localStorage.getItem('nwaos_mode') === 'alt'; } catch { return false; } })();
+  const main = firebase.initializeApp(FB), app = alt ? firebase.initializeApp(FB, 'alt') : main; fsApp = app; rtdb = app.database();
   app.auth().onAuthStateChanged(async u => {
     if (!u) { ME = null; renderLobby(); return; }
     let name = (u.email || '').split('@')[0];
@@ -603,7 +605,7 @@ let acctTimer = 0;
 function saveAcct() {
   const o = { t: Date.now(), set: EM.pick.set, ctl: EM.pick.ctl, mysp: EM.pick.mysp, who: EM.pick.who, colors: EM.pick.colors, mode: EM.pick.mode, bots: EM.pick.bots };
   try { localStorage.setItem('nwaos_emmett', JSON.stringify(o)); } catch {}
-  clearTimeout(acctTimer); acctTimer = setTimeout(() => { try { if (ME && ME.uid && firebase.apps.length) firebase.firestore().collection('users').doc(ME.uid).update({ 'save.emmett': o }).catch(e => console.warn('settings save', e)); } catch {} }, 1500);
+  clearTimeout(acctTimer); acctTimer = setTimeout(() => { try { if (ME && ME.uid && fsApp) fsApp.firestore().collection('users').doc(ME.uid).update({ 'save.emmett': o }).catch(e => console.warn('settings save', e)); } catch {} }, 1500);
 }
 function useAcct(o) {
   if (!o || !o.t) return; const mine = acctLocal(); if (mine && mine.t > o.t) { saveAcct(); return; }   // this device has newer settings: send them up

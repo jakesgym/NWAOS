@@ -1739,7 +1739,11 @@ store.set = (k, v) => { const ok = rawSet(k, v); if (ME && SAVE_KEYS.includes(k)
 let saveTimer;
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(pushSave, 1200); }
 function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false), pins: store.get('pins', []), emmett: store.get('emmett', null) , homepref: store.get('homepref', null)}; }
-function pushSave() { if (typeof syncProfile === 'function') syncProfile(); return ME && db ? db.collection('users').doc(ME.uid).update({ save: localSave() }).catch(e => console.warn('save failed', e)) : Promise.resolve(); }
+// Saved games on this device belong to ONE account (nwaos_saveOwner = its uid). Another account never gets them,
+// so the creator's games and DefinitelyNotAdmin273's (or Bob's and WimpyBob's) can never mix.
+const saveOwner = () => store.get('saveOwner', '');
+function wipeLocalSave() { SAVE_KEYS.forEach(k => { try { localStorage.removeItem('nwaos_' + k); } catch {} }); rawSet('saveOwner', ''); }
+function pushSave() { if (typeof syncProfile === 'function') syncProfile(); if (ME && saveOwner() !== ME.uid) return Promise.resolve(); return ME && db ? db.collection('users').doc(ME.uid).update({ save: localSave() }).catch(e => console.warn('save failed', e)) : Promise.resolve(); }
 function mergeLava(a = {}, b = {}) {
   return { wins: Math.max(a.wins || 0, b.wins || 0), kills: Math.max(a.kills || 0, b.kills || 0), rounds: Math.max(a.rounds || 0, b.rounds || 0),
     claus: !!(a.claus || b.claus), crowded: !!(a.crowded || b.crowded), faceman: !!(a.faceman || b.faceman) };
@@ -1863,7 +1867,7 @@ if (auth) auth.onAuthStateChanged(async user => {
   picsUnsub = usersUnsub = meUnsub = null; DB.picsMine = {}; DB.users = [];
   if (!user) {
     ME = null; document.body.classList.remove('is-admin', 'is-creator');
-    if (altMode) { setMode('main'); location.reload(); return; }   // the not-admin account logged out: back to the creator
+    if (altMode) { wipeLocalSave(); setMode('main'); location.reload(); return; }   // the not-admin account logged out: back to the creator
     renderAll(); updateCreatorSide();
     if (!leavingPage && store.get('openGate', false)) { rawSet('openGate', false); openGate('login'); }
     return;
@@ -1877,6 +1881,8 @@ if (auth) auth.onAuthStateChanged(async user => {
     if (!snap.exists) {
       const name = creator ? CONFIG.creatorNickname : isAlt ? ALT_NAME
         : (pendingName && emailFor(pendingName) === user.email ? pendingName.trim() : user.email.split('@')[0]);
+      // a brand-new account starts from what was played signed out on this device, never from another account's games (and an alt starts empty)
+      if (isAlt || saveOwner()) wipeLocalSave();
       await ref.set({ username: name, status: admin || isAlt ? 'approved' : 'new', created: Date.now(), save: localSave() });
       // their note to PuppetMaster8 ("who are you?"), sent on its own so a new account never fails because of it
       if (pendingNote) { const n = pendingNote; pendingNote = ''; ref.update({ note: n }).catch(err => console.warn('note', err)); }
@@ -1884,8 +1890,11 @@ if (auth) auth.onAuthStateChanged(async user => {
     }
     const data = snap.data();
     ME = { uid: user.uid, username: data.username, status: data.status, admin, creator, nameRequest: data.nameRequest || null, alt: data.alt || '' };
+    // games saved here by a different account are dropped, not mixed in; an alt or admin never takes in signed-out games either
+    if ((saveOwner() && saveOwner() !== user.uid) || (!saveOwner() && (isAlt || admin))) wipeLocalSave();
     const merged = mergeSave(data.save, localSave());
     SAVE_KEYS.forEach(k => rawSet(k, merged[k]));
+    rawSet('saveOwner', user.uid);
     ref.update({ save: merged }).catch(() => {});
   } catch (e) {
     console.warn('account load failed', e);
@@ -3337,7 +3346,7 @@ $('#gateForm').addEventListener('submit', async e => {
 });
 async function logOut() {
   clearTimeout(saveTimer); pushSave();
-  SAVE_KEYS.forEach(k => { try { localStorage.removeItem('nwaos_' + k); } catch {} });
+  wipeLocalSave();
   try {
     if (altMode) { await altAuth.signOut(); setMode('main'); }          // back to the creator account
     else { await auth.signOut(); if (ME && ME.admin && altAuth) await altAuth.signOut(); }
@@ -4340,7 +4349,7 @@ async function quickSignIn(uid) {
   const u = await firstUser(quickApp(uid));
   if (!u) { await quickForget(uid); renderQuickList(); return toast('That quick sign-in ran out. Log in with your password, then turn it on again.'); }
   try {
-    SAVE_KEYS.forEach(k => { try { localStorage.removeItem('nwaos_' + k); } catch {} });   // each account keeps its own games
+    wipeLocalSave();   // each account keeps its own games
     setMode('main'); rawSet('pendingLogin', 'quick code'); await mainAuth.updateCurrentUser(u);
     location.reload();
   } catch (e) { console.warn('quick switch', e); toast("Couldn't switch. Log in with your password."); }
@@ -4370,7 +4379,7 @@ $('#meSwitch').addEventListener('click', async () => {
   if (!quickMine() && !(await ask(`Quick sign-in isn't on for ${ME.username}, so you'll need the password to get back. Switch anyway?`))) return;
   rawSet('openGate', true); leavingPage = true;
   clearTimeout(saveTimer); await pushSave();
-  SAVE_KEYS.forEach(k => { try { localStorage.removeItem('nwaos_' + k); } catch {} });
+  wipeLocalSave();
   try { if (altMode) setMode('main'); await mainAuth.signOut(); } catch {}
   location.reload();
 });
@@ -4547,7 +4556,7 @@ $('#nameReqs').addEventListener('click', async e => {
 /* ---------- switching between the creator and DefinitelyNotAdmin273 ---------- */
 async function switchTo(mode) {
   clearTimeout(saveTimer); await pushSave();
-  SAVE_KEYS.forEach(k => { try { localStorage.removeItem('nwaos_' + k); } catch {} });   // each account keeps its own games
+  wipeLocalSave();   // each account keeps its own games
   setMode(mode); location.reload();
 }
 const altUser = () => new Promise(res => { const stop = altAuth.onAuthStateChanged(u => { stop(); res(u); }); });
@@ -4596,7 +4605,7 @@ function renderAccounts() {
     return `<div class="acct-row">
       <strong>${creator ? '⭐ ' : ''}${esc(u.username || '?')}</strong>
       <span class="muted">${label[u.status] || esc(u.status)}${u.alt ? ' · 🎭 alt of ' + esc(u.alt) : ''}${u.created ? ' · joined ' + timeAgo(u.created) : ''}</span>${u.note ? `<span class="acct-note">💬 ${esc(u.note)}</span>` : ''}
-      ${creator ? '' : `${u.status !== 'approved' ? `<button type="button" class="btn small green" data-acct="${u.id}" data-to="approved">APPROVE</button>` : ''}
+      ${creator ? (ME && ME.creator && !isCreatorName(u.username) ? `<button type="button" class="btn small ${(DB.profiles[u.id] || {}).special ? 'yellow' : 'white'}" data-special="${u.id}">${(DB.profiles[u.id] || {}).special ? '✨ TAKE FLOATING TEXT' : '✨ GIVE FLOATING TEXT'}</button>` : '') : `${u.status !== 'approved' ? `<button type="button" class="btn small green" data-acct="${u.id}" data-to="approved">APPROVE</button>` : ''}
       ${safe ? '' : `<button type="button" class="btn small ${u.alt ? 'yellow' : 'white'}" data-markalt="${u.id}">${u.alt ? '🎭 ALT · UNMARK' : '🎭 MARK AS ALT'}</button>`}
       <button type="button" class="btn small ${(DB.profiles[u.id] || {}).special ? 'yellow' : 'white'}" data-special="${u.id}">${(DB.profiles[u.id] || {}).special ? '✨ TAKE FLOATING TEXT' : '✨ GIVE FLOATING TEXT'}</button>
       <button type="button" class="btn small ${goldenLeft(u.id) ? 'yellow' : 'white'}" data-golden="${u.id}">🌟 ${goldenLeft(u.id) ? 'GOLDEN · ' + goldenTime(goldenLeft(u.id)) : 'GOLDEN CLICKER'}</button>
