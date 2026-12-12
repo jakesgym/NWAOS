@@ -1733,12 +1733,12 @@ let ME = null;   // { uid, username, status, admin } when logged in
 const emailFor = name => name.trim().toLowerCase() + '@' + CONFIG.accountDomain;
 
 // Game progress saves to your account when you're logged in
-const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent', 'pins', 'emmett', 'homepref'];
+const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent', 'pins', 'emmett', 'homepref', 'fixes'];
 const rawSet = store.set.bind(store);
 store.set = (k, v) => { const ok = rawSet(k, v); if (ME && SAVE_KEYS.includes(k)) scheduleSave(); return ok; };
 let saveTimer;
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(pushSave, 1200); }
-function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false), pins: store.get('pins', []), emmett: store.get('emmett', null) , homepref: store.get('homepref', null)}; }
+function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false), pins: store.get('pins', []), emmett: store.get('emmett', null) , homepref: store.get('homepref', null), fixes: store.get('fixes', []) }; }
 // Saved games on this device belong to ONE account (nwaos_saveOwner = its uid). Another account never gets them,
 // so the creator's games and DefinitelyNotAdmin273's (or Bob's and WimpyBob's) can never mix.
 const saveOwner = () => store.get('saveOwner', '');
@@ -1762,7 +1762,8 @@ function mergeSave(a = {}, b = {}) {
     xmasPresent: !!(a.xmasPresent || b.xmasPresent),   // the Christmas present stays opened
     pins: Array.isArray(b.pins) && b.pins.length ? b.pins : Array.isArray(a.pins) ? a.pins : [],   // games pinned to the home page
     homepref: ((b.homepref && b.homepref.t) || 0) >= ((a.homepref && a.homepref.t) || 0) ? (b.homepref || a.homepref || null) : a.homepref,   // NWAOS as your home page (the newest choice wins)
-    emmett: ((b.emmett && b.emmett.t) || 0) >= ((a.emmett && a.emmett.t) || 0) ? (b.emmett || a.emmett || null) : a.emmett,   // Emmett Disguised settings (the newest wins)
+    emmett: ((b.emmett && b.emmett.t) || 0) >= ((a.emmett && a.emmett.t) || 0) ? (b.emmett || a.emmett || null) : a.emmett,
+    fixes: [...new Set([...(a.fixes || []), ...(b.fixes || [])])],   // one-time repairs already done to this account   // Emmett Disguised settings (the newest wins)
   };
 }
 function refreshGames() {
@@ -1893,6 +1894,15 @@ if (auth) auth.onAuthStateChanged(async user => {
     // games saved here by a different account are dropped, not mixed in; an alt or admin never takes in signed-out games either
     if ((saveOwner() && saveOwner() !== user.uid) || (!saveOwner() && (isAlt || admin))) wipeLocalSave();
     const merged = mergeSave(data.save, localSave());
+    // Dec 11 repair, once: DefinitelyNotAdmin273 had been given a copy of the creator's games. It keeps its finds, coins and shop
+    // characters; its To The Top and Lava Ball numbers go back to 0 and its pokes to 175, as PuppetMaster8 asked.
+    if (login === 'definitelynotadmin273' && !merged.fixes.includes('dna-1211')) {
+      const tp = merged.ttt_progress;
+      merged.ttt_progress = { ...tp, beat: {}, best: {}, perfect: false, climbed: 0, orbs: 0, knocked: 0, lava: { wins: 0, kills: 0, rounds: 0, claus: false, crowded: false, faceman: false } };
+      merged.pokes = 175; merged.fixes = [...merged.fixes, 'dna-1211'];
+      data.save = merged;   // so nothing merges the old numbers back in
+      setTimeout(() => { if (typeof syncProfile === 'function') syncProfile(true); }, 1500);
+    }
     SAVE_KEYS.forEach(k => rawSet(k, merged[k]));
     rawSet('saveOwner', user.uid);
     ref.update({ save: merged }).catch(() => {});
