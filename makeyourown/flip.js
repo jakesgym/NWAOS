@@ -75,8 +75,8 @@ function fcBuild() {
     <div class="fcg" data-g="clip"><button class="fcb" id="fcCopy" title="Copy this frame">${fcI('copy')}</button><button class="fcb" id="fcPaste" title="Paste onto this frame">${fcI('paste')}</button></div>`;
   app.appendChild(bot);
   const tools = document.createElement('div'); tools.id = 'fcTools'; tools.className = 'fcFloat';
-  tools.innerHTML = fcGrip() + FC_MAIN_TOOLS.map(([k, n]) => `<button class="fcb fcTool" data-fct="${k}" title="${n} (tap twice for options)">${fcI(k)}</button>`).join('') +
-    `<button class="fcb fcTool" id="fcMoreT" title="More tools">${fcI('more')}</button>`;
+  tools.innerHTML = fcGrip() + FC_MAIN_TOOLS.map(([k, n]) => `<button class="fcb fcTool" data-fct="${k}" data-nm="${n.split(' (')[0].split(' / ')[0]}" title="${n} (tap twice for options)">${fcI(k)}</button>`).join('') +
+    `<button class="fcb fcTool" id="fcMoreT" data-nm="More" title="More tools">${fcI('more')}</button>`;
   stage.appendChild(tools);
   const opt = document.createElement('div'); opt.id = 'fcOpt'; opt.className = 'fcFloat'; stage.appendChild(opt);
   const pf = document.createElement('div'); pf.id = 'fcPF'; pf.className = 'fcFloat';
@@ -120,11 +120,11 @@ function fcEvent(k, a) {
   else if (k === 'mark') { fcMark(); fcRowsMark(); fcUI(); fcStripBar(); }
   else if (k === 'thumb') { fcThumb(a); fcRowsCol(a); fcLayerThumb(); }
   else if (k === 'ui') fcUI();
-  else if (k === 'play') { fcPlayIc(a); fcFull(a && !(playing && playing.rec)); }
+  else if (k === 'play') { fcPlayIc(a); fcFull(a && !(playing && playing.rec) && st.playFull !== false); }
   else if (k === 'pf') { fcMarkStrip(a, false); fcTimeSet(a); }
   else if (k === 'view') $('#fcFit').classList.toggle('hid', !V.custom);
 }
-function fcAll() { if (!P || !fcOn()) return; fcStrip(); fcRowsRender(); fcMark(); fcUI(); fcPlaceAll(); $('#fcFit').classList.toggle('hid', !V.custom); }
+function fcAll() { fcPrefs(); if (!P || !fcOn()) return; fcStrip(); fcRowsRender(); fcMark(); fcUI(); fcPlaceAll(); $('#fcFit').classList.toggle('hid', !V.custom); }
 
 /* ---------- frame strip (Studio) ---------- */
 const fcFH = () => innerWidth < 700 ? 40 : 52, fcFW = () => Math.round(clamp(fcFH() * CW / CH, 30, 110));
@@ -844,7 +844,7 @@ function fcDots() {
     <div class="fcLi"><span class="i">🧅</span><span class="t">Onion skin</span><button class="tb sm" id="mOe">Edit</button>${sw('mOs', O.on)}</div>
     <div class="fcLi"><span class="i">#️⃣</span><span class="t">Grid</span><button class="tb sm" id="mGe">Edit</button>${sw('mGs', G.on)}</div>
     ${li('mMc', '✂️', 'Magic cut')}${li('mAi', '🖼️', 'Add image')}${li('mAv', '🎞️', 'Add video')}${li('mSd', '🔊', 'Sounds')}${li('mFps', '⏱', `Speed (${P.fps} fps)`)}${li('mBg', '🌄', 'Background')}
-    ${li('mCh', '🐌', 'NWAOS characters')}${li('mGal', '🌍', 'Gallery')}${li('mCz', '🎨', 'Customize screen')}${li('mTour', '❓', 'Quick tour')}${li('mKeys', '⌨️', 'Keyboard and mouse')}${canSwitch() ? li('mSw', STUDIO_ALT ? '⭐' : '🎭', STUDIO_ALT ? 'Switch back to PuppetMaster8' : 'Switch to DefinitelyNotAdmin273') : ''}${li('mOld', '🧰', 'Switch to the NWAOS editor')}
+    ${li('mCh', '🐌', 'NWAOS characters')}${li('mGal', '🌍', 'Gallery')}${li('mCz', '⚙️', 'Studio settings (customize everything)')}${li('mTour', '❓', 'Quick tour')}${li('mKeys', '⌨️', 'Keyboard and mouse')}${canSwitch() ? li('mSw', STUDIO_ALT ? '⭐' : '🎭', STUDIO_ALT ? 'Switch back to PuppetMaster8' : 'Switch to DefinitelyNotAdmin273') : ''}${li('mOld', '🧰', 'Switch to the NWAOS editor')}
     </div><button class="fcBig" id="mMovie">🎬 Make movie</button>`);
   const on = (id, fn) => b.querySelector('#' + id).onclick = () => { b.close(); fn(); };
   on('mPs', fcProjectSheet); on('mFv', fcFramesViewer); on('mOe', onionSheet); on('mGe', fcGridSheet);
@@ -852,7 +852,7 @@ function fcDots() {
   b.querySelector('#mGs').onclick = e => { G.on = !G.on; e.currentTarget.classList.toggle('on', G.on); saveSt(); draw(); };
   on('mMc', () => fcToolTap('magic')); on('mAi', () => fcMediaMenu($('#fcMedia'))); on('mAv', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.onchange = () => i.files[0] && videoSheet(i.files[0]); i.click(); });
   on('mSd', soundSheet); on('mFps', () => $('#fpsBtn').click()); on('mBg', () => $('#bgBtn').click()); on('mCh', () => openStickers('move')); on('mGal', () => gallerySheet('all'));
-  on('mCz', fcCustomize); on('mTour', fcTour); on('mKeys', keysSheet); if (canSwitch()) on('mSw', studioSwitch); on('mOld', () => { fcSet(false); toast('NWAOS editor. Get back with ⋯ MORE → 📱 FlipaClip screen.', 4500); });
+  on('mCz', fcStudioSettings); on('mTour', fcTour); on('mKeys', keysSheet); if (canSwitch()) on('mSw', studioSwitch); on('mOld', () => { fcSet(false); toast('NWAOS editor. Get back with ⋯ MORE → 📱 FlipaClip screen.', 4500); });
   on('mMovie', () => $('#exportBtn').click());
 }
 function fcGridSheet() {
@@ -992,7 +992,7 @@ function fcWire() {
   $('#fcStrip').addEventListener('click', e => {
     const a = e.target.closest('#fcAdd'); if (a) { if (a._held && a._held()) return; return addFrame(st.addMode || 'empty'); }
     const b = e.target.closest('[data-ff]'); if (!b || playing) return; if (b._held && b._held()) return;
-    const i = +b.dataset.ff; if (dblTap('ff' + i)) return frameMenu(i, b);
+    const i = +b.dataset.ff; if (st.dblFrame !== false && dblTap('ff' + i)) return frameMenu(i, b);
     if (i !== cur.i) fcGo(i); else fcCenter(i, true);
   });
   const strip = $('#fcStrip');
@@ -1068,7 +1068,7 @@ async function fcHomeOpen() {
   H.querySelector('#hMenu').onclick = e => popMenu(e.currentTarget, [
     ...(canSwitch() ? [{ t: STUDIO_ALT ? '⭐ Switch back to PuppetMaster8' : '🎭 Switch to DefinitelyNotAdmin273', fn: studioSwitch }] : []),
     { t: '← Back to the NWAOS site', fn: () => { location.href = '/'; } }, { t: '🌍 NWAOS gallery', fn: () => gallerySheet('all') },
-    { t: '🎨 Customize screen', fn: fcCustomize }, { t: '❓ Quick tour', fn: () => { fcHomeClose(); fcTour(); } }, { t: '🧰 Switch to the NWAOS editor', fn: () => { fcHomeClose(); fcSet(false); } }]);
+    { t: '⚙️ Studio settings', fn: fcStudioSettings }, { t: '❓ Quick tour', fn: () => { fcHomeClose(); fcTour(); } }, { t: '🧰 Switch to the NWAOS editor', fn: () => { fcHomeClose(); fcSet(false); } }]);
   H.querySelector('#hSearch').onclick = () => { const q = H.querySelector('#hQ'); q.hidden = !q.hidden; if (!q.hidden) q.focus(); else { fcHomeQ = ''; paint(); } };
   H.querySelector('#hQ').oninput = e => { fcHomeQ = e.target.value; paint(); };
   H.querySelector('#hNew').onclick = () => { fcHomeWait = P ? P.id : 'none'; newSheet(); };
@@ -1231,3 +1231,80 @@ function fcSwitchBtn() {
   b.textContent = STUDIO_ALT ? '⭐ PuppetMaster8' : '🎭 DefinitelyNotAdmin273';
   b.title = STUDIO_ALT ? 'Switch back to PuppetMaster8' : 'Switch to DefinitelyNotAdmin273 (one tap)';
 }
+
+/* ---------- ⚙️ Studio settings: switches for lots of things, show/hide any button, button size, saved studios ---------- */
+const FC_SWITCHES = [
+  ['Drawing', [
+    ['lassoFill', true, 'Lasso fills in while you circle'],
+    ['holdPick', true, 'Hold your finger still on the drawing to pick a color'],
+    ['pressure', false, 'Press harder = thicker (Apple Pencil / pen)'],
+    ['rotate', true, 'Two fingers can turn the page'],
+    ['twoTapUndo', true, 'Tap with two fingers to undo'],
+  ]],
+  ['Frames and playing', [
+    ['dblFrame', true, 'Tap a frame twice for its menu'],
+    ['playFull', true, 'Hide all the buttons while it plays'],
+    ['showNums', true, 'Numbers on the frames'],
+    ['showTime', true, 'Show the time next to play'],
+  ]],
+  ['Sound', [
+    ['recCount', true, '3-2-1 countdown before recording'],
+    ['recPlay', true, 'Play the animation while recording'],
+    ['recHear', false, 'Also play my other sounds while recording (headphones)'],
+  ]],
+  ['Screen', [
+    ['toolNames', false, 'Names under the tools'],
+    ['fcBotHid', false, 'Bottom bar hidden (swipe its handle to bring it back)'],
+  ]],
+];
+const FC_BUTTONS = [['Tool bar', [['[data-fct="brush"]', '🖌️ Pen'], ['[data-fct="eraser"]', '🧽 Eraser'], ['[data-fct="fill"]', '🪣 Fill'], ['[data-fct="text"]', '🔤 Text'], ['[data-fct="lasso"]', '➰ Lasso'], ['#fcMoreT', '⋯ More tools']]],
+  ['Bottom bar', [['#fcUndo', '↶ Undo'], ['#fcRedo', '↷ Redo'], ['#fcLayer', '📚 Layers'], ['#fcFirst', '⏮ First frame'], ['#fcLast', '⏭ Last frame'], ['#fcMedia', '🖼️ Image/video'], ['#fcAudio', '🎵 Audio'], ['#fcClear', '🗑 Clear'], ['#fcCopy', '📄 Copy'], ['#fcPaste', '📋 Paste']]],
+  ['Top bar', [['#fcShare', '📤 Share / make movie']]]];
+const fcOnOff = (k, d) => st[k] === undefined ? d : st[k] !== false;
+function fcPrefs() {
+  const hid = new Set(st.fcHidden || []);
+  FC_BUTTONS.forEach(([, list]) => list.forEach(([sel]) => document.querySelectorAll(sel).forEach(el => el.classList.toggle('uhid', hid.has(sel)))));
+  const B = document.body.classList;
+  B.toggle('fcNoNums', !fcOnOff('showNums', true)); B.toggle('fcNoTime', !fcOnOff('showTime', true)); B.toggle('fcNames', fcOnOff('toolNames', false));
+  B.toggle('fcBotHid', fcOnOff('fcBotHid', false));
+  document.body.style.setProperty('--fcZ', { small: .85, normal: 1, big: 1.2, huge: 1.4 }[st.fcSize || 'normal']);
+}
+const FC_STUDIO_KEYS = ['theme', 'fcPos', 'fcHidden', 'fcSize', 'fcMode', ...FC_SWITCHES.flatMap(([, l]) => l.map(x => x[0]))];
+const fcStudioNow = () => { const o = {}; FC_STUDIO_KEYS.forEach(k => { if (st[k] !== undefined) o[k] = JSON.parse(JSON.stringify(st[k])); }); return o; };
+function fcStudioUse(data) {
+  FC_STUDIO_KEYS.forEach(k => { if (data[k] !== undefined) st[k] = JSON.parse(JSON.stringify(data[k])); else if (k === 'fcPos') st.fcPos = {}; });
+  saveSt(); fcTheme(); document.querySelectorAll('.fcg.moved').forEach(e => { e.classList.remove('moved'); e.style.left = e.style.top = ''; });
+  fcPrefs(); fcMode(st.fcMode || 'studio', true); requestAnimationFrame(() => { fit(); fcPlaceAll(); });
+}
+function fcStudioSettings() {
+  const b = fcSheet(`${X}<h2>⚙️ Studio settings</h2><p class="note">Make the studio yours. Everything is saved to your account, and you can save whole setups as studios to switch between.</p><div id="ssIn"></div>`, () => { saveSt(); updateUI(); fcPrefs(); });
+  const box = b.querySelector('#ssIn');
+  const paint = () => {
+    const hid = new Set(st.fcHidden || []), studios = st.studios || [];
+    box.innerHTML = `
+      <h3>💾 My studios</h3>
+      <div class="fcList">${studios.map((S, i) => `<div class="fcLi"><span class="i">🎨</span><span class="t">${esc(S.name)}</span><button class="tb sm green" data-su="${i}">USE</button><button class="tb sm" data-ss="${i}" title="Save what I have now into it">💾</button><button class="tb sm" data-sx="${i}">🗑</button></div>`).join('') || '<p class="note">No saved studios yet.</p>'}</div>
+      <div class="row"><button class="tb sm green" id="ssNew">＋ SAVE THIS SETUP AS A STUDIO</button><button class="tb sm" id="ssCode">📤 SHARE CODE</button><button class="tb sm" id="ssPaste">📥 USE A CODE</button><button class="tb sm" id="ssReset">↺ BACK TO NORMAL</button></div>
+      <h3>🎨 Look</h3>
+      <div class="fcList"><button class="fcLi" id="ssCz"><span class="i">🎨</span><span class="t">Colors and moving buttons around</span><span class="ar">›</span></button></div>
+      <div class="fcSl"><label>Button size</label><div class="fcSeg">${[['small', 'Small'], ['normal', 'Normal'], ['big', 'Big'], ['huge', 'Huge']].map(([k, n]) => `<button data-sz="${k}" class="${(st.fcSize || 'normal') === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+      ${FC_SWITCHES.map(([sec, list]) => `<h3>${esc(sec)}</h3><div class="fcList">${list.map(([k, d, n]) => `<div class="fcLi" data-sw="${k}"><span class="t">${esc(n)}</span><span class="fcSw${fcOnOff(k, d) ? ' on' : ''}"></span></div>`).join('')}</div>`).join('')}
+      <h3>👀 Which buttons show</h3><p class="note">Turn off buttons you never use. (The keyboard shortcuts still work.)</p>
+      ${FC_BUTTONS.map(([sec, list]) => `<b class="ssb">${esc(sec)}</b><div class="fcList">${list.map(([sel, n]) => `<div class="fcLi" data-bt='${sel}'><span class="t">${esc(n)}</span><span class="fcSw${hid.has(sel) ? '' : ' on'}"></span></div>`).join('')}</div>`).join('')}`;
+    const q = x => box.querySelector(x), qa = x => box.querySelectorAll(x);
+    qa('[data-sw]').forEach(r => r.onclick = () => { const k = r.dataset.sw, d = FC_SWITCHES.flatMap(([, l]) => l).find(x => x[0] === k)[1]; st[k] = !fcOnOff(k, d); saveSt(); fcPrefs(); updateUI(); draw(); paint(); if (k === 'fcBotHid') requestAnimationFrame(() => { fit(); fcPlaceAll(); }); });
+    qa('[data-bt]').forEach(r => r.onclick = () => { const h = new Set(st.fcHidden || []), k = r.dataset.bt; if (h.has(k)) h.delete(k); else h.add(k); st.fcHidden = [...h]; saveSt(); fcPrefs(); paint(); });
+    qa('[data-sz]').forEach(x => x.onclick = () => { st.fcSize = x.dataset.sz; saveSt(); fcPrefs(); requestAnimationFrame(() => { fit(); fcPlaceAll(); }); paint(); });
+    q('#ssCz').onclick = () => { b.close(); fcCustomize(); };
+    q('#ssNew').onclick = () => askName('NAME THIS STUDIO', 'My studio ' + ((st.studios || []).length + 1), name => { st.studios = [...(st.studios || []), { name: name.slice(0, 30), data: fcStudioNow() }]; saveSt(); toast('💾 Saved!'); paint(); });
+    qa('[data-su]').forEach(x => x.onclick = () => { const S = st.studios[+x.dataset.su]; fcStudioUse(S.data); toast(`🎨 Using "${S.name}"`); paint(); });
+    qa('[data-ss]').forEach(x => x.onclick = () => { const S = st.studios[+x.dataset.ss]; S.data = fcStudioNow(); saveSt(); toast(`💾 Saved into "${S.name}"`); });
+    qa('[data-sx]').forEach(x => x.onclick = () => { const S = st.studios[+x.dataset.sx]; if (!confirm(`Delete the studio "${S.name}"?`)) return; st.studios.splice(+x.dataset.sx, 1); saveSt(); paint(); });
+    q('#ssCode').onclick = () => { const code = 'NWAOS-STUDIO:' + btoa(unescape(encodeURIComponent(JSON.stringify(fcStudioNow())))); try { navigator.clipboard.writeText(code); toast('📤 Copied! Send it to a friend, and they tap 📥 USE A CODE.', 4500); } catch { prompt('Copy this code:', code); } };
+    q('#ssPaste').onclick = () => { const c = prompt('Paste a studio code:'); if (!c) return;
+      try { const data = JSON.parse(decodeURIComponent(escape(atob(c.trim().replace(/^NWAOS-STUDIO:/, ''))))); fcStudioUse(data); toast('🎨 Using that studio! (Save it with ＋ to keep it.)', 4000); paint(); } catch { toast("😕 That code didn't work."); } };
+    q('#ssReset').onclick = () => { if (!confirm('Put everything back to normal? (Your saved studios stay.)')) return; const keep = st.studios; FC_STUDIO_KEYS.forEach(k => { delete st[k]; }); st.studios = keep; st.theme = { bg: '#f2f2f2' }; st.fcPos = {}; fcStudioUse({}); paint(); };
+  };
+  paint();
+}
+fcPrefs();

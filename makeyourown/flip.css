@@ -277,3 +277,13 @@ body.fcHomeOn #fcHome{display:flex}
 .fcStrip.drag{cursor:grabbing}.fcStrip.drag *{pointer-events:none}
 #fcHome .hh .fcb.hswitch{font:700 13px system-ui;background:#f2f2f2;border-radius:18px;padding:0 12px;white-space:nowrap}
 @media (max-width:640px){#fcHome .hh .fcb.hswitch{max-width:120px;overflow:hidden;text-overflow:ellipsis}}
+/* studio settings */
+.uhid{display:none!important}
+body.fcNoNums .fcFr b{display:none}body.fcNoTime #fcTime,body.fcNoTime #fcTime2{display:none}
+#fcBot .fcb,#fcTop .fcb{min-width:calc(40px*var(--fcZ,1));height:calc(40px*var(--fcZ,1))}
+#fcBot .fcb svg,#fcTop .fcb svg,.fcTool svg{width:calc(22px*var(--fcZ,1));height:calc(22px*var(--fcZ,1))}
+.fcTool{width:calc(44px*var(--fcZ,1));height:calc(44px*var(--fcZ,1))}
+body.fcNames .fcTool{height:calc(54px*var(--fcZ,1));flex-direction:column;gap:1px}
+body.fcNames .fcTool::after{content:attr(data-nm);font:600 9px system-ui;color:#666}
+.ssb{display:block;font:700 13px system-ui;color:#777;margin:10px 0 2px}
+.sheet.fcs .note,.sheet.fcs h3{font-family:system-ui,-apple-system,sans-serif}
