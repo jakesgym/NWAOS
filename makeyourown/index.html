@@ -866,7 +866,9 @@ function paint() {
   }
   if (stroke && stroke.tool === 'lasso' && stroke.pts.length > 1) {
     g.save(); g.setLineDash([8 / V.s, 6 / V.s]); g.lineWidth = 2.5 / V.s; g.strokeStyle = '#2f6bff'; g.fillStyle = 'rgba(47,107,255,.12)'; g.beginPath();
-    stroke.pts.forEach((p, k) => k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); g.stroke(); g.restore();
+    stroke.pts.forEach((p, k) => k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y));
+    if (st.lassoFill !== false) { g.closePath(); g.fill(); }   // the blue fill while you circle (a switch in the lasso's bar; on to start)
+    g.stroke(); g.restore();
   }
   if (place) drawPlaceHandles(g);
 }
@@ -3452,7 +3454,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-11-1030';
+const BUILD = '2026-12-13-1810';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3485,7 +3487,7 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=14"></script>
+<script src="flip.js?v=15"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>

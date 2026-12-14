@@ -301,7 +301,7 @@ function fcOptRender() {
   else if (t === 'blur' || t === 'smudge') h += chip('fcoSize', dot(st.fxSize, '#9ad'), String(st.fxSize), 'Size: hold and drag') + chip('fcoStr', '<span style="font-size:18px">💪</span>', Math.round(st.fxStr * 100) + '%', 'Strength: hold and drag');
   else if (t === 'shape') h += chip('fcoShape', `<span style="font-size:20px">${{ line: '╱', rect: '▭', oval: '◯', lasso: '🫓' }[st.shape]}</span>`, { line: 'Line', rect: 'Box', oval: 'Circle', lasso: 'Lasso fill' }[st.shape], 'Shape') +
     chip('fcoSize', dot(st.size, '#2b2b2b'), String(st.size), 'Size') + chip('fcoColor', swatch(st.color, st.alpha), Math.round(st.alpha * 100) + '%', 'Color') + chip('fcoSf', `<span style="font-size:18px">${st.shapeFill ? '⬛' : '⬜'}</span>`, st.shapeFill ? 'Filled' : 'Outline', 'Fill boxes and circles in');
-  else if (t === 'lasso') h += chip('fcoAll', '<span style="font-size:18px">⬚</span>', 'Select all', 'Select everything on this layer (or tap the lasso twice)') + chip('fcoPaste', fcI('paste'), 'Paste', 'Paste what you copied') + chip('fcoLf', '<span style="font-size:18px">🫓</span>', 'Lasso fill', 'Draw around an area to fill it');
+  else if (t === 'lasso') h += chip('fcoLfill', `<span style="font-size:18px">${st.lassoFill !== false ? '🟦' : '➰'}</span>`, st.lassoFill !== false ? 'Fill on' : 'Fill off', 'Show the blue fill while you circle') + chip('fcoAll', '<span style="font-size:18px">⬚</span>', 'Select all', 'Select everything on this layer (or tap the lasso twice)') + chip('fcoPaste', fcI('paste'), 'Paste', 'Paste what you copied') + chip('fcoLf', '<span style="font-size:18px">🫓</span>', 'Lasso fill', 'Draw around an area to fill it');
   else if (t === 'magic') h += chip('fcoBg', '<span style="font-size:18px">🧽</span>', 'Remove BG', 'Remove the whole background in one tap') + chip('fcoMs', '<span style="font-size:18px">⚙️</span>', 'Settings', 'Magic cut settings') + chip('fcoMp', '<span style="font-size:18px">📷</span>', 'Photo', 'Magic cut a photo');
   else if (t === 'camera') h += chip('fcoCam', '<span style="font-size:18px">⚙️</span>', 'Settings', 'Camera settings');
   else h += `<small style="padding:0 10px;font:600 12px system-ui;color:#777">No options for this tool</small>`;
@@ -332,6 +332,7 @@ function fcOptRender() {
   on('#fcoShape', e => popMenu(e.currentTarget, [['line', '╱ Line'], ['rect', '▭ Box'], ['oval', '◯ Circle'], ['lasso', '🫓 Lasso fill']].map(([k, n]) => ({ t: n, on: st.shape === k, fn: () => { st.shape = k; saveSt(); fcOptRender(); } }))));
   on('#fcoSf', () => { st.shapeFill = !st.shapeFill; saveSt(); fcOptRender(); });
   on('#fcoAll', lassoAll);
+  on('#fcoLfill', () => { st.lassoFill = st.lassoFill === false; saveSt(); fcOptRender(); toast(st.lassoFill ? 'The lasso fills in while you circle.' : 'The lasso is just a dotted line now.'); });
   on('#fcoPaste', () => { if (selClip) pasteSel(); else toast('Lasso something, then tap 📄 COPY first.'); });
   on('#fcoLf', () => { st.shape = 'lasso'; saveSt(); setTool('shape'); });
   on('#fcoBg', removeBg);
