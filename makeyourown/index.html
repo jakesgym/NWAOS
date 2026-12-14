@@ -587,6 +587,7 @@ const FONTS = [['900 80px Orbitron', 'FLOATING TEXT', "font-family:Orbitron;font
 const txtCache = new Map();
 function textCanvas(o) {
   const key = [o.text, o.font, o.color, o.outline].join('|'); if (txtCache.has(key)) return txtCache.get(key);
+  if (String(o.font).startsWith('cf:') && typeof drawnTextCanvas === 'function') { const c = drawnTextCanvas(o); if (txtCache.size > 60) txtCache.clear(); txtCache.set(key, c); return c; }
   const lines = o.text.split('\n'), m = newCv(1, 1).getContext('2d'); m.font = o.font;
   const lh = parseInt(o.font.match(/(\d+)px/)[1]) * 1.2, pad = 16, w = Math.ceil(Math.max(...lines.map(l => m.measureText(l).width))) + pad * 2, h = Math.ceil(lh * lines.length) + pad * 2;
   const c = newCv(Math.max(4, w), Math.max(4, h)), g = c.getContext('2d'); g.font = o.font; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -2442,20 +2443,27 @@ function textSheet(editId) {
   const editing = !!editId, L = editing ? layerById(editId) : null, old = editing ? P.frames[cur.i].data[L.id] : null;
   const mine = P.layers.filter(l => l.type === 'text' && P.frames[cur.i].data[l.id] && l.id !== editId);
   const b = sheet(`${X}<h2>${editing ? '✏️ CHANGE THE TEXT' : '🔤 TEXT'}</h2><textarea class="field" id="txt" rows="2" placeholder="Type something…">${old ? esc(old.text) : ''}</textarea>
-    <h3>LETTERS</h3><div class="row">${FONTS.map(([f, n, css], k) => `<button class="tb${(old ? old.font === f : k === 0) ? ' green' : ''}" data-font="${k}" style="${css}">${n}</button>`).join('')}</div>
+    <h3>LETTERS</h3><div class="row">${FONTS.map(([f, n, css], k) => `<button class="tb${(old ? old.font === f : !(st.lastFont || '').startsWith('cf:') && (st.lastFont ? st.lastFont === f : k === 0)) ? ' green' : ''}" data-font="${k}" style="${css}">${n}</button>`).join('')}</div>
+    ${typeof fontAll === 'function' ? `<h3>DRAWN FONTS</h3><div class="row">${fontAll().map(f => `<button class="tb${(old ? (old.font || '').startsWith('cf:' + f.id + '@') : (st.lastFont || '').startsWith('cf:' + f.id + '@')) ? ' green' : ''}" data-cf="${f.id}" title="${esc(f.name)}"><img src="${fontPreview(f, f.name, 24)}" style="height:24px;max-width:200px;object-fit:contain;vertical-align:middle"></button>`).join('')}<button class="tb sm" id="txtFm">🖋️ MAKE A FONT</button></div>` : ''}
     <label class="check"><input type="checkbox" id="txtOut" ${!old || old.outline ? 'checked' : ''}> BLACK OUTLINE</label>
     <div class="row"><span class="note" style="margin:0">Color:</span><input type="color" id="txtCol" value="${old ? old.color : st.color}" style="width:70px;height:40px;border:3px solid #111;border-radius:10px;padding:2px;background:#fff"></div>
     <p class="note">${st.textEdit ? 'Your text gets its own layer, so you can tap 🔤 later to change the words.' : 'Text turns into drawing (turn on "text stays editable" in ⚙️ to change it later).'}</p>
     <div class="row">${editing ? '<button class="tb" id="txtNew">＋ NEW TEXT INSTEAD</button>' : ''}<button class="tb red" id="txtGo">✓ ${editing ? 'CHANGE IT' : 'PUT IT ON'}</button></div>
     ${mine.length ? `<h3>CHANGE TEXT THAT'S ALREADY ON THIS FRAME</h3><div class="row">${mine.map(l => `<button class="tb sm" data-edit="${l.id}">✏️ ${esc(P.frames[cur.i].data[l.id].text.slice(0, 20))}</button>`).join('')}</div>` : ''}`);
   b.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => { b.close(); textSheet(x.dataset.edit); });
-  let font = old ? old.font : FONTS[0][0];
-  b.querySelectorAll('[data-font]').forEach(x => x.onclick = () => { font = FONTS[+x.dataset.font][0]; b.querySelectorAll('[data-font]').forEach(y => y.classList.toggle('green', y === x)); });
+  let font = old ? old.font : (st.lastFont && (!st.lastFont.startsWith('cf:') || (typeof fontById === 'function' && fontById(st.lastFont.slice(3).split('@')[0]))) ? st.lastFont : FONTS[0][0]);
+  if (font.startsWith('cf:') && typeof fontById === 'function') { const f = fontById(font.slice(3).split('@')[0]); if (f) font = fontKey(f); }
+  const pickOne = x => b.querySelectorAll('[data-font],[data-cf]').forEach(y => y.classList.toggle('green', y === x));
+  b.querySelectorAll('[data-font]').forEach(x => x.onclick = () => { font = FONTS[+x.dataset.font][0]; pickOne(x); });
+  b.querySelectorAll('[data-cf]').forEach(x => x.onclick = () => { font = fontKey(fontById(x.dataset.cf)); pickOne(x); });
+  const fm = b.querySelector('#txtFm'); if (fm) fm.onclick = () => { const keepT = b.querySelector('#txt').value; b.close(); fontMaker(() => { textSheet(editId); }); void keepT; };
   setTimeout(() => b.querySelector('#txt').focus(), 50);
   const nw = b.querySelector('#txtNew'); if (nw) nw.onclick = () => { b.close(); textSheet(null); };
   b.querySelector('#txtGo').onclick = async () => {
     const t = b.querySelector('#txt').value.trim(); if (!t) return;
     const o = { text: t, font, color: b.querySelector('#txtCol').value, outline: b.querySelector('#txtOut').checked };
+    if (font.startsWith('cf:')) { const f = fontById(font.slice(3).split('@')[0]); if (f) o.cf = fontSubset(f, t); else if (old && old.cf) o.cf = old.cf; }
+    st.lastFont = font; saveSt();
     b.close();
     try { await document.fonts.load(font, t); } catch {}
     txtCache.clear();
@@ -3454,7 +3462,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-13-1840';
+const BUILD = '2026-12-14-1300';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3487,7 +3495,8 @@ run(async () => {
   }
 });
 </script>
-<script src="flip.js?v=16"></script>
+<script src="fonts.js?v=1"></script>
+<script src="flip.js?v=17"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>

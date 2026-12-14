@@ -844,7 +844,7 @@ function fcDots() {
     <div class="fcLi"><span class="i">🧅</span><span class="t">Onion skin</span><button class="tb sm" id="mOe">Edit</button>${sw('mOs', O.on)}</div>
     <div class="fcLi"><span class="i">#️⃣</span><span class="t">Grid</span><button class="tb sm" id="mGe">Edit</button>${sw('mGs', G.on)}</div>
     ${li('mMc', '✂️', 'Magic cut')}${li('mAi', '🖼️', 'Add image')}${li('mAv', '🎞️', 'Add video')}${li('mSd', '🔊', 'Sounds')}${li('mFps', '⏱', `Speed (${P.fps} fps)`)}${li('mBg', '🌄', 'Background')}
-    ${li('mCh', '🐌', 'NWAOS characters')}${li('mGal', '🌍', 'Gallery')}${li('mCz', '⚙️', 'Studio settings (customize everything)')}${li('mTour', '❓', 'Quick tour')}${li('mKeys', '⌨️', 'Keyboard and mouse')}${canSwitch() ? li('mSw', STUDIO_ALT ? '⭐' : '🎭', STUDIO_ALT ? 'Switch back to PuppetMaster8' : 'Switch to DefinitelyNotAdmin273') : ''}${li('mOld', '🧰', 'Switch to the NWAOS editor')}
+    ${li('mCh', '🐌', 'NWAOS characters')}${li('mGal', '🌍', 'Gallery')}${li('mCz', '⚙️', 'Studio settings (customize everything)')}${li('mFont', '🖋️', 'Font Maker (draw your own font)')}${li('mTour', '❓', 'Quick tour')}${li('mKeys', '⌨️', 'Keyboard and mouse')}${canSwitch() ? li('mSw', STUDIO_ALT ? '⭐' : '🎭', STUDIO_ALT ? 'Switch back to PuppetMaster8' : 'Switch to DefinitelyNotAdmin273') : ''}${li('mOld', '🧰', 'Switch to the NWAOS editor')}
     </div><button class="fcBig" id="mMovie">🎬 Make movie</button>`);
   const on = (id, fn) => b.querySelector('#' + id).onclick = () => { b.close(); fn(); };
   on('mPs', fcProjectSheet); on('mFv', fcFramesViewer); on('mOe', onionSheet); on('mGe', fcGridSheet);
@@ -852,7 +852,7 @@ function fcDots() {
   b.querySelector('#mGs').onclick = e => { G.on = !G.on; e.currentTarget.classList.toggle('on', G.on); saveSt(); draw(); };
   on('mMc', () => fcToolTap('magic')); on('mAi', () => fcMediaMenu($('#fcMedia'))); on('mAv', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.onchange = () => i.files[0] && videoSheet(i.files[0]); i.click(); });
   on('mSd', soundSheet); on('mFps', () => $('#fpsBtn').click()); on('mBg', () => $('#bgBtn').click()); on('mCh', () => openStickers('move')); on('mGal', () => gallerySheet('all'));
-  on('mCz', fcStudioSettings); on('mTour', fcTour); on('mKeys', keysSheet); if (canSwitch()) on('mSw', studioSwitch); on('mOld', () => { fcSet(false); toast('NWAOS editor. Get back with ⋯ MORE → 📱 FlipaClip screen.', 4500); });
+  on('mCz', fcStudioSettings); on('mFont', () => fontMaker()); on('mTour', fcTour); on('mKeys', keysSheet); if (canSwitch()) on('mSw', studioSwitch); on('mOld', () => { fcSet(false); toast('NWAOS editor. Get back with ⋯ MORE → 📱 FlipaClip screen.', 4500); });
   on('mMovie', () => $('#exportBtn').click());
 }
 function fcGridSheet() {
@@ -1068,7 +1068,7 @@ async function fcHomeOpen() {
   H.querySelector('#hMenu').onclick = e => popMenu(e.currentTarget, [
     ...(canSwitch() ? [{ t: STUDIO_ALT ? '⭐ Switch back to PuppetMaster8' : '🎭 Switch to DefinitelyNotAdmin273', fn: studioSwitch }] : []),
     { t: '← Back to the NWAOS site', fn: () => { location.href = '/'; } }, { t: '🌍 NWAOS gallery', fn: () => gallerySheet('all') },
-    { t: '⚙️ Studio settings', fn: fcStudioSettings }, { t: '❓ Quick tour', fn: () => { fcHomeClose(); fcTour(); } }, { t: '🧰 Switch to the NWAOS editor', fn: () => { fcHomeClose(); fcSet(false); } }]);
+    { t: '⚙️ Studio settings', fn: fcStudioSettings }, { t: '🖋️ Font Maker', fn: () => fontMaker() }, { t: '❓ Quick tour', fn: () => { fcHomeClose(); fcTour(); } }, { t: '🧰 Switch to the NWAOS editor', fn: () => { fcHomeClose(); fcSet(false); } }]);
   H.querySelector('#hSearch').onclick = () => { const q = H.querySelector('#hQ'); q.hidden = !q.hidden; if (!q.hidden) q.focus(); else { fcHomeQ = ''; paint(); } };
   H.querySelector('#hQ').oninput = e => { fcHomeQ = e.target.value; paint(); };
   H.querySelector('#hNew').onclick = () => { fcHomeWait = P ? P.id : 'none'; newSheet(); };
