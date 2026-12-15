@@ -2685,16 +2685,23 @@ function scheduleSounds(ctx, dest, t0, when, list = P.sounds) {
 }
 async function loadSoundBufs() { for (const s of P.sounds) s._buf = await bufOf(s); }
 $('#soundBtn').onclick = soundSheet;
+// pick a sound file (mp3, m4a, wav…). Audio only, so the iPad opens Files instead of the photo/video picker
+const SOUND_ACCEPT = 'audio/*,.mp3,.m4a,.wav,.aac,.caf,.aif,.aiff,.flac,.ogg,.oga,.opus,.wma,.amr,.3gp';
+function pickSoundFile(video, done) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = video ? 'video/*' : SOUND_ACCEPT; i.style.display = 'none'; document.body.appendChild(i);
+  i.onchange = async () => { const f = i.files[0]; i.remove(); if (!f) return; const s = await addSound(f, (f.name || 'Sound').replace(/\.[^.]+$/, '') || 'Sound', cur.i); if (s) { toast(`🔊 Added "${s.name}" at frame ${cur.i + 1}`); done && done(s); } };
+  i.click();
+}
 async function addSound(blob, name, frame) {
   const s = { id: uid(), name: name.slice(0, 30), blob, frame: frame == null ? cur.i : frame, vol: 1, dur: 1, ofs: 0, len: null, mute: false, lock: false };
-  const b = await bufOf(s); if (!b) { toast("Couldn't play that sound file."); sndBufs.delete(s.id); return null; }
+  const b = await bufOf(s); if (!b) { toast("That sound file couldn't be opened. Try an mp3, m4a or wav file.", 4000); sndBufs.delete(s.id); return null; }
   s.dur = b.duration; s.len = b.duration; s._buf = b; P.sounds.push(s); renderSoundRow(); saveSoon(); return s;
 }
 function previewSound(s) { bufOf(s).then(b => { if (!b) return; const c = AC(), src = c.createBufferSource(), g = c.createGain(); src.buffer = b; g.gain.value = s.vol; src.connect(g).connect(c.destination); src.start(0, s.ofs || 0, s.len || b.duration); }); }
 function soundSheet() {
   if (playing) stopPlay();
   const b = sheet(`${X}<h2>🔊 SOUNDS & VOICES</h2><p class="note">Sounds start on a frame and play along with your animation (and go into your saved video).</p>
-    <div class="row"><button class="tb red" id="sRec">🎤 RECORD VOICE</button><label class="tb blue">📁 ADD A SOUND FILE<input type="file" accept="audio/*,video/*" id="sFile" hidden></label><button class="tb green" id="sFx">🎵 SOUND EFFECTS</button></div>
+    <div class="row"><button class="tb red" id="sRec">🎤 RECORD VOICE</button><label class="tb blue">📁 ADD A SOUND FILE<input type="file" accept="${SOUND_ACCEPT}" id="sFile" hidden></label><label class="tb">🎞️ SOUND FROM A VIDEO<input type="file" accept="video/*" id="sVid" hidden></label><button class="tb green" id="sFx">🎵 SOUND EFFECTS</button></div>
     <label class="check"><input type="checkbox" id="rPlay" ${st.recPlay !== false ? 'checked' : ''}> PLAY THE ANIMATION WHILE I RECORD (from frame ${cur.i + 1})</label>
     <label class="check"><input type="checkbox" id="rCount" ${st.recCount !== false ? 'checked' : ''}> 3-2-1 COUNTDOWN FIRST</label>
     <label class="check"><input type="checkbox" id="rHear" ${st.recHear ? 'checked' : ''}> ALSO PLAY MY OTHER SOUNDS WHILE I RECORD (use headphones)</label>
@@ -2731,6 +2738,7 @@ function soundSheet() {
   b.querySelector('#rCount').onchange = e => { st.recCount = e.target.checked; saveSt(); };
   b.querySelector('#rHear').onchange = e => { st.recHear = e.target.checked; saveSt(); };
   b.querySelector('#sFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; const s = await addSound(f, f.name.replace(/\.[^.]+$/, '') || 'Sound'); if (s) { toast(`Added at frame ${s.frame + 1}`); paintList(); } };
+  b.querySelector('#sVid').onchange = async e => { const f = e.target.files[0]; if (!f) return; const s = await addSound(f, f.name.replace(/\.[^.]+$/, '') || 'Sound'); if (s) { toast(`Added at frame ${s.frame + 1}`); paintList(); } };
   b.querySelector('#sFx').onclick = () => { b.close(); sfxSheet(); };
   b.querySelector('#sRec').onclick = () => { b.close(); startRecording(); };
 }
@@ -3464,7 +3472,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-15-1140';
+const BUILD = '2026-12-15-1150';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3498,7 +3506,7 @@ run(async () => {
 });
 </script>
 <script src="fonts.js?v=4"></script>
-<script src="flip.js?v=19"></script>
+<script src="flip.js?v=20"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>

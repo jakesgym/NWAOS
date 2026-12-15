@@ -809,7 +809,8 @@ function fcAudioMenu(anchor) {
   popMenu(anchor, [
     { t: '🎤 Record voice', fn: startRecording },
     { t: '🎵 Sound effects', fn: sfxSheet },
-    { t: '📁 Sound file', fn: () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*,video/*'; i.onchange = async () => { const f = i.files[0]; if (!f) return; const s = await addSound(f, f.name.replace(/\.[^.]+$/, ''), cur.i); if (s) toast(`🔊 Added at frame ${cur.i + 1}`); }; i.click(); } },
+    { t: '📁 Sound file (mp3, m4a, wav…)', fn: () => pickSoundFile(false) },
+    { t: '🎞️ Sound from a video', fn: () => pickSoundFile(true) },
     { t: `🔊 My sounds (${P.sounds.length})`, fn: soundSheet },
   ]);
 }
