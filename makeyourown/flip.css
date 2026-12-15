@@ -318,3 +318,8 @@ body.audOpen #fcBot,body.audOpen #fcTools,body.audOpen #fcOpt,body.audOpen .fcFl
 .audMenu button{border:0;background:transparent;border-radius:10px;min-width:52px;padding:6px 6px 4px;font-size:20px;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:#222}
 .audMenu button:hover{background:#f2f2f2}.audMenu small{font:700 10px system-ui;margin-top:2px;color:#444}
 body.audOpen .recbar{position:fixed;top:calc(36vh - 70px);bottom:auto;z-index:47}
+
+/* sound bar above the frames */
+.fcStrip{position:relative}.fcStrip.hasSnd{padding-top:18px}
+.fcSnd{position:absolute;display:block;border-radius:4px;background:var(--fcAcc,#6fd6c2);color:var(--fcOnAcc,#111);font:700 9px/10px system-ui;font-style:normal;white-space:nowrap;overflow:hidden;padding:0 4px;box-sizing:border-box;cursor:pointer;opacity:.9}
+.fcSnd.off{background:#bbb}

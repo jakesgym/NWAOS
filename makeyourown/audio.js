@@ -35,7 +35,7 @@ const audSnap = () => ({ s: P.sounds.map(x => ({ ...x })), r: JSON.parse(JSON.st
 function audPush() { AUD.undo.push(audSnap()); if (AUD.undo.length > 60) AUD.undo.shift(); AUD.redo = []; audUndoBtns(); }
 function audApply(sn) { const bufs = new Map(P.sounds.map(x => [x.id, x._buf])); P.sounds = sn.s.map(x => ({ ...x, _buf: x._buf || bufs.get(x.id) })); P.audRows = sn.r; AUD.sel = null; audChanged(); }
 function audUndoBtns() { const u = $('#audUndo'), r = $('#audRedo'); if (u) u.disabled = !AUD.undo.length; if (r) r.disabled = !AUD.redo.length; }
-function audChanged() { saveSoon(); try { renderSoundRow(); } catch {} audMenuHide(); audDraw(); audHeads(); }
+function audChanged() { saveSoon(); try { renderSoundRow(); } catch {} try { fcSndBar(); } catch {} audMenuHide(); audDraw(); audHeads(); }
 
 function audPeaks(b) {           // 200 loudness numbers per second
   let p = AUD.peaks.get(b); if (p) return p;
@@ -100,7 +100,7 @@ function audTick() {
 // after moving through time: show that frame in the studio
 function audSync(now) {
   const fi = clamp(Math.floor(audFrameAt(AUD.tp)), 0, P.frames.length - 1);
-  if (fi !== AUD.lastFi || now) { AUD.lastFi = fi; if (typeof fcGo === 'function') fcGo(fi); else goTo(fi); }
+  if (fi !== AUD.lastFi || now) { AUD.lastFi = fi; if (typeof fcGo === 'function') fcGo(fi); else goTo(fi); if (!now && typeof fcScrubSound === 'function') fcScrubSound(fi); }
   audDraw();
 }
 

@@ -135,7 +135,44 @@ function fcStrip() {
     `<button class="fcAdd" id="fcAdd" style="width:${w}px;height:${fcFH()}px" title="New frame (hold for more)">＋</button><i class="sp" style="flex:0 0 ${Math.max(0, half - w - 6)}px"></i>`;
   s.querySelectorAll('[data-ff]').forEach(el => { el._held = onHold(el, () => frameMenu(+el.dataset.ff, el)); });
   const add = $('#fcAdd'); add._held = onHold(add, () => addMenu(add));
-  fcStripBar();
+  fcStripBar(); fcSndBar();
+}
+// the sound bar above the frames: one thin bar per sound, lined up with the frames. Tap it to open 🎵 Audio
+function fcSndBar() {
+  const s = $('#fcStrip'); if (!s || !P) return;
+  s.querySelectorAll('.fcSnd').forEach(e => e.remove());
+  const on = P.sounds.length > 0; s.classList.toggle('hasSnd', on); if (!on) return;
+  const els = [...s.querySelectorAll('.fcFr')]; if (!els.length) return;
+  const xAt = t => {   // where a time (in seconds) is in the strip
+    const tk = t * P.fps; let a = 0;
+    for (let i = 0; i < P.frames.length; i++) { const h = P.frames[i].hold || 1, el = els[i]; if (tk < a + h) return el.offsetLeft + (tk - a) / h * el.offsetWidth; a += h; }
+    const last = els[els.length - 1], step = fcFW() + 6; return last.offsetLeft + last.offsetWidth + (tk - a) * step;
+  };
+  const rows = Math.max(1, ...P.sounds.map(x => (x.row || 0) + 1)), hh = Math.max(4, Math.min(12, Math.floor(14 / Math.min(rows, 3))));
+  P.sounds.forEach(x => {
+    sndNorm(x); const t0 = ticksBefore(Math.min(x.frame, P.frames.length)) / P.fps, a = xAt(t0), b = xAt(t0 + x.len);
+    const d = document.createElement('i'); d.className = 'fcSnd' + (x.mute ? ' off' : ''); d.title = '🔊 ' + x.name + ' (tap to open Audio)';
+    d.style.cssText = `left:${a}px;width:${Math.max(6, b - a - 2)}px;top:${2 + Math.min(2, x.row || 0) * (hh + 1)}px;height:${hh}px`;
+    if (hh >= 10 && b - a > 50) d.textContent = x.name;
+    d.onclick = e => { e.stopPropagation(); typeof audOpen === 'function' && audOpen(); };
+    s.appendChild(d);
+  });
+}
+// hear the sound while you slide through frames
+let fcScrubSrcs = [], fcScrubLoad = false;
+function fcScrubSound(i) {
+  if (!P || !P.sounds.length || playing || recState) return;
+  if (P.sounds.some(x => !x._buf)) { if (!fcScrubLoad) { fcScrubLoad = true; loadSoundBufs().finally(() => { fcScrubLoad = false; }); } return; }
+  fcScrubSrcs.forEach(x => { try { x.stop(); } catch {} }); fcScrubSrcs = [];
+  const ctx = AC(), t = ticksBefore(i) / P.fps, dur = Math.max(.09, Math.min(.35, (P.frames[i] ? P.frames[i].hold || 1 : 1) / P.fps));
+  for (const x of P.sounds) {
+    if (!x._buf || x.mute || (P.audRows && P.audRows[x.row || 0] && P.audRows[x.row || 0].mute)) continue;
+    sndNorm(x); const st0 = ticksBefore(Math.min(x.frame, P.frames.length)) / P.fps, into = t - st0;
+    if (into < 0 || into >= x.len) continue;
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = x._buf; src.connect(g).connect(ctx.destination);
+    const now = ctx.currentTime, len = Math.min(dur, x.len - into); g.gain.setValueAtTime(x.vol, now); g.gain.setValueAtTime(x.vol, now + Math.max(0, len - .03)); g.gain.linearRampToValueAtTime(0, now + len);
+    src.start(now, x.ofs + into, len); fcScrubSrcs.push(src);
+  }
 }
 // how wide a frame looks in the strip: longer frames look longer (up to 6 wide)
 function fcHoldW(h) { const w = fcFW(); h = h || 1; return Math.round(w * Math.min(h, 6) + 6 * (Math.min(h, 6) - 1)); }
@@ -186,7 +223,7 @@ function fcScroll() {
   clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130);
   if (fcAuto || playing || !P) return;
   const i = fcNearest(); if (i === fcShown) return;
-  fcShown = i; fcStripOn(i); fcPeekShow(i); fcTimeSet(i);
+  fcShown = i; fcStripOn(i); fcPeekShow(i); fcTimeSet(i); fcScrubSound(i);
 }
 function fcScrollEnd() {
   if (fcAuto) { fcAuto = false; return; }
@@ -1028,8 +1065,9 @@ function fcWire() {
   // right-click a tool = its options; right-click a layer = its menu
   $('#fcTools').addEventListener('contextmenu', e => { const b = e.target.closest('[data-fct]'); if (!b) return; e.preventDefault(); if (st.tool !== b.dataset.fct) fcToolTap(b.dataset.fct, b); fcOptToggle(true); });
   $('#fcLayers').addEventListener('contextmenu', e => { const r = e.target.closest('[data-l]'); if (!r || r.dataset.l === 'ALL') return; e.preventDefault(); fcLayerMenu(r.dataset.l, r); });
-  strip.addEventListener('touchstart', () => { fcTouch = true; fcAuto = false; }, { passive: true });
-  const tEnd = () => { fcTouch = false; clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130); };
+  strip.addEventListener('touchstart', () => { fcTouch = true; fcAuto = false; strip._sl0 = strip.scrollLeft; }, { passive: true });
+  // a tap (no sliding) must not snap back to the middle frame: that sent you back after tapping ＋
+  const tEnd = () => { fcTouch = false; if (Math.abs(strip.scrollLeft - (strip._sl0 ?? -99)) < 3) return; clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130); };
   strip.addEventListener('touchend', tEnd, { passive: true }); strip.addEventListener('touchcancel', tEnd, { passive: true });
   $('#view').addEventListener('pointerdown', fcPeekHide, true);
   document.querySelectorAll('[data-fct]').forEach(b => b.onclick = () => fcToolTap(b.dataset.fct, b));
