@@ -149,7 +149,11 @@ function fcGhostN() {
 function fcSndBar() {
   const s = $('#fcStrip'); if (!s || !P) return;
   s.querySelectorAll('.fcSnd,.fcSndLine').forEach(e => e.remove());
-  const on = P.sounds.length > 0; s.classList.toggle('hasSnd', on); if (!on) return;
+  const on = P.sounds.length > 0; s.classList.toggle('hasSnd', on);
+  let arrow = document.getElementById('fcNow');
+  if (on && !arrow) { arrow = document.createElement('i'); arrow.id = 'fcNow'; s.parentNode.appendChild(arrow); }
+  if (arrow) { arrow.hidden = !on; if (on) { arrow.style.left = (s.offsetLeft + s.clientWidth / 2) + 'px'; arrow.style.top = (s.offsetTop + 2 + 26) + 'px'; } }
+  if (!on) return;
   const els = [...s.querySelectorAll('.fcFr')]; if (!els.length) return;
   if (P.sounds.some(x => !x._buf)) { if (!fcSndBar.loading) { fcSndBar.loading = true; loadSoundBufs().then(() => { fcSndBar.loading = false; fcSndBar(); }); } }
   const xAt = t => {   // where a time (in seconds) is in the strip
@@ -280,10 +284,40 @@ function fcNearest() {
 function fcScroll() {
   clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130);
   if (fcAuto || playing || !P) return;
-  const g = fcNearestGhost(); if (g !== null) { if (fcShownG !== g) { fcShownG = g; fcScrubSound(P.frames.length - 1, totalTicks() + g); } return; }
+  fcScrubAt(fcTickAtMid());
+  const g = fcNearestGhost(); if (g !== null) { fcShownG = g; return; }
   fcShownG = null;
   const i = fcNearest(); if (i === fcShown) return;
-  fcShown = i; fcStripOn(i); fcPeekShow(i); fcTimeSet(i); fcScrubSound(i);
+  fcShown = i; fcStripOn(i); fcPeekShow(i); fcTimeSet(i);
+}
+// the exact time (in beats) under the middle of the strip, between frames too
+function fcTickAtMid() {
+  const s = $('#fcStrip'), mid = s.scrollLeft + s.clientWidth / 2;
+  const els = s.querySelectorAll('.fcFr');
+  for (const el of els) { const l = el.offsetLeft, r = l + el.offsetWidth; if (mid >= l && mid <= r + 6) { const i = +el.dataset.ff, h = P.frames[i].hold || 1; return ticksBefore(i) + clamp((mid - l) / Math.max(1, el.offsetWidth), 0, .999) * h; } }
+  for (const el of s.querySelectorAll('.fcGh')) { const l = el.offsetLeft, r = l + el.offsetWidth; if (mid >= l && mid <= r + 6) return totalTicks() + +el.dataset.gf + clamp((mid - l) / Math.max(1, el.offsetWidth), 0, .999); }
+  return null;
+}
+// smooth scrubbing: little overlapping bits of sound that fade in and out, following your finger
+let fcGrainT = 0, fcGrainTick = null;
+function fcScrubAt(tick) {
+  if (tick == null || !P || !P.sounds.length || playing || recState) return;
+  if (P.sounds.some(x => !x._buf)) { if (!fcScrubLoad) { fcScrubLoad = true; loadSoundBufs().finally(() => { fcScrubLoad = false; }); } return; }
+  const now = performance.now(); if (now - fcGrainT < 40 || (fcGrainTick !== null && Math.abs(tick - fcGrainTick) < .02)) return;
+  fcGrainT = now; fcGrainTick = tick;
+  fcPlayBit(tick / P.fps, .1);
+}
+function fcPlayBit(t, dur) {
+  const ctx = AC(), now = ctx.currentTime, fade = Math.min(.02, dur / 4);
+  for (const x of P.sounds) {
+    if (!x._buf || x.mute || (P.audRows && P.audRows[x.row || 0] && P.audRows[x.row || 0].mute)) continue;
+    sndNorm(x); const into = t - ticksBefore(Math.min(x.frame, P.frames.length)) / P.fps;
+    if (into < 0 || into >= x.len) continue;
+    const len = Math.min(dur, x.len - into); if (len < .01) continue;
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = x._buf; src.connect(g).connect(ctx.destination);
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(x.vol, now + fade); g.gain.setValueAtTime(x.vol, now + Math.max(fade, len - fade)); g.gain.linearRampToValueAtTime(0, now + len);
+    src.start(now, x.ofs + into, len + .01); fcScrubSrcs.push(src); src.onended = () => { const k = fcScrubSrcs.indexOf(src); if (k >= 0) fcScrubSrcs.splice(k, 1); };
+  }
 }
 // is the middle of the strip over a dotted "not made yet" frame? (so you hear sounds there too)
 let fcShownG = null;
@@ -1118,6 +1152,7 @@ function fcWire() {
     { const cl = e.target.closest('[data-cl]'); fcSub = cl ? +cl.dataset.cl : 0; fcSubFor = +b.dataset.ff; }
     const i = +b.dataset.ff; if (st.dblFrame !== false && dblTap('ff' + i)) return frameMenu(i, b);
     fcCenter(i, true); if (i !== cur.i) fcGo(i);
+    if (P.sounds.length && !playing) { fcScrubSrcs.forEach(x => { try { x.stop(); } catch {} }); fcScrubSrcs = []; const f = P.frames[i], h = f.hold || 1, sub = fcSubFor === i ? clamp(fcSub, 0, h - 1) : 0; if (!P.sounds.some(x => !x._buf)) fcPlayBit((ticksBefore(i) + sub) / P.fps, Math.min(1.5, (h > 1 ? 1 : 1) / P.fps + .12)); else loadSoundBufs(); }
   });
   const strip = $('#fcStrip');
   strip.addEventListener('scroll', fcScroll, { passive: true });

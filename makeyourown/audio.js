@@ -100,7 +100,8 @@ function audTick() {
 // after moving through time: show that frame in the studio
 function audSync(now) {
   const fi = clamp(Math.floor(audFrameAt(AUD.tp)), 0, P.frames.length - 1);
-  if (fi !== AUD.lastFi || now) { AUD.lastFi = fi; if (typeof fcGo === 'function') fcGo(fi); else goTo(fi); if (!now && typeof fcScrubSound === 'function') fcScrubSound(fi); }
+  if (fi !== AUD.lastFi || now) { AUD.lastFi = fi; if (typeof fcGo === 'function') fcGo(fi); else goTo(fi); }
+  if (!now && typeof fcScrubAt === 'function') fcScrubAt(AUD.tp * P.fps);
   audDraw();
 }
 
