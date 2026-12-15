@@ -183,11 +183,11 @@ function fcSndBar() {
 }
 // hear the sound while you slide through frames
 let fcScrubSrcs = [], fcScrubLoad = false;
-function fcScrubSound(i) {
+function fcScrubSound(i, tick) {
   if (!P || !P.sounds.length || playing || recState) return;
   if (P.sounds.some(x => !x._buf)) { if (!fcScrubLoad) { fcScrubLoad = true; loadSoundBufs().finally(() => { fcScrubLoad = false; }); } return; }
   fcScrubSrcs.forEach(x => { try { x.stop(); } catch {} }); fcScrubSrcs = [];
-  const ctx = AC(), t = ticksBefore(i) / P.fps, dur = Math.max(.09, Math.min(.35, (P.frames[i] ? P.frames[i].hold || 1 : 1) / P.fps));
+  const ctx = AC(), t = (tick != null ? tick : ticksBefore(i)) / P.fps, dur = Math.max(.09, Math.min(.35, (P.frames[i] ? P.frames[i].hold || 1 : 1) / P.fps));
   for (const x of P.sounds) {
     if (!x._buf || x.mute || (P.audRows && P.audRows[x.row || 0] && P.audRows[x.row || 0].mute)) continue;
     sndNorm(x); const st0 = ticksBefore(Math.min(x.frame, P.frames.length)) / P.fps, into = t - st0;
@@ -245,8 +245,18 @@ function fcNearest() {
 function fcScroll() {
   clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130);
   if (fcAuto || playing || !P) return;
+  const g = fcNearestGhost(); if (g !== null) { if (fcShownG !== g) { fcShownG = g; fcScrubSound(P.frames.length - 1, totalTicks() + g); } return; }
+  fcShownG = null;
   const i = fcNearest(); if (i === fcShown) return;
   fcShown = i; fcStripOn(i); fcPeekShow(i); fcTimeSet(i); fcScrubSound(i);
+}
+// is the middle of the strip over a dotted "not made yet" frame? (so you hear sounds there too)
+let fcShownG = null;
+function fcNearestGhost() {
+  const s = $('#fcStrip'), gh = s.querySelectorAll('.fcGh'); if (!gh.length) return null;
+  const mid = s.scrollLeft + s.clientWidth / 2, last = s.querySelector('#fcAdd'); if (!last || mid < last.offsetLeft + last.offsetWidth) return null;
+  let best = null, bd = 1e9; gh.forEach(el => { const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = +el.dataset.gf; } });
+  return best;
 }
 function fcScrollEnd() {
   if (fcAuto) { fcAuto = false; return; }

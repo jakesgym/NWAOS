@@ -3475,7 +3475,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-15-1320';
+const BUILD = '2026-12-15-1330';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3510,7 +3510,7 @@ run(async () => {
 </script>
 <script src="fonts.js?v=4"></script>
 <script src="audio.js?v=2"></script>
-<script src="flip.js?v=24"></script>
+<script src="flip.js?v=25"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>
