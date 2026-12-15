@@ -2688,7 +2688,7 @@ $('#soundBtn').onclick = soundSheet;
 // pick a sound file (mp3, m4a, wav…). Audio only, so the iPad opens Files instead of the photo/video picker
 const SOUND_ACCEPT = 'audio/*,.mp3,.m4a,.wav,.aac,.caf,.aif,.aiff,.flac,.ogg,.oga,.opus,.wma,.amr,.3gp';
 function pickSoundFile(video, done) {
-  const i = document.createElement('input'); i.type = 'file'; i.accept = video ? 'video/*' : SOUND_ACCEPT; i.style.display = 'none'; document.body.appendChild(i);
+  const i = document.createElement('input'); i.type = 'file'; if (video) i.accept = 'video/*'; i.style.display = 'none'; document.body.appendChild(i);
   i.onchange = async () => { const f = i.files[0]; i.remove(); if (!f) return; const s = await addSound(f, (f.name || 'Sound').replace(/\.[^.]+$/, '') || 'Sound', cur.i); if (s) { toast(`🔊 Added "${s.name}" at frame ${cur.i + 1}`); done && done(s); } };
   i.click();
 }
@@ -2701,7 +2701,7 @@ function previewSound(s) { bufOf(s).then(b => { if (!b) return; const c = AC(), 
 function soundSheet() {
   if (playing) stopPlay();
   const b = sheet(`${X}<h2>🔊 SOUNDS & VOICES</h2><p class="note">Sounds start on a frame and play along with your animation (and go into your saved video).</p>
-    <div class="row"><button class="tb red" id="sRec">🎤 RECORD VOICE</button><label class="tb blue">📁 ADD A SOUND FILE<input type="file" accept="${SOUND_ACCEPT}" id="sFile" hidden></label><label class="tb">🎞️ SOUND FROM A VIDEO<input type="file" accept="video/*" id="sVid" hidden></label><button class="tb green" id="sFx">🎵 SOUND EFFECTS</button></div>
+    <div class="row"><button class="tb red" id="sRec">🎤 RECORD VOICE</button><label class="tb blue">📁 ADD A SOUND FILE<input type="file" id="sFile" hidden></label><label class="tb">🎞️ SOUND FROM A VIDEO<input type="file" accept="video/*" id="sVid" hidden></label><button class="tb green" id="sFx">🎵 SOUND EFFECTS</button></div>
     <label class="check"><input type="checkbox" id="rPlay" ${st.recPlay !== false ? 'checked' : ''}> PLAY THE ANIMATION WHILE I RECORD (from frame ${cur.i + 1})</label>
     <label class="check"><input type="checkbox" id="rCount" ${st.recCount !== false ? 'checked' : ''}> 3-2-1 COUNTDOWN FIRST</label>
     <label class="check"><input type="checkbox" id="rHear" ${st.recHear ? 'checked' : ''}> ALSO PLAY MY OTHER SOUNDS WHILE I RECORD (use headphones)</label>
@@ -3472,7 +3472,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-15-1150';
+const BUILD = '2026-12-15-1200';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
