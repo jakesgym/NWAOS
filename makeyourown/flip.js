@@ -131,9 +131,9 @@ const fcFH = () => innerWidth < 700 ? 40 : 52, fcFW = () => Math.round(clamp(fcF
 function fcStrip() {
   const s = $('#fcStrip'); if (!s) return; const w = fcFW();
   const half = Math.max(0, s.clientWidth / 2 - w / 2); fcStripW = s.clientWidth;
-  s.innerHTML = `<i class="sp" style="flex:0 0 ${half}px"></i>` + P.frames.map((f, i) => `<button class="fcFr${i === cur.i ? ' on' : ''}" data-ff="${i}" style="width:${fcHoldW(f.hold)}px;height:${fcFH()}px">${f.url ? `<img src="${f.url}" alt="">` : ''}<b>${i + 1}</b>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
+  s.innerHTML = `<i class="sp" style="flex:0 0 ${half}px"></i>` + P.frames.map((f, i) => `<button class="fcFr${i === cur.i ? ' on' : ''}${f.ghost ? ' gst' : ''}" data-ff="${i}" style="width:${fcHoldW(f.hold)}px;height:${fcFH()}px">${f.url ? `<img src="${f.url}" alt="">` : ''}<b>${i + 1}</b>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
+    Array.from({ length: fcGhostN() }, (_, k) => `<button class="fcGh" data-gf="${k}" style="width:${w}px;height:${fcFH()}px" title="Not made yet: tap it to draw on it"><b>${P.frames.length + k + 1}</b></button>`).join('') +
     `<button class="fcAdd" id="fcAdd" style="width:${w}px;height:${fcFH()}px" title="New frame (hold for more)">＋</button>` +
-    Array.from({ length: fcGhostN() }, (_, k) => `<button class="fcGh" data-gf="${k}" style="width:${w}px;height:${fcFH()}px" title="Not made yet: tap to make frames up to here"><b>${P.frames.length + k + 1}</b></button>`).join('') +
     `<i class="sp" style="flex:0 0 ${Math.max(0, half - w - 6)}px"></i>`;
   s.querySelectorAll('[data-ff]').forEach(el => { el._held = onHold(el, () => frameMenu(+el.dataset.ff, el)); });
   const add = $('#fcAdd'); add._held = onHold(add, () => addMenu(add));
@@ -254,13 +254,14 @@ function fcScroll() {
 let fcShownG = null;
 function fcNearestGhost() {
   const s = $('#fcStrip'), gh = s.querySelectorAll('.fcGh'); if (!gh.length) return null;
-  const mid = s.scrollLeft + s.clientWidth / 2, last = s.querySelector('#fcAdd'); if (!last || mid < last.offsetLeft + last.offsetWidth) return null;
+  const fr = s.querySelectorAll('.fcFr'), last = fr[fr.length - 1], mid = s.scrollLeft + s.clientWidth / 2; if (!last || mid < last.offsetLeft + last.offsetWidth) return null;
   let best = null, bd = 1e9; gh.forEach(el => { const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = +el.dataset.gf; } });
   return best;
 }
 function fcScrollEnd() {
   if (fcAuto) { fcAuto = false; return; }
   if (playing || !P) return;
+  if (!fcTouch) { const g = fcNearestGhost(); if (g !== null) { fcShownG = null; ghostTo(g); return; } }   // let go over a dotted frame: go to it
   if (fcTouch) { fcScT = setTimeout(fcScrollEnd, 130); const i = fcNearest(); if (i !== cur.i || fcGoT !== null) fcGo(i); return; }
   const i = fcNearest(); if (i !== cur.i || fcGoT !== null) fcGo(i); else fcCenter(i, true);
 }
@@ -1077,7 +1078,7 @@ function fcWire() {
   $('#fcClear').onclick = fcClear; $('#fcCopy').onclick = fcCopy; $('#fcPaste').onclick = fcPaste;
   $('#fcStrip').addEventListener('click', e => {
     const a = e.target.closest('#fcAdd'); if (a) { if (a._held && a._held()) return; return addFrame(st.addMode || 'empty'); }
-    const gf = e.target.closest('[data-gf]'); if (gf) return addFrame('empty', +gf.dataset.gf + 1, true);
+    const gf = e.target.closest('[data-gf]'); if (gf) return ghostTo(+gf.dataset.gf);
     const b = e.target.closest('[data-ff]'); if (!b || playing) return; if (b._held && b._held()) return;
     const i = +b.dataset.ff; if (st.dblFrame !== false && dblTap('ff' + i)) return frameMenu(i, b);
     if (i !== cur.i) fcGo(i); else fcCenter(i, true);
