@@ -140,22 +140,34 @@ function fcStrip() {
 // the sound bar above the frames: one thin bar per sound, lined up with the frames. Tap it to open 🎵 Audio
 function fcSndBar() {
   const s = $('#fcStrip'); if (!s || !P) return;
-  s.querySelectorAll('.fcSnd').forEach(e => e.remove());
+  s.querySelectorAll('.fcSnd,.fcSndLine').forEach(e => e.remove());
   const on = P.sounds.length > 0; s.classList.toggle('hasSnd', on); if (!on) return;
   const els = [...s.querySelectorAll('.fcFr')]; if (!els.length) return;
+  if (P.sounds.some(x => !x._buf)) { if (!fcSndBar.loading) { fcSndBar.loading = true; loadSoundBufs().then(() => { fcSndBar.loading = false; fcSndBar(); }); } }
   const xAt = t => {   // where a time (in seconds) is in the strip
     const tk = t * P.fps; let a = 0;
     for (let i = 0; i < P.frames.length; i++) { const h = P.frames[i].hold || 1, el = els[i]; if (tk < a + h) return el.offsetLeft + (tk - a) / h * el.offsetWidth; a += h; }
     const last = els[els.length - 1], step = fcFW() + 6; return last.offsetLeft + last.offsetWidth + (tk - a) * step;
   };
-  const rows = Math.max(1, ...P.sounds.map(x => (x.row || 0) + 1)), hh = Math.max(4, Math.min(12, Math.floor(14 / Math.min(rows, 3))));
+  const H = 26, line = document.createElement('i'); line.className = 'fcSndLine';
+  line.style.cssText = `left:${els[0].offsetLeft}px;width:${Math.max(xAt(Math.max(...P.sounds.map(x => ticksBefore(Math.min(x.frame, P.frames.length)) / P.fps + sndNorm(x).len))), els[els.length - 1].offsetLeft + els[els.length - 1].offsetWidth) - els[0].offsetLeft}px;top:${2 + H / 2}px`;
+  line.onclick = () => typeof audOpen === 'function' && audOpen(); s.appendChild(line);
+  const d = Math.min(2, devicePixelRatio || 1);
   P.sounds.forEach(x => {
-    sndNorm(x); const t0 = ticksBefore(Math.min(x.frame, P.frames.length)) / P.fps, a = xAt(t0), b = xAt(t0 + x.len);
-    const d = document.createElement('i'); d.className = 'fcSnd' + (x.mute ? ' off' : ''); d.title = '🔊 ' + x.name + ' (tap to open Audio)';
-    d.style.cssText = `left:${a}px;width:${Math.max(6, b - a - 2)}px;top:${2 + Math.min(2, x.row || 0) * (hh + 1)}px;height:${hh}px`;
-    if (hh >= 10 && b - a > 50) d.textContent = x.name;
-    d.onclick = e => { e.stopPropagation(); typeof audOpen === 'function' && audOpen(); };
-    s.appendChild(d);
+    sndNorm(x); const t0 = ticksBefore(Math.min(x.frame, P.frames.length)) / P.fps, a = xAt(t0), b = xAt(t0 + x.len), w = Math.max(4, Math.round(b - a));
+    const c = document.createElement('canvas'); c.className = 'fcSnd' + (x.mute ? ' off' : ''); c.title = '🔊 ' + x.name + ' (tap to open Audio)';
+    c.width = Math.min(8000, w * d); c.height = H * d; c.style.cssText = `left:${a}px;width:${w}px;top:2px;height:${H}px`;
+    const g = c.getContext('2d'); g.scale(c.width / w, d); g.fillStyle = x.mute ? '#aaa' : '#4a6cf0';
+    if (x._buf && typeof audPeaks === 'function') {
+      const p = audPeaks(x._buf), mid = H / 2, amp = H / 2 - 1;
+      for (let px = 0; px < w; px += 1.5) {
+        const i0 = Math.floor((x.ofs + px / w * x.len) * 200), i1 = Math.max(i0 + 1, Math.floor((x.ofs + (px + 1.5) / w * x.len) * 200));
+        let m = 0; for (let k = i0; k < i1 && k < p.length; k++) if (p[k] > m) m = p[k];
+        if (m > .02) { const h = m * amp; g.fillRect(px, mid - h, 1.5, h * 2); }
+      }
+    }
+    c.onclick = e => { e.stopPropagation(); typeof audOpen === 'function' && audOpen(); };
+    s.appendChild(c);
   });
 }
 // hear the sound while you slide through frames
