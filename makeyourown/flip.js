@@ -132,12 +132,20 @@ function fcStrip() {
   const s = $('#fcStrip'); if (!s) return; const w = fcFW();
   const half = Math.max(0, s.clientWidth / 2 - w / 2); fcStripW = s.clientWidth;
   s.innerHTML = `<i class="sp" style="flex:0 0 ${half}px"></i>` + P.frames.map((f, i) => `<button class="fcFr${i === cur.i ? ' on' : ''}" data-ff="${i}" style="width:${fcHoldW(f.hold)}px;height:${fcFH()}px">${f.url ? `<img src="${f.url}" alt="">` : ''}<b>${i + 1}</b>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
-    `<button class="fcAdd" id="fcAdd" style="width:${w}px;height:${fcFH()}px" title="New frame (hold for more)">＋</button><i class="sp" style="flex:0 0 ${Math.max(0, half - w - 6)}px"></i>`;
+    `<button class="fcAdd" id="fcAdd" style="width:${w}px;height:${fcFH()}px" title="New frame (hold for more)">＋</button>` +
+    Array.from({ length: fcGhostN() }, (_, k) => `<button class="fcGh" data-gf="${k}" style="width:${w}px;height:${fcFH()}px" title="Not made yet: tap to make frames up to here"><b>${P.frames.length + k + 1}</b></button>`).join('') +
+    `<i class="sp" style="flex:0 0 ${Math.max(0, half - w - 6)}px"></i>`;
   s.querySelectorAll('[data-ff]').forEach(el => { el._held = onHold(el, () => frameMenu(+el.dataset.ff, el)); });
   const add = $('#fcAdd'); add._held = onHold(add, () => addMenu(add));
   fcStripBar(); fcSndBar();
 }
 // the sound bar above the frames: one thin bar per sound, lined up with the frames. Tap it to open 🎵 Audio
+// dotted "not made yet" frames under the part of a sound that goes past your last frame
+function fcGhostN() {
+  if (!P || !P.sounds.length) return 0;
+  const end = Math.max(...P.sounds.map(x => ticksBefore(Math.min(x.frame, P.frames.length)) + sndNorm(x).len * P.fps));
+  return clamp(Math.ceil(end - totalTicks() - .01), 0, 600);
+}
 function fcSndBar() {
   const s = $('#fcStrip'); if (!s || !P) return;
   s.querySelectorAll('.fcSnd,.fcSndLine').forEach(e => e.remove());
@@ -147,6 +155,9 @@ function fcSndBar() {
   const xAt = t => {   // where a time (in seconds) is in the strip
     const tk = t * P.fps; let a = 0;
     for (let i = 0; i < P.frames.length; i++) { const h = P.frames[i].hold || 1, el = els[i]; if (tk < a + h) return el.offsetLeft + (tk - a) / h * el.offsetWidth; a += h; }
+    const gh = s.querySelectorAll('.fcGh'), k = Math.floor(tk - a), fr = tk - a - k;
+    if (gh[k]) return gh[k].offsetLeft + fr * gh[k].offsetWidth;
+    if (gh.length) { const g2 = gh[gh.length - 1]; return g2.offsetLeft + g2.offsetWidth; }
     const last = els[els.length - 1], step = fcFW() + 6; return last.offsetLeft + last.offsetWidth + (tk - a) * step;
   };
   const H = 26, line = document.createElement('i'); line.className = 'fcSndLine';
@@ -1056,6 +1067,7 @@ function fcWire() {
   $('#fcClear').onclick = fcClear; $('#fcCopy').onclick = fcCopy; $('#fcPaste').onclick = fcPaste;
   $('#fcStrip').addEventListener('click', e => {
     const a = e.target.closest('#fcAdd'); if (a) { if (a._held && a._held()) return; return addFrame(st.addMode || 'empty'); }
+    const gf = e.target.closest('[data-gf]'); if (gf) return addFrame('empty', +gf.dataset.gf + 1, true);
     const b = e.target.closest('[data-ff]'); if (!b || playing) return; if (b._held && b._held()) return;
     const i = +b.dataset.ff; if (st.dblFrame !== false && dblTap('ff' + i)) return frameMenu(i, b);
     if (i !== cur.i) fcGo(i); else fcCenter(i, true);

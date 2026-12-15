@@ -323,3 +323,4 @@ body.audOpen .recbar{position:fixed;top:calc(36vh - 70px);bottom:auto;z-index:47
 .fcStrip{position:relative}.fcStrip.hasSnd{padding-top:30px}
 .fcSnd{position:absolute;display:block;cursor:pointer;z-index:1}
 .fcSndLine{position:absolute;display:block;height:0;border-top:1.5px dashed #c5c5c5;cursor:pointer}
+.fcGh{flex:0 0 auto;border-radius:8px;border:2px dashed #cfcfcf;background:transparent;position:relative;cursor:pointer;padding:0}.fcGh b{position:absolute;right:6px;top:4px;font:700 11px system-ui;color:#555}
