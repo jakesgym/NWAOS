@@ -1003,7 +1003,7 @@ function fcWire() {
   $('#fcLast').onclick = () => { if (!playing && cur.i < P.frames.length - 1) fcGo(P.frames.length - 1); };
   $('#fcPlay').onclick = togglePlay;
   $('#fcMedia').onclick = e => fcMediaMenu(e.currentTarget);
-  $('#fcAudio').onclick = e => fcAudioMenu(e.currentTarget);
+  $('#fcAudio').onclick = e => typeof audOpen === 'function' ? audOpen() : fcAudioMenu(e.currentTarget);
   $('#fcClear').onclick = fcClear; $('#fcCopy').onclick = fcCopy; $('#fcPaste').onclick = fcPaste;
   $('#fcStrip').addEventListener('click', e => {
     const a = e.target.closest('#fcAdd'); if (a) { if (a._held && a._held()) return; return addFrame(st.addMode || 'empty'); }

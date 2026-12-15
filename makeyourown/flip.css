@@ -297,3 +297,24 @@ body.fcNames .fcTool::after{content:attr(data-nm);font:600 9px system-ui;color:#
 .fntList{display:flex;flex-direction:column;gap:2px}.fntList h3{margin:12px 0 4px;font:700 13px system-ui;color:#777}
 .fntRow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:6px 14px;border:0;border-radius:14px;background:transparent;text-align:left;cursor:pointer;color:#111}
 .fntRow:hover{background:rgba(0,0,0,.05)}.fntRow.on{background:rgba(111,214,194,.25)}.fntRow .ck{font:800 18px system-ui;color:var(--fcAccTxt,#13827a)}
+
+/* 🎵 Audio screen */
+#aud{position:fixed;left:0;right:0;bottom:0;height:min(64vh,640px);z-index:45;background:#fff;border-top:1px solid #ddd;box-shadow:0 -8px 30px rgba(0,0,0,.12);display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#111;animation:audUp .18s ease-out}
+@keyframes audUp{from{transform:translateY(40px);opacity:.4}}
+body.audOpen #fcBot,body.audOpen #fcTools,body.audOpen #fcOpt,body.audOpen .fcFloat{visibility:hidden}
+#aud .fcb{width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;cursor:pointer;font-size:22px;color:#222}
+#aud .fcb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#aud .fcb:disabled{opacity:.3}#aud .fcb.acc{color:var(--fcAccTxt,#13827a)}
+.audTop{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid #f0f0f0}.audTop b{font-size:16px;flex:1}.audT{font:500 14px ui-monospace,monospace;color:#444;margin-right:8px}
+.audCtl{display:flex;align-items:center;padding:2px 8px}.audAdd{font-size:30px!important;color:var(--fcAccTxt,#13827a)!important}
+.audMain{flex:1;display:flex;min-height:0;overflow:hidden}
+.audHeads{width:58px;flex:none;background:#fff;border-right:1px solid #eee;overflow:hidden}
+.audHead{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-bottom:1px solid #eee;box-sizing:border-box}
+.audHead button{border:0;background:transparent;font-size:16px;cursor:pointer;padding:2px 6px;opacity:.75}
+.audLane{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none}.audLane::-webkit-scrollbar{display:none}
+#audCv{display:block;touch-action:none;cursor:grab}
+.audFr{display:flex;border-top:1px solid #eee;background:#fff}#audFrCv{display:block;touch-action:none;cursor:ew-resize;flex:1}
+.audMenu{position:fixed;z-index:48;display:flex;gap:4px;background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.18);padding:6px}
+.audMenu button{border:0;background:transparent;border-radius:10px;min-width:52px;padding:6px 6px 4px;font-size:20px;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:#222}
+.audMenu button:hover{background:#f2f2f2}.audMenu small{font:700 10px system-ui;margin-top:2px;color:#444}
+body.audOpen .recbar{position:fixed;top:calc(36vh - 70px);bottom:auto;z-index:47}
