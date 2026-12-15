@@ -2195,7 +2195,7 @@ $('#bgBtn').onclick = () => {
 $('#setBtn').onclick = () => {
   const b = sheet(`${X}<h2>⚙️ SETTINGS</h2>
     <div class="row" style="margin-bottom:8px"><button class="tb blue" id="sCz">🧩 CUSTOMIZE MY SCREEN</button><button class="tb" id="sFps">⏱ SPEED (${P.fps} FPS)</button><button class="tb" id="sBg">🖼️ BACKGROUND</button><button class="tb" id="sStage">⤢ DRAWING AREA</button></div>
-    <label class="check"><input type="checkbox" id="sTxt" ${st.textEdit ? 'checked' : ''}> TEXT STAYS EDITABLE (each text gets its own layer you can retype)</label>
+    <label class="check"><input type="checkbox" id="sTxt" ${st.textLayers ? 'checked' : ''}> TEXT STAYS EDITABLE (each text gets its own layer you can retype)</label>
     <label class="check"><input type="checkbox" id="sPr" ${st.pressure ? 'checked' : ''}> PRESS HARDER = THICKER (Apple Pencil / pen)</label>
     <h3>STABILIZER: <span id="stV">${st.stab}</span></h3><input type="range" id="stab" min="0" max="10" value="${st.stab}" style="width:100%">
     <h3>TIPS</h3><p class="note">✌️ Pinch to zoom, two-finger drag to move around, two-finger tap = undo.<br>Hold ＋ for more ways to add frames. Hold a frame for copy / paste / hold longer.<br>
@@ -2206,7 +2206,7 @@ $('#setBtn').onclick = () => {
   b.querySelector('#sFps').onclick = () => { b.close(); $('#fpsBtn').click(); };
   b.querySelector('#sBg').onclick = () => { b.close(); $('#bgBtn').click(); };
   b.querySelector('#sStage').onclick = () => { b.close(); stageSheet(); };
-  b.querySelector('#sTxt').onchange = e => { st.textEdit = e.target.checked; saveSt(); };
+  b.querySelector('#sTxt').onchange = e => { st.textLayers = e.target.checked; saveSt(); };
   b.querySelector('#sPr').onchange = e => { st.pressure = e.target.checked; saveSt(); };
   b.querySelector('#stab').oninput = e => { st.stab = +e.target.value; b.querySelector('#stV').textContent = st.stab; saveSt(); };
 };
@@ -2448,7 +2448,7 @@ function textSheet(editId) {
     ${typeof fontAll === 'function' ? `<h3>DRAWN FONTS</h3><div class="row">${fontAll().map(f => `<button class="tb${(old ? (old.font || '').startsWith('cf:' + f.id + '@') : (st.lastFont || '').startsWith('cf:' + f.id + '@')) ? ' green' : ''}" data-cf="${f.id}" title="${esc(f.name)}"><img src="${fontPreview(f, f.name, 24)}" style="height:24px;max-width:200px;object-fit:contain;vertical-align:middle"></button>`).join('')}<button class="tb sm" id="txtFm">🖋️ MAKE A FONT</button></div>` : ''}
     <label class="check"><input type="checkbox" id="txtOut" ${!old || old.outline ? 'checked' : ''}> BLACK OUTLINE</label>
     <div class="row"><span class="note" style="margin:0">Color:</span><input type="color" id="txtCol" value="${old ? old.color : st.color}" style="width:70px;height:40px;border:3px solid #111;border-radius:10px;padding:2px;background:#fff"></div>
-    <p class="note">${st.textEdit ? 'Your text gets its own layer, so you can tap 🔤 later to change the words.' : 'Text turns into drawing (turn on "text stays editable" in ⚙️ to change it later).'}</p>
+    <p class="note">${st.textLayers ? 'Your text gets its own layer, so you can tap 🔤 later to change the words.' : 'Text goes onto the layer you are on, like drawing (turn on "each text gets its own layer" in ⚙️ to change it later).'}</p>
     <div class="row">${editing ? '<button class="tb" id="txtNew">＋ NEW TEXT INSTEAD</button>' : ''}<button class="tb red" id="txtGo">✓ ${editing ? 'CHANGE IT' : 'PUT IT ON'}</button></div>
     ${mine.length ? `<h3>CHANGE TEXT THAT'S ALREADY ON THIS FRAME</h3><div class="row">${mine.map(l => `<button class="tb sm" data-edit="${l.id}">✏️ ${esc(P.frames[cur.i].data[l.id].text.slice(0, 20))}</button>`).join('')}</div>` : ''}`);
   b.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => { b.close(); textSheet(x.dataset.edit); });
@@ -2470,7 +2470,7 @@ function textSheet(editId) {
     txtCache.clear();
     const c = textCanvas(o);
     if (editing) startPlace({ kind: 'text', o, img: c, w: c.width, h: c.height, x: old.x, y: old.y, scale: old.scale, sx: old.sx || 1, sy: old.sy || 1, rot: old.rot || 0, flip: !!old.flip, edit: L.id, old });
-    else { if (!st.textEdit && !drawTarget()) return; startPlace({ kind: 'text', o, img: c, w: c.width, h: c.height }); }
+    else { if (!st.textLayers && !drawTarget()) return; startPlace({ kind: 'text', o, img: c, w: c.width, h: c.height }); }
   };
 }
 
@@ -2626,7 +2626,7 @@ function pushUndoFloat(p) { pushUndo({ type: 'px', id: P.frames[cur.i].id, items
 function commitPlace() {
   const p = place; if (!p) return;
   if (p.kind === 'float') { place = null; renderPlaceBar(); stampFloat(p); pushUndoFloat(p); updateUI(); draw(); return; }
-  if (p.kind === 'text' && (st.textEdit || p.edit)) {
+  if (p.kind === 'text' && (st.textLayers || p.edit)) {
     place = null; renderPlaceBar(); updateUI();
     const f = P.frames[cur.i], obj = { ...p.o, x: p.x, y: p.y, scale: p.scale, sx: p.sx || 1, sy: p.sy || 1, rot: p.rot, flip: p.flip };
     let lid = p.edit;
@@ -3464,7 +3464,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-15-1125';
+const BUILD = '2026-12-15-1140';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3497,8 +3497,8 @@ run(async () => {
   }
 });
 </script>
-<script src="fonts.js?v=3"></script>
-<script src="flip.js?v=18"></script>
+<script src="fonts.js?v=4"></script>
+<script src="flip.js?v=19"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>

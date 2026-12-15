@@ -1255,6 +1255,7 @@ const FC_SWITCHES = [
     ['pressure', false, 'Press harder = thicker (Apple Pencil / pen)'],
     ['rotate', true, 'Two fingers can turn the page'],
     ['twoTapUndo', true, 'Tap with two fingers to undo'],
+    ['textLayers', false, 'Each text gets its own layer (so you can retype it later)'],
   ]],
   ['Frames and playing', [
     ['dblFrame', true, 'Tap a frame twice for its menu'],

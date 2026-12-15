@@ -239,7 +239,7 @@ function fcTextDialog(p, editId) {
     txtCache.clear(); const c = textCanvas(o);
     if (old) startPlace({ kind: 'text', o: { text: o.text, font: o.font, color: o.color, outline: o.outline, ...(o.cf ? { cf: o.cf } : {}) }, img: c, w: c.width, h: c.height, x: old.x, y: old.y, scale: old.scale, sx: old.sx || 1, sy: old.sy || 1, rot: old.rot || 0, flip: !!old.flip, edit: L.id, old });
     else {
-      if (!st.textEdit && !drawTarget()) return;
+      if (!st.textLayers && !drawTarget()) return;
       const q = { kind: 'text', o, img: c, w: c.width, h: c.height };
       if (p) { q.x = p.x; q.y = p.y; }
       if (st.textSize) q.scale = st.textSize / 80;
