@@ -198,3 +198,67 @@ function fontDraw(f, start, after) {
   addEventListener('keydown', kd);
   load(); requestAnimationFrame(fit); addEventListener('resize', fit);
 }
+
+/* ---------- FlipaClip-style text: tap T, tap the page, type, Insert. Tap T twice for Font / Size / Color ---------- */
+function textFontNow() {
+  let f = st.lastFont || FONTS[0][0];
+  if (f.startsWith('cf:')) { const d = fontById(f.slice(3).split('@')[0]); f = d ? fontKey(d) : FONTS[0][0]; }
+  return f;
+}
+function textObjFor(t, font) {
+  const o = { text: t, font, color: st.textColor || '#111111', outline: st.textOutline !== false };
+  if (font.startsWith('cf:')) { const d = fontById(font.slice(3).split('@')[0]); if (d) o.cf = fontSubset(d, t); }
+  return o;
+}
+function textFontName(font) {
+  if (font.startsWith('cf:')) { const d = fontById(font.slice(3).split('@')[0]); return d ? d.name : 'Font'; }
+  const k = FONTS.findIndex(x => x[0] === font); return k >= 0 ? FONTS[k][1] : 'Font';
+}
+function textHitAt(p) {        // a text on this frame under your finger?
+  const f = P.frames[cur.i]; if (!f) return null;
+  const L = P.layers.slice().reverse().find(l => l.type === 'text' && l.vis !== false && f.data[l.id] && textHit(f.data[l.id], p));
+  return L ? L.id : null;
+}
+function fcTextDialog(p, editId) {
+  const f = P.frames[cur.i], L = editId ? layerById(editId) : null, old = L ? f.data[L.id] : null;
+  const b = sheet(`<div class="txd"><h3>${old ? 'Edit text' : 'Insert text'}</h3>
+    <textarea id="txdIn" rows="1" placeholder="">${old ? esc(old.text) : ''}</textarea>
+    <div class="txdB"><button id="txdNo">Cancel</button><button id="txdGo" ${old ? '' : 'disabled'}>${old ? 'Done' : 'Insert'}</button></div></div>`);
+  b.querySelector('.sheet').classList.add('txdS');
+  const inp = b.querySelector('#txdIn'), go = b.querySelector('#txdGo');
+  const grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(160, inp.scrollHeight) + 'px'; go.disabled = !inp.value.trim(); };
+  inp.oninput = grow; setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); grow(); }, 30);
+  inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go.click(); } };
+  b.querySelector('#txdNo').onclick = () => b.close();
+  go.onclick = async () => {
+    const t = inp.value.trim(); if (!t) return; b.close();
+    const font = old ? old.font : textFontNow(), o = old ? { ...old, text: t } : textObjFor(t, font);
+    if (old && font.startsWith('cf:')) { const d = fontById(font.slice(3).split('@')[0]); o.cf = d ? fontSubset(d, t) : old.cf; }
+    for (const k of ['x', 'y', 'scale', 'sx', 'sy', 'rot', 'flip']) if (!old) delete o[k];
+    try { if (!font.startsWith('cf:')) await document.fonts.load(font, t); } catch {}
+    txtCache.clear(); const c = textCanvas(o);
+    if (old) startPlace({ kind: 'text', o: { text: o.text, font: o.font, color: o.color, outline: o.outline, ...(o.cf ? { cf: o.cf } : {}) }, img: c, w: c.width, h: c.height, x: old.x, y: old.y, scale: old.scale, sx: old.sx || 1, sy: old.sy || 1, rot: old.rot || 0, flip: !!old.flip, edit: L.id, old });
+    else {
+      if (!st.textEdit && !drawTarget()) return;
+      const q = { kind: 'text', o, img: c, w: c.width, h: c.height };
+      if (p) { q.x = p.x; q.y = p.y; }
+      if (st.textSize) q.scale = st.textSize / 80;
+      startPlace(q);
+    }
+  };
+}
+function fcTextTap(p) { const id = textHitAt(p); fcTextDialog(id ? null : p, id); }
+// the Font list (like FlipaClip's)
+function fcFontList() {
+  const S = typeof fcSheet === 'function' ? fcSheet : sheet, now = textFontNow();
+  const row = (attr, inner, on) => `<button class="fntRow${on ? ' on' : ''}" ${attr}>${inner}<span class="ck">${on ? '✓' : ''}</span></button>`;
+  const b = S(`${X}<h2>Font</h2><div class="fntList">
+    ${FONTS.map(([f, n, css], k) => row(`data-font="${k}"`, `<span style="${css};font-size:22px">${n}</span>`, now === f)).join('')}
+    ${fontAll().length ? '<h3>Drawn fonts</h3>' : ''}
+    ${fontAll().map(f => row(`data-cf="${f.id}"`, `<img src="${fontPreview(f, f.name, 28)}" style="height:28px;max-width:70%;object-fit:contain;object-position:left">`, now.startsWith('cf:' + f.id + '@'))).join('')}
+    <button class="fntRow" id="fntMake"><span>🖋️ Make your own font…</span></button></div>`, () => { typeof fcOptRender === 'function' && $('#fcOpt').classList.contains('open') && fcOptRender(); });
+  const pick = v => { st.lastFont = v; saveSt(); b.close(); toast('Font: ' + textFontName(v)); };
+  b.querySelectorAll('[data-font]').forEach(x => x.onclick = () => pick(FONTS[+x.dataset.font][0]));
+  b.querySelectorAll('[data-cf]').forEach(x => x.onclick = () => pick(fontKey(fontById(x.dataset.cf))));
+  b.querySelector('#fntMake').onclick = () => { b.close(); fontMaker(() => fcFontList()); };
+}

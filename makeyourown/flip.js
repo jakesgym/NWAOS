@@ -267,6 +267,12 @@ function fcLayerThumb() {
 }
 function fcToolTap(t, el) {
   if (playing) return;
+  if (t === 'text' && typeof fcTextDialog === 'function') {
+    const dbl = dblTap('tooltext'), again = st.tool === 'text' && !place;
+    if (!again) setTool('text');
+    if (dbl || again) { fcOptToggle(true); return; }
+    toast('Tap the page where you want your words. Tap T twice for font, size and color.'); return;
+  }
   if (t === 'text') { $('#textBtn').click(); return; }
   if (t === 'chars') { openStickers('move'); return; }
   if (t === 'ruler') { fcRulerMenu(el); return; }
@@ -303,6 +309,11 @@ function fcOptRender() {
     chip('fcoSize', dot(st.size, '#2b2b2b'), String(st.size), 'Size') + chip('fcoColor', swatch(st.color, st.alpha), Math.round(st.alpha * 100) + '%', 'Color') + chip('fcoSf', `<span style="font-size:18px">${st.shapeFill ? '⬛' : '⬜'}</span>`, st.shapeFill ? 'Filled' : 'Outline', 'Fill boxes and circles in');
   else if (t === 'lasso') h += chip('fcoLfill', `<span style="font-size:18px">${st.lassoFill !== false ? '🟦' : '➰'}</span>`, st.lassoFill !== false ? 'Fill on' : 'Fill off', 'Show the blue fill while you circle') + chip('fcoAll', '<span style="font-size:18px">⬚</span>', 'Select all', 'Select everything on this layer (or tap the lasso twice)') + chip('fcoPaste', fcI('paste'), 'Paste', 'Paste what you copied') + chip('fcoLf', '<span style="font-size:18px">🫓</span>', 'Lasso fill', 'Draw around an area to fill it');
   else if (t === 'magic') h += chip('fcoBg', '<span style="font-size:18px">🧽</span>', 'Remove BG', 'Remove the whole background in one tap') + chip('fcoMs', '<span style="font-size:18px">⚙️</span>', 'Settings', 'Magic cut settings') + chip('fcoMp', '<span style="font-size:18px">📷</span>', 'Photo', 'Magic cut a photo');
+  else if (t === 'text') h += chip('fcoTadd', `<span style="font:700 20px system-ui">T<sup style="color:var(--fcAccTxt,#13827a)">+</sup></span>`, 'Add', 'Add text') +
+    chip('fcoFont', `<span class="sw" style="font:italic 15px Georgia,serif">Aa</span>`, typeof textFontNow === 'function' ? textFontName(textFontNow()).slice(0, 9) : 'Font', 'Font') +
+    chip('fcoTsize', dot(Math.min(60, (st.textSize || 80) / 3), '#2b2b2b'), String(st.textSize || 80), 'Size: hold and drag up/down') +
+    chip('fcoColor', swatch(st.textColor || '#111111', 1), 'Color', 'Text color') +
+    chip('fcoTout', `<span style="font:900 18px system-ui;color:#fff;-webkit-text-stroke:${st.textOutline !== false ? '2px #111' : '0'};${st.textOutline !== false ? '' : 'color:#111'}">A</span>`, st.textOutline !== false ? 'Outline' : 'No outline', 'Black outline around the letters');
   else if (t === 'camera') h += chip('fcoCam', '<span style="font-size:18px">⚙️</span>', 'Settings', 'Camera settings');
   else h += `<small style="padding:0 10px;font:600 12px system-ui;color:#777">No options for this tool</small>`;
   h += `<button class="fcb" id="fcoX" title="Close">${fcI('x')}</button>`;
@@ -316,7 +327,8 @@ function fcOptRender() {
       tap: () => { if (key === 'fxSize') return; const er = key === 'eSize'; const b = fcSheet(`${X}<h2>${er ? 'Eraser' : 'Brush'} size</h2>${sizeControls(er)}`, updateUI); wireSize(b, er); } });
   }
   const col = q('#fcoColor');
-  if (col) {
+  if (col && t === 'text') col.onclick = () => fcColor('text');
+  else if (col) {
     const fill = t === 'fill', ak = fill ? 'fillAlpha' : 'alpha';
     fcDragChip(col, { get: () => Math.round((st[ak] == null ? 1 : st[ak]) * 100), set: v => { st[ak] = v / 100; }, min: 5, max: 100, per: .5, round: 1,
       fmt: v => `<i style="width:26px;height:26px;background:${fill ? st.fillColor || st.color : st.color};opacity:${v / 100}"></i>${v}%`, tap: () => fcColor(fill ? 'fill' : 'brush') });
@@ -325,6 +337,9 @@ function fcOptRender() {
   const str = q('#fcoStr'); if (str) fcDragChip(str, { get: () => Math.round(st.fxStr * 100), set: v => { st.fxStr = v / 100; }, min: 5, max: 100, per: .5, round: 1, fmt: v => `Strength ${v}%` });
   const tol = q('#fcoTol'); if (tol) fcDragChip(tol, { get: () => st.fillTol, set: v => { st.fillTol = v; }, min: 0, max: 120, per: .4, round: 1, fmt: v => `Closeness ${v}`, tap: () => refSheet('fill') });
   on('#fcoBrush', fcBrushes);
+  on('#fcoTadd', () => fcTextDialog(null)); on('#fcoFont', fcFontList);
+  on('#fcoTout', () => { st.textOutline = st.textOutline === false; saveSt(); fcOptRender(); });
+  const tsz = q('#fcoTsize'); if (tsz) fcDragChip(tsz, { get: () => st.textSize || 80, set: v => { st.textSize = v; }, min: 16, max: 400, per: 1, round: 1, fmt: v => `Size ${v}` });
   on('#fcoRuler', e => fcRulerMenu(e.currentTarget));
   on('#fcoEk', e => popMenu(e.currentTarget, [['hard', '⚫ Hard'], ['soft', '🌫️ Soft'], ['airbrush', '💨 Airbrush eraser'], ['pencil', '✏️ Pencil eraser']]
     .map(([k, n]) => ({ t: n, on: st.eraser === k, fn: () => { st.eraser = k; saveSt(); fcOptRender(); } }))));
@@ -427,10 +442,10 @@ if (!fcSwg || !Array.isArray(fcSwg.groups) || !fcSwg.groups.length) fcSwg = { ac
 const fcSwSave = () => { try { localStorage.setItem('nwaos_anim_swgroups', JSON.stringify(fcSwg)); } catch {} };
 let fcPickFor = null;   // eyedropper: the next tap on the page picks a color for this
 function fcColor(target) {
-  const fill = target === 'fill', ck = fill ? 'fillColor' : 'color', ak = fill ? 'fillAlpha' : 'alpha';
+  const fill = target === 'fill', txt = target === 'text', ck = fill ? 'fillColor' : txt ? 'textColor' : 'color', ak = fill ? 'fillAlpha' : txt ? 'textAlpha' : 'alpha';
   const old = { c: st[ck] || st.color, a: st[ak] == null ? 1 : st[ak] };
   let [H, S, Vv] = fcRgb2Hsv(...fcHex2Rgb(old.c)), A = old.a, tab = st.fcColTab || 'wheel', delMode = false;
-  const b = fcSheet(`${X}<div class="fcCol"><h2>${fill ? 'Fill color' : 'Color'}</h2>
+  const b = fcSheet(`${X}<div class="fcCol"><h2>${fill ? 'Fill color' : txt ? 'Text color' : 'Color'}</h2>
     <div class="ctop"><button class="fcb" id="ccEye" title="Eyedropper: tap the page to pick">💧</button>
       <div class="on2" title="Old / new"><i id="ccOld" style="background:${old.c};opacity:${old.a}"></i><i id="ccNew"></i></div>
       <button class="fcb" id="ccAdd" title="Save this color">＋</button></div>

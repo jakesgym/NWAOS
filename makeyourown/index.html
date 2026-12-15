@@ -303,7 +303,7 @@ input[type=range]{accent-color:var(--red)}
 <div id="sheets"></div>
 
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('nwaos_theme') || 'nwaos'; } catch (e) { document.documentElement.dataset.theme = 'nwaos'; }</script>
-<link rel="stylesheet" href="flip.css?v=12">
+<link rel="stylesheet" href="flip.css?v=13">
 <link rel="stylesheet" href="tube.css?v=4">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1300,7 +1300,7 @@ function ring(e) {
 }
 view.addEventListener('pointerleave', ring);
 view.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { const el = $('#ring'); if (el) el.hidden = true; } }, true);
-function setCursor() { view.style.cursor = spaceDown ? 'grab' : st.tool === 'move' || st.tool === 'camera' ? 'move' : 'crosshair'; }
+function setCursor() { view.style.cursor = spaceDown ? 'grab' : st.tool === 'move' || st.tool === 'camera' ? 'move' : st.tool === 'text' ? 'text' : 'crosshair'; }
 function zoomAt(mx, my, k) {
   const d = scrToDoc(mx, my); V.s = clamp(V.s * k, V.base * .05, V.base * 40); anchorAt(d, mx, my); V.custom = true; viewChanged();
 }
@@ -1352,6 +1352,7 @@ function startStroke(e) {
     stroke = { tool: t, start: p, last: p, lids: [T.id], before: [snapRect(T.id)], moved: false, sx: e.clientX, sy: e.clientY, rem: 0, w: st.fxSize, buf: null };
     fxStep(stroke, p.x, p.y); armHold(e, p); draw(); return;
   }
+  if (t === 'text') { if (typeof fcTextTap === 'function') fcTextTap(p); else $('#textBtn').click(); return; }
   const L = selLayer();
   if (L && L.type === 'text' && (t === 'move' || t === 'brush' || t === 'eraser' || t === 'shape')) {
     const o = f.data[L.id];
@@ -2628,7 +2629,7 @@ function commitPlace() {
     place = null; renderPlaceBar(); updateUI();
     const f = P.frames[cur.i], obj = { ...p.o, x: p.x, y: p.y, scale: p.scale, sx: p.sx || 1, sy: p.sy || 1, rot: p.rot, flip: p.flip };
     let lid = p.edit;
-    if (!lid) { const back = sel; const L = addLayer('text', 'Text: ' + p.o.text.split('\n')[0].slice(0, 14)); lid = L.id; if (back && (back === 'ALL' || layerById(back).type === 'draw')) sel = back; updateUI(); toast('Tap 🔤 TEXT again any time to change it.'); }
+    if (!lid) { const back = sel; const L = addLayer('text', 'Text: ' + p.o.text.split('\n')[0].slice(0, 14)); lid = L.id; if (back && (back === 'ALL' || layerById(back).type === 'draw')) sel = back; updateUI(); toast(typeof fcOn === 'function' && fcOn() ? 'To change the words, pick T and tap them.' : 'Tap 🔤 TEXT again any time to change it.'); }
     pushUndo({ type: 'txt', id: f.id, lid, before: p.old || null });
     f.data[lid] = obj; renderText(lid, obj); markDirty(lid); draw(); return;
   }
@@ -3462,7 +3463,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-14-1300';
+const BUILD = '2026-12-15-1110';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3495,8 +3496,8 @@ run(async () => {
   }
 });
 </script>
-<script src="fonts.js?v=1"></script>
-<script src="flip.js?v=17"></script>
+<script src="fonts.js?v=2"></script>
+<script src="flip.js?v=18"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>

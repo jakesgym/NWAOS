@@ -287,3 +287,13 @@ body.fcNames .fcTool{height:calc(54px*var(--fcZ,1));flex-direction:column;gap:1p
 body.fcNames .fcTool::after{content:attr(data-nm);font:600 9px system-ui;color:#666}
 .ssb{display:block;font:700 13px system-ui;color:#777;margin:10px 0 2px}
 .sheet.fcs .note,.sheet.fcs h3{font-family:system-ui,-apple-system,sans-serif}
+
+/* FlipaClip-style Insert text box and Font list */
+.sheet.txdS{width:min(92vw,380px);padding:18px 16px 14px;border:0;border-radius:26px;box-shadow:0 10px 40px rgba(0,0,0,.25);background:#f4f4f4}
+.txd h3{margin:0 0 14px;text-align:center;font:500 19px system-ui,sans-serif;color:#111}
+.txd textarea{display:block;width:100%;box-sizing:border-box;border:0;border-radius:24px;background:#dcdcdc;padding:12px 18px;font:400 18px system-ui,sans-serif;resize:none;outline:none;color:#111;min-height:46px}
+.txdB{display:flex;gap:10px;margin-top:14px}.txdB button{flex:1;border:0;border-radius:24px;background:#dcdcdc;padding:12px;font:500 17px system-ui,sans-serif;color:#111;cursor:pointer}
+.txdB button:disabled{color:#999;cursor:default}#txdGo:not(:disabled){background:var(--fcAcc,#6fd6c2);color:var(--fcOnAcc,#111)}
+.fntList{display:flex;flex-direction:column;gap:2px}.fntList h3{margin:12px 0 4px;font:700 13px system-ui;color:#777}
+.fntRow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:6px 14px;border:0;border-radius:14px;background:transparent;text-align:left;cursor:pointer;color:#111}
+.fntRow:hover{background:rgba(0,0,0,.05)}.fntRow.on{background:rgba(111,214,194,.25)}.fntRow .ck{font:800 18px system-ui;color:var(--fcAccTxt,#13827a)}
