@@ -1366,6 +1366,7 @@ const FC_SWITCHES = [
     ['rotate', true, 'Two fingers can turn the page'],
     ['twoTapUndo', true, 'Tap with two fingers to undo'],
     ['textLayers', false, 'Each text gets its own layer (so you can retype it later)'],
+    ['carrySel', false, 'Something you picked up comes along when you go to another frame'],
   ]],
   ['Frames and playing', [
     ['dblFrame', true, 'Tap a frame twice for its menu'],
