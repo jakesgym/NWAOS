@@ -285,7 +285,9 @@ function fcScroll() {
   clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130);
   if (fcAuto || playing || !P) return;
   fcScrubAt(fcTickAtMid());
-  const g = fcNearestGhost(); if (g !== null) { fcShownG = g; return; }
+  const g = fcNearestGhost();
+  if (g === null || g !== fcShownG) document.querySelectorAll('.fcGh.on').forEach(e => e.classList.remove('on'));
+  if (g !== null) { if (fcShownG !== g || fcShown !== -2) { fcShownG = g; fcShown = -2; fcStripOn(-1); const ge = document.querySelector(`.fcGh[data-gf="${g}"]`); if (ge) ge.classList.add('on'); fcPeekShow(0, true); } return; }
   fcShownG = null;
   const i = fcNearest(); if (i === fcShown) return;
   fcShown = i; fcStripOn(i); fcPeekShow(i); fcTimeSet(i);
@@ -351,10 +353,17 @@ function fcViewUrl(b) {
   if (fcViewUrls.size > 24) { const [k, old] = fcViewUrls.entries().next().value; fcViewUrls.delete(k); setTimeout(() => URL.revokeObjectURL(old), 3000); }
   return u;
 }
-function fcPeekShow(i) {
-  const im = $('#fcPeekImg'), f = P.frames[i]; if (!im) return;
-  if (i === cur.i || !f) return fcPeekHide();
-  const src = f.view ? fcViewUrl(f.view) : f.url; if (!src) return fcPeekHide();
+// an empty page (just the background), for empty frames and dotted frames while you slide
+let fcBlank = { key: '', url: '' };
+function fcBlankUrl(cam) {
+  const key = (P.id || '') + JSON.stringify(P.bg || '') + JSON.stringify(cam);
+  if (fcBlank.key !== key) { try { fcBlank = { key, url: viewOf(null, cam).toDataURL('image/jpeg', .8) }; } catch { fcBlank = { key, url: '' }; } }
+  return fcBlank.url;
+}
+function fcPeekShow(i, ghost) {
+  const im = $('#fcPeekImg'), f = ghost ? { cam: P.frames[P.frames.length - 1].cam } : P.frames[i]; if (!im) return;
+  if ((!ghost && i === cur.i) || !f) return fcPeekHide();
+  const src = (!ghost && (f.view ? fcViewUrl(f.view) : f.url)) || fcBlankUrl(f.cam); if (!src) return fcPeekHide();
   const cb = camBox(f), cx = V.w / 2, cy = V.h / 2;
   im.style.width = cb.w + 'px'; im.style.height = cb.h + 'px';
   im.style.transform = `translate(${cx}px,${cy}px) rotate(${V.r}rad) translate(${-cx}px,${-cy}px) translate(${V.ox}px,${V.oy}px) scale(${V.s}) translate(${cb.x}px,${cb.y}px)`;

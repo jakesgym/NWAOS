@@ -338,3 +338,4 @@ body.audOpen .recbar{position:fixed;top:calc(36vh - 70px);bottom:auto;z-index:47
 .fcg.frames{position:relative}
 #fcNow{position:absolute;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:9px solid #4a6cf0;z-index:4;pointer-events:none;display:block}
 #fcNow[hidden]{display:none}
+.fcGh.on{border-color:var(--fcAcc,#6fd6c2);box-shadow:0 0 0 2px var(--fcAcc,#6fd6c2)}
