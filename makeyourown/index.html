@@ -2578,6 +2578,7 @@ function placeDown(e) {
     const G = placeGeo(p), dx = d.x - p.x, dy = d.y - p.y, lx = dx * G.c + dy * G.s2, ly = -dx * G.s2 + dy * G.c, m = 26 / V.s;
     if (Math.abs(lx) > G.hw + m || Math.abs(ly) > G.hh + m) { commitPlace(); return; }   // tapped away from it: put it down
   }
+  if (p.kind === 'text' && typeof fcTextEditPlace === 'function' && dblTap('placetext')) { p.drag = null; fcTextEditPlace(); return; }   // double-tap the words to change them
   if (p.kind === 'anim' && p.walk && Math.hypot(d.x - p.x2, d.y - p.y2) < Math.hypot(d.x - p.x, d.y - p.y)) p.drag = { end: true, dx: p.x2 - d.x, dy: p.y2 - d.y };
   else p.drag = { end: false, dx: p.x - d.x, dy: p.y - d.y };
 }
@@ -3463,7 +3464,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-15-1110';
+const BUILD = '2026-12-15-1125';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3496,7 +3497,7 @@ run(async () => {
   }
 });
 </script>
-<script src="fonts.js?v=2"></script>
+<script src="fonts.js?v=3"></script>
 <script src="flip.js?v=18"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>

@@ -247,7 +247,33 @@ function fcTextDialog(p, editId) {
     }
   };
 }
-function fcTextTap(p) { const id = textHitAt(p); fcTextDialog(id ? null : p, id); }
+function fcTextTap(p) { const id = textHitAt(p); if (id) textSelect(id); else fcTextDialog(p); }
+// tap words with T: pick them up (move, size, turn). Double-tap them to change the words.
+function textSelect(id) {
+  const L = layerById(id), old = P.frames[cur.i].data[id]; if (!old) return;
+  txtCache.clear(); const o = { text: old.text, font: old.font, color: old.color, outline: old.outline, ...(old.cf ? { cf: old.cf } : {}) }, c = textCanvas(o);
+  startPlace({ kind: 'text', o, img: c, w: c.width, h: c.height, x: old.x, y: old.y, scale: old.scale, sx: old.sx || 1, sy: old.sy || 1, rot: old.rot || 0, flip: !!old.flip, edit: L.id, old });
+  toast('Double-tap the words to change them.');
+}
+function fcTextEditPlace() {
+  const p = place; if (!p || p.kind !== 'text') return;
+  const b = sheet(`<div class="txd"><h3>Edit text</h3><textarea id="txdIn" rows="1">${esc(p.o.text)}</textarea>
+    <div class="txdB"><button id="txdNo">Cancel</button><button id="txdGo">Done</button></div></div>`);
+  b.querySelector('.sheet').classList.add('txdS');
+  const inp = b.querySelector('#txdIn'), go = b.querySelector('#txdGo');
+  const grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(160, inp.scrollHeight) + 'px'; go.disabled = !inp.value.trim(); };
+  inp.oninput = grow; setTimeout(() => { inp.focus(); inp.select(); grow(); }, 30);
+  inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go.click(); } };
+  b.querySelector('#txdNo').onclick = () => b.close();
+  go.onclick = async () => {
+    const t = inp.value.trim(); if (!t || !place) return; b.close();
+    const o = { ...place.o, text: t };
+    if (String(o.font).startsWith('cf:')) { const d = fontById(o.font.slice(3).split('@')[0]); if (d) o.cf = fontSubset(d, t); }
+    try { if (!String(o.font).startsWith('cf:')) await document.fonts.load(o.font, t); } catch {}
+    txtCache.clear(); const c = textCanvas(o);
+    Object.assign(place, { o, img: c, w: c.width, h: c.height }); draw(); typeof renderPlaceBar === 'function' && renderPlaceBar();
+  };
+}
 // the Font list (like FlipaClip's)
 function fcFontList() {
   const S = typeof fcSheet === 'function' ? fcSheet : sheet, now = textFontNow();
