@@ -131,7 +131,7 @@ const fcFH = () => innerWidth < 700 ? 40 : 52, fcFW = () => Math.round(clamp(fcF
 function fcStrip() {
   const s = $('#fcStrip'); if (!s) return; const w = fcFW();
   const half = Math.max(0, s.clientWidth / 2 - w / 2); fcStripW = s.clientWidth;
-  s.innerHTML = `<i class="sp" style="flex:0 0 ${half}px"></i>` + P.frames.map((f, i) => `<button class="fcFr${i === cur.i ? ' on' : ''}${f.ghost ? ' gst' : ''}" data-ff="${i}" style="width:${fcHoldW(f.hold)}px;height:${fcFH()}px">${f.url ? `<img src="${f.url}" alt="">` : ''}<b>${i + 1}</b>${f.hold > 1 ? `<u>×${f.hold}</u>` : ''}</button>`).join('') +
+  s.innerHTML = `<i class="sp" style="flex:0 0 ${half}px"></i>` + P.frames.map((f, i) => `<button class="fcFr${i === cur.i ? ' on' : ''}${f.ghost ? ' gst' : ''}${(f.hold || 1) > 1 ? ' multi' : ''}" data-ff="${i}" style="width:${fcHoldW(f.hold)}px;height:${fcFH()}px">${fcFrIn(f, i)}</button>`).join('') +
     Array.from({ length: fcGhostN() }, (_, k) => `<button class="fcGh" data-gf="${k}" style="width:${w}px;height:${fcFH()}px" title="Not made yet: tap it to draw on it"><b>${P.frames.length + k + 1}</b></button>`).join('') +
     `<button class="fcAdd" id="fcAdd" style="width:${w}px;height:${fcFH()}px" title="New frame (hold for more)">＋</button>` +
     `<i class="sp" style="flex:0 0 ${Math.max(0, half - w - 6)}px"></i>`;
@@ -197,8 +197,16 @@ function fcScrubSound(i, tick) {
     src.start(now, x.ofs + into, len); fcScrubSrcs.push(src);
   }
 }
+// what's inside a frame in the strip. A long frame is cut into little connected boxes, one per beat
+function fcFrIn(f, i) {
+  const h = f.hold || 1, im = f.url ? `<img src="${f.url}" alt="">` : '';
+  if (h <= 1) return im + `<b>${i + 1}</b>`;
+  const w = fcFW(), here = fcSubFor === i ? fcSub : -1;
+  return Array.from({ length: h }, (_, k) => `<span class="cl${k === here ? ' here' : ''}" data-cl="${k}" style="width:${w}px">${im}${k === 0 ? `<b>${i + 1}</b><u>×${h}</u>` : ''}</span>`).join('');
+}
+let fcSub = 0, fcSubFor = -1, fcNearSub = 0;   // which little box of a long frame you're on
 // how wide a frame looks in the strip: longer frames look longer (up to 6 wide)
-function fcHoldW(h) { const w = fcFW(); h = h || 1; return Math.round(w * Math.min(h, 6) + 6 * (Math.min(h, 6) - 1)); }
+function fcHoldW(h) { const w = fcFW(); h = h || 1; return Math.round(w * h + 6 * (h - 1)); }
 // the little bar on the end of the frame you're on: drag it to make the frame last longer
 function fcStripBar() {
   document.querySelectorAll('#fcStrip .xb').forEach(e => e.remove());
@@ -219,7 +227,7 @@ function fcStripBar() {
 }
 function fcThumb(i) {
   const el = document.querySelector(`.fcFr[data-ff="${i}"]`), f = P.frames[i]; if (!el || !f) return;
-  el.innerHTML = (f.url ? `<img src="${f.url}" alt="">` : '') + `<b>${i + 1}</b>` + (f.hold > 1 ? `<u>×${f.hold}</u>` : '');
+  el.innerHTML = fcFrIn(f, i);
   if (i === cur.i) fcStripBar();
 }
 // the frame you're on always sits in the middle of the strip; slide the strip and whatever reaches the middle becomes the frame
@@ -228,7 +236,9 @@ function fcStripOn(i) { document.querySelectorAll('.fcFr.on').forEach(e => e.cla
 function fcCenter(i, smooth) {
   const s = $('#fcStrip'), el = document.querySelector(`.fcFr[data-ff="${i}"]`); if (!s || !el || !s.clientWidth) return;
   if (Math.abs(s.clientWidth - fcStripW) > 2) { fcStrip(); return fcCenter(i, false); }   // the bar changed size: fix the room at the ends
-  const sr = s.getBoundingClientRect(), er = el.getBoundingClientRect(), d = (er.left + er.width / 2) - (sr.left + sr.width / 2);
+  const f = P.frames[i], h = (f && f.hold) || 1, sub = fcSubFor === i ? clamp(fcSub, 0, h - 1) : 0, cw = fcFW() + 6;
+  const sr = s.getBoundingClientRect(), er = el.getBoundingClientRect(), cx = h > 1 ? er.left + sub * cw + fcFW() / 2 : er.left + er.width / 2, d = cx - (sr.left + sr.width / 2);
+  el.querySelectorAll('.cl').forEach((c, k) => c.classList.toggle('here', k === sub));
   if (Math.abs(d) < 1.5) return;
   fcAuto = true; clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 220);
   try { s.scrollTo({ left: s.scrollLeft + d, behavior: smooth ? 'smooth' : 'auto' }); } catch { s.scrollLeft += d; }
@@ -239,8 +249,14 @@ function fcMarkStrip(i, smooth) {
 }
 function fcNearest() {
   const s = $('#fcStrip'), mid = s.scrollLeft + s.clientWidth / 2, base = s.offsetLeft; let best = cur.i, bd = 1e9;
-  s.querySelectorAll('.fcFr').forEach(el => { const c = el.offsetLeft - base + el.offsetWidth / 2, d = Math.abs(c - mid); if (d < bd) { bd = d; best = +el.dataset.ff; } });
-  return best;
+  let inside = null;
+  s.querySelectorAll('.fcFr').forEach(el => {
+    const l = el.offsetLeft - base, r = l + el.offsetWidth;
+    if (mid >= l - 3 && mid <= r + 3 && inside === null) { inside = +el.dataset.ff; fcNearSub = clamp(Math.floor((mid - l) / (fcFW() + 6)), 0, (P.frames[inside].hold || 1) - 1); }
+    const c = l + el.offsetWidth / 2, d = Math.abs(c - mid); if (d < bd) { bd = d; best = +el.dataset.ff; }
+  });
+  if (inside !== null) return inside;
+  fcNearSub = 0; return best;
 }
 function fcScroll() {
   clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130);
@@ -262,8 +278,8 @@ function fcScrollEnd() {
   if (fcAuto) { fcAuto = false; return; }
   if (playing || !P) return;
   if (!fcTouch) { const g = fcNearestGhost(); if (g !== null) { fcShownG = null; ghostTo(g); return; } }   // let go over a dotted frame: go to it
-  if (fcTouch) { fcScT = setTimeout(fcScrollEnd, 130); const i = fcNearest(); if (i !== cur.i || fcGoT !== null) fcGo(i); return; }
-  const i = fcNearest(); if (i !== cur.i || fcGoT !== null) fcGo(i); else fcCenter(i, true);
+  if (fcTouch) { fcScT = setTimeout(fcScrollEnd, 130); const i = fcNearest(); fcSub = fcNearSub; fcSubFor = i; if (i !== cur.i || fcGoT !== null) fcGo(i); return; }
+  const i = fcNearest(); fcSub = fcNearSub; fcSubFor = i; if (i !== cur.i || fcGoT !== null) fcGo(i); else fcCenter(i, true);
 }
 // go to a frame: show its picture right away, then load it for drawing (quick taps don't pile up)
 function fcGo(i) {
@@ -1080,6 +1096,7 @@ function fcWire() {
     const a = e.target.closest('#fcAdd'); if (a) { if (a._held && a._held()) return; return addFrame(st.addMode || 'empty'); }
     const gf = e.target.closest('[data-gf]'); if (gf) return ghostTo(+gf.dataset.gf);
     const b = e.target.closest('[data-ff]'); if (!b || playing) return; if (b._held && b._held()) return;
+    { const cl = e.target.closest('[data-cl]'); fcSub = cl ? +cl.dataset.cl : 0; fcSubFor = +b.dataset.ff; }
     const i = +b.dataset.ff; if (st.dblFrame !== false && dblTap('ff' + i)) return frameMenu(i, b);
     if (i !== cur.i) fcGo(i); else fcCenter(i, true);
   });

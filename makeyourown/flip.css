@@ -325,3 +325,11 @@ body.audOpen .recbar{position:fixed;top:calc(36vh - 70px);bottom:auto;z-index:47
 .fcSndLine{position:absolute;display:block;height:0;border-top:1.5px dashed #c5c5c5;cursor:pointer}
 .fcGh{flex:0 0 auto;border-radius:8px;border:2px dashed #cfcfcf;background:transparent;position:relative;cursor:pointer;padding:0}.fcGh b{position:absolute;right:6px;top:4px;font:700 11px system-ui;color:#555}
 .fcFr.gst{border-style:dashed;border-color:#cfcfcf;background-color:transparent}.fcFr.gst.on{border-color:var(--fcAcc,#6fd6c2)}
+
+/* a long frame = little connected boxes */
+.fcFr.multi{border:0;background:transparent;display:flex;gap:6px;overflow:visible;transform:none!important;box-shadow:none!important}
+.fcFr.multi .cl{flex:none;height:100%;box-sizing:border-box;border:2px solid #ddd;border-radius:8px;background:#fff;overflow:hidden;position:relative;display:block}
+.fcFr.multi .cl+.cl::before{content:'';position:absolute;left:-9px;top:50%;width:8px;height:4px;margin-top:-2px;background:#cfcfcf;border-radius:2px}
+.fcFr.multi .cl{overflow:visible}.fcFr.multi .cl img{border-radius:6px;overflow:hidden}
+.fcFr.multi.on .cl{border-color:var(--fcAcc)}.fcFr.multi.on .cl.here{box-shadow:0 0 0 2px var(--fcAcc);transform:scale(1.06)}
+.fcFr.multi.gst .cl{border-style:dashed;background:transparent}
