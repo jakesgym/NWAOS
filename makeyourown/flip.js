@@ -233,6 +233,25 @@ function fcThumb(i) {
 // the frame you're on always sits in the middle of the strip; slide the strip and whatever reaches the middle becomes the frame
 let fcStripW = 0, fcAuto = false, fcTouch = false, fcShown = -1, fcScT = 0, fcGoT = null, fcGoBusy = false;
 function fcStripOn(i) { document.querySelectorAll('.fcFr.on').forEach(e => e.classList.remove('on')); const el = document.querySelector(`.fcFr[data-ff="${i}"]`); if (el) el.classList.add('on'); return el; }
+// slide the strip smoothly (our own animation, so it feels the same on every device)
+let fcGl = null;
+function fcGlideStop() { if (fcGl) { cancelAnimationFrame(fcGl.raf); fcGl = null; } }
+function fcGlide(s, to) {
+  to = Math.max(0, Math.min(to, s.scrollWidth - s.clientWidth));
+  if (fcGl && Math.abs(fcGl.to - to) < 2) return;            // already sliding there
+  fcGlideStop();
+  const from = s.scrollLeft, dist = to - from; if (Math.abs(dist) < 1) return;
+  const dur = clamp(180 + Math.abs(dist) * .25, 200, 420), t0 = performance.now();
+  const G = fcGl = { to, raf: 0 };
+  const step = now => {
+    if (fcGl !== G) return;
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    fcAuto = true; clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 160);
+    s.scrollLeft = from + dist * e;
+    if (k < 1) G.raf = requestAnimationFrame(step); else fcGl = null;
+  };
+  G.raf = requestAnimationFrame(step);
+}
 function fcCenter(i, smooth) {
   const s = $('#fcStrip'), el = document.querySelector(`.fcFr[data-ff="${i}"]`); if (!s || !el || !s.clientWidth) return;
   if (Math.abs(s.clientWidth - fcStripW) > 2) { fcStrip(); return fcCenter(i, false); }   // the bar changed size: fix the room at the ends
@@ -241,7 +260,7 @@ function fcCenter(i, smooth) {
   el.querySelectorAll('.cl').forEach((c, k) => c.classList.toggle('here', k === sub));
   if (Math.abs(d) < 1.5) return;
   fcAuto = true; clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 220);
-  try { s.scrollTo({ left: s.scrollLeft + d, behavior: smooth ? 'smooth' : 'auto' }); } catch { s.scrollLeft += d; }
+  if (smooth) fcGlide(s, s.scrollLeft + d); else { fcGlideStop(); s.scrollLeft += d; }
 }
 function fcMarkStrip(i, smooth) {
   fcShown = i; if (!fcStripOn(i)) return;
@@ -287,7 +306,7 @@ function fcGo(i) {
   fcGoT = i; fcShown = i; fcStripOn(i); fcPeekShow(i); fcTimeSet(i);
   if (fcGoBusy) return; fcGoBusy = true;
   run(async () => {
-    try { while (fcGoT !== null) { const t = fcGoT; fcGoT = null; if (t !== cur.i) await goTo(t); } }
+    try { while (fcGoT !== null) { const t = fcGoT; fcGoT = null; if (t !== cur.i) { try { await goTo(t); } catch (e) { console.warn('go to frame, trying again', e); await wait(60); await loadFrame(t); } } } }
     finally { fcGoBusy = false; fcGoT = null; fcPeekHide(); if (!fcTouch) fcCenter(cur.i, true); }
   });
 }
@@ -1098,7 +1117,7 @@ function fcWire() {
     const b = e.target.closest('[data-ff]'); if (!b || playing) return; if (b._held && b._held()) return;
     { const cl = e.target.closest('[data-cl]'); fcSub = cl ? +cl.dataset.cl : 0; fcSubFor = +b.dataset.ff; }
     const i = +b.dataset.ff; if (st.dblFrame !== false && dblTap('ff' + i)) return frameMenu(i, b);
-    if (i !== cur.i) fcGo(i); else fcCenter(i, true);
+    fcCenter(i, true); if (i !== cur.i) fcGo(i);
   });
   const strip = $('#fcStrip');
   strip.addEventListener('scroll', fcScroll, { passive: true });
@@ -1117,7 +1136,7 @@ function fcWire() {
   // right-click a tool = its options; right-click a layer = its menu
   $('#fcTools').addEventListener('contextmenu', e => { const b = e.target.closest('[data-fct]'); if (!b) return; e.preventDefault(); if (st.tool !== b.dataset.fct) fcToolTap(b.dataset.fct, b); fcOptToggle(true); });
   $('#fcLayers').addEventListener('contextmenu', e => { const r = e.target.closest('[data-l]'); if (!r || r.dataset.l === 'ALL') return; e.preventDefault(); fcLayerMenu(r.dataset.l, r); });
-  strip.addEventListener('touchstart', () => { fcTouch = true; fcAuto = false; strip._sl0 = strip.scrollLeft; }, { passive: true });
+  strip.addEventListener('touchstart', () => { fcGlideStop(); fcTouch = true; fcAuto = false; strip._sl0 = strip.scrollLeft; }, { passive: true });
   // a tap (no sliding) must not snap back to the middle frame: that sent you back after tapping ＋
   const tEnd = () => { fcTouch = false; if (Math.abs(strip.scrollLeft - (strip._sl0 ?? -99)) < 3) return; clearTimeout(fcScT); fcScT = setTimeout(fcScrollEnd, 130); };
   strip.addEventListener('touchend', tEnd, { passive: true }); strip.addEventListener('touchcancel', tEnd, { passive: true });
