@@ -1675,7 +1675,6 @@ const CONFIG = {
     title: 'No Way A Christmas Special',
     short: 'NWACS',
     youtubeId: 'BNH7Ba6QY2Y', // the Christmas special (out Dec 21, 2026): it stays on the Episodes page after Christmas too
-    introSongId: '',          // paste the NWACS intro song's YouTube ID here (shows on the Music tab at Christmas)
     backgroundSongId: '222XZ_FwyLs', // Background Music Christmas
     desc: 'Snow, presents and object show chaos. Merry Christmas from NWAOS!',
   },
@@ -5071,9 +5070,7 @@ function isChristmas() {
 function startChristmas() {
   const X = CONFIG.christmas;
   document.body.classList.add('xmas');
-  CONFIG.music.unshift(
-    { title: X.short + ' Intro', youtubeId: X.introSongId, soon: !X.introSongId },
-    { title: 'Background Music Christmas', youtubeId: X.backgroundSongId, soon: !X.backgroundSongId });
+  CONFIG.music.unshift({ title: 'Background Music Christmas', youtubeId: X.backgroundSongId, soon: !X.backgroundSongId });   // NWACS has no intro song
   $('#xmasBanner').hidden = false;
   $('#xmasText').textContent = X.youtubeId ? `${X.title} (${X.short}) is out now. Go watch it!` : `${X.title} (${X.short}) is coming very soon!`;
   const snow = document.createElement('div'); snow.className = 'snow'; snow.setAttribute('aria-hidden', 'true');
