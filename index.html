@@ -1674,7 +1674,7 @@ const CONFIG = {
     end:   '2026-12-27',     // switches off at the start of this day, so Dec 26 is the last day
     title: 'No Way A Christmas Special',
     short: 'NWACS',
-    youtubeId: '',            // paste the Christmas special's YouTube ID here when it's uploaded
+    youtubeId: 'BNH7Ba6QY2Y', // the Christmas special (out Dec 21, 2026): it stays on the Episodes page after Christmas too
     introSongId: '',          // paste the NWACS intro song's YouTube ID here (shows on the Music tab at Christmas)
     backgroundSongId: '',     // paste the Background Music Christmas YouTube ID here
     desc: 'Snow, presents and object show chaos. Merry Christmas from NWAOS!',
@@ -5074,8 +5074,6 @@ function startChristmas() {
   CONFIG.music.unshift(
     { title: X.short + ' Intro', youtubeId: X.introSongId, soon: !X.introSongId },
     { title: 'Background Music Christmas', youtubeId: X.backgroundSongId, soon: !X.backgroundSongId });
-  CONFIG.episodes.push({ num: 'xmas', label: X.short, title: X.title, youtubeId: X.youtubeId,
-    thumb: 'images/xmas/christmas-special-thumb.jpg', length: '', desc: X.desc });
   $('#xmasBanner').hidden = false;
   $('#xmasText').textContent = X.youtubeId ? `${X.title} (${X.short}) is out now. Go watch it!` : `${X.title} (${X.short}) is coming very soon!`;
   const snow = document.createElement('div'); snow.className = 'snow'; snow.setAttribute('aria-hidden', 'true');
@@ -5117,6 +5115,9 @@ const XMAS = isChristmas();
 // little row of characters under "Meet the characters" on Home (mix of characters, so it doesn't hint at the vote)
 $('#pollCast').innerHTML = ['spikester', 'sweater', 'giant-snail', 'bba']
   .map(id => hatted(`<img src="images/find/${id}.png" alt="">`)).join('');
+// the Christmas special is an episode: during Christmas (as "coming soon" until it's out), and all year once it's out
+if (XMAS || CONFIG.christmas.youtubeId) { const X = CONFIG.christmas; CONFIG.episodes.push({ num: 'xmas', label: X.short, title: X.title, youtubeId: X.youtubeId,
+  thumb: 'images/xmas/christmas-special-thumb.jpg', length: '', desc: X.desc }); }
 if (XMAS) startChristmas();
 $('#heroArt').innerHTML = XMAS ? '<img src="images/xmas/snail-santa.png" alt="Giant Snail in a Santa hat">' : '<img src="images/giant-snail.png" alt="Giant Snail, a real garden snail">';
 renderEpisodes();
