@@ -5117,7 +5117,7 @@ $('#pollCast').innerHTML = ['spikester', 'sweater', 'giant-snail', 'bba']
   .map(id => hatted(`<img src="images/find/${id}.png" alt="">`)).join('');
 // the Christmas special is an episode: during Christmas (as "coming soon" until it's out), and all year once it's out
 if (XMAS || CONFIG.christmas.youtubeId) { const X = CONFIG.christmas; CONFIG.episodes.push({ num: 'xmas', label: X.short, title: X.title, youtubeId: X.youtubeId,
-  thumb: 'images/xmas/christmas-special-thumb.jpg?v=2', length: '', desc: X.desc }); }
+  thumb: 'images/xmas/christmas-special-thumb.jpg?v=3', length: '', desc: X.desc }); }
 if (XMAS) startChristmas();
 $('#heroArt').innerHTML = XMAS ? '<img src="images/xmas/snail-santa.png" alt="Giant Snail in a Santa hat">' : '<img src="images/giant-snail.png" alt="Giant Snail, a real garden snail">';
 renderEpisodes();
