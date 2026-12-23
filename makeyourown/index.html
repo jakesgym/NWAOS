@@ -2936,7 +2936,7 @@ async function openProjects() {
   b.querySelector('#newProj').onclick = () => { b.close(); newSheet(); };
   b.querySelectorAll('[data-open]').forEach(x => x.onclick = () => { const p = all.find(q => q.id === x.dataset.open); b.close(); if (p.id !== P.id) run(() => openProject(p)); });
   b.querySelectorAll('[data-copy]').forEach(x => x.onclick = () => run(async () => { const p = all.find(q => q.id === x.dataset.copy); if (p.id === P.id) { await commit(); await saveNow(); }
-    const src = await hydrate(await DB.get(p.id)); src.id = uid(); src.name = (src.name + ' copy').slice(0, 40); src.updated = Date.now(); await saveRecord(src); b.close(); await openProjects(); toast('Copied!'); }));
+    const src = await hydrate(await DB.get(p.id)); src.id = uid(); src.name = (src.name + ' copy').slice(0, 200); src.updated = Date.now(); await saveRecord(src); b.close(); await openProjects(); toast('Copied!'); }));
   b.querySelectorAll('[data-ren]').forEach(x => x.onclick = () => { const p = all.find(q => q.id === x.dataset.ren); b.close();
     askName('RENAME', p.name, name => run(async () => { if (p.id === P.id) { P.name = name; $('#projName').textContent = name; await saveNow(); } else { const d = await DB.get(p.id); d.name = name; await DB.put(d); } await openProjects(); })); });
   b.querySelectorAll('[data-del]').forEach(x => x.onclick = () => {
@@ -2947,7 +2947,7 @@ async function openProjects() {
 }
 function newSheet() {
   let size = '16:9';
-  const b = sheet(`${X}<h2>NEW ANIMATION</h2><input class="field" id="nm" maxlength="40" value="My NWAOS Episode">
+  const b = sheet(`${X}<h2>NEW ANIMATION</h2><input class="field" id="nm" maxlength="200" value="My NWAOS Episode">
     <h3>FRAMES PER SECOND</h3><div class="row">${[6, 8, 12, 15, 24, 30].map(n => `<button class="tb${n === (st.newFps || 12) ? ' on' : ''}" data-nf="${n}">${n}</button>`).join('')}<input class="field" id="nfAny" type="number" min="1" max="60" style="width:80px" placeholder="other"></div>
     <p class="note">More frames per second = smoother, but more to draw. 12 is the usual for FlipaClip-style cartoons.</p>
     <h3>SHAPE</h3><div class="row">${Object.keys(SIZES).map(k => `<button class="tb${k === size ? ' on' : ''}" data-size="${k}">${{ '16:9': '▭ 16:9 (YouTube)', '4:3': '▭ 4:3', '1:1': '◻ 1:1 (square)', '9:16': '▯ 9:16 (Shorts)' }[k]}</button>`).join('')}</div>
@@ -2960,9 +2960,9 @@ function newSheet() {
     const pr = blankProject(n, size); pr.fps = fps; run(() => openProject(pr).then(saveNow)); };
 }
 function askName(title, val, cb) {
-  const b = sheet(`${X}<h2>${title}</h2><input class="field" id="nm" maxlength="40" value="${esc(val)}"><div class="row" style="margin-top:10px"><button class="tb red" id="nmOK">✓ OK</button></div>`);
+  const b = sheet(`${X}<h2>${title}</h2><input class="field" id="nm" maxlength="200" value="${esc(val)}"><div class="row" style="margin-top:10px"><button class="tb red" id="nmOK">✓ OK</button></div>`);
   const i = b.querySelector('#nm'); setTimeout(() => { i.focus(); i.select(); }, 50);
-  const ok = () => { const v = i.value.trim().slice(0, 40) || val; b.close(); cb(v); };
+  const ok = () => { const v = i.value.trim().slice(0, 200) || val; b.close(); cb(v); };
   b.querySelector('#nmOK').onclick = ok; i.onkeydown = e => { if (e.key === 'Enter') ok(); };
 }
 
@@ -3371,7 +3371,7 @@ async function copyIntoStudio(a, imgs, abuf) {
   run(async () => {
     const ratio = a.w / a.h, size = Object.entries(SIZES).find(([, [w, h]]) => Math.abs(w / h - ratio) < .02);
     const [cw, ch] = size ? size[1] : [960, Math.round(960 / ratio)], sw = Math.round(cw * STAGE_MUL), sh = Math.round(ch * STAGE_MUL), ox = (sw - cw) / 2, oy = (sh - ch) / 2;
-    const rec = blankProject(('Copy of ' + a.title).slice(0, 40)); Object.assign(rec, { cw, ch, sw, sh, fps: a.fps || 12, from: { id: a.id, uid: a.uid, name: a.name, title: a.title } });
+    const rec = blankProject(('Copy of ' + a.title).slice(0, 200)); Object.assign(rec, { cw, ch, sw, sh, fps: a.fps || 12, from: { id: a.id, uid: a.uid, name: a.name, title: a.title } });
     const L = rec.layers[0]; L.name = 'Copied from ' + a.name; const top = mkLayer('Layer 2'); rec.layers.push(top); rec.sel = top.id;
     const c = newCv(sw, sh), g = c.getContext('2d'); rec.frames = [];
     for (let i = 0; i < imgs.length; i++) {
@@ -3510,7 +3510,7 @@ new ResizeObserver(fit).observe(view);
 addEventListener('pagehide', () => { clearTimeout(commitT); run(commit).then(() => run(saveNow)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(commitT); run(commit).then(() => run(saveNow)); } });
 // a newer version on the site? load it (iPads like to keep the old files)
-const BUILD = '2026-12-15-1515';
+const BUILD = '2026-12-23-1150';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
   v = v.trim(); if (!v || v === BUILD) return;
   const k = 'nwaos_anim_reloaded_' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; }
@@ -3545,7 +3545,7 @@ run(async () => {
 </script>
 <script src="fonts.js?v=4"></script>
 <script src="audio.js?v=3"></script>
-<script src="flip.js?v=32"></script>
+<script src="flip.js?v=33"></script>
 <script src="tube.js?v=3"></script>
 <script src="cloud.js?v=2"></script>
 </body>

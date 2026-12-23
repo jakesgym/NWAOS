@@ -1288,7 +1288,7 @@ function fcTileMenu(p, anchor) {
     { t: '🌍 Publish to the gallery', fn: () => fcOpenFromHome(p, 'publish') },
     { t: '🎬 Make movie', fn: () => fcOpenFromHome(p, 'movie') },
     { t: '🔤 Rename', fn: () => askName('RENAME', p.name, name => run(async () => { if (P && p.id === P.id) { P.name = name; $('#projName').textContent = name; await saveNow(); } else { const d = await DB.get(p.id); if (!d) return; d.name = name; d.updated = Date.now(); await DB.put(d); if (typeof cloudPush === 'function') cloudPush(p.id); } fcHomeOpen(); })) },
-    { t: '⧉ Duplicate', fn: () => run(async () => { if (P && p.id === P.id) { await commit(); await saveNow(); } const src = await hydrate(await DB.get(p.id)); src.id = uid(); src.name = (src.name + ' (Copy)').slice(0, 40); src.updated = Date.now(); await saveRecord(src); if (typeof cloudPush === 'function') cloudPush(src.id); fcHomeOpen(); toast('Copied!'); }) },
+    { t: '⧉ Duplicate', fn: () => run(async () => { if (P && p.id === P.id) { await commit(); await saveNow(); } const src = await hydrate(await DB.get(p.id)); src.id = uid(); src.name = (src.name + ' (Copy)').slice(0, 200); src.updated = Date.now(); await saveRecord(src); if (typeof cloudPush === 'function') cloudPush(src.id); fcHomeOpen(); toast('Copied!'); }) },
     { t: '🗑 Delete', fn: () => { if (!confirm(`Delete "${p.name}"? This can't be undone.`)) return;
       run(async () => { await deleteProject(p.id); if (typeof cloudDelete === 'function') cloudDelete(p.id); if (P && p.id === P.id) { const rest = (await DB.all()).sort((a, c) => c.updated - a.updated); P = null; await openProject(rest[0] || blankProject()); await saveNow(); } toast('Deleted.'); fcHomeOpen(); }); } },
   ]);
@@ -1332,7 +1332,7 @@ function fcProjectSheet(isNew) {
   const sizeLbl = k => ({ '16:9': 'YouTube (16:9)', '4:3': 'Old TV (4:3)', '1:1': 'Square (1:1)', '9:16': 'Shorts (9:16)' }[k] || k);
   const sizeName = isNew ? [D.size] : Object.entries(SIZES).find(([, [w, h]]) => w === CW && h === CH);
   const b = fcSheet(`${X}<div class="ps">
-    <label class="psl">Project Name</label><input class="psName" id="psName" maxlength="40" value="${esc(D.name)}" placeholder="My NWAOS Episode">
+    <label class="psl">Project Name</label><input class="psName" id="psName" maxlength="200" value="${esc(D.name)}" placeholder="My NWAOS Episode">
     <label class="psl">Background</label>
     <div class="psBg"><canvas id="psCv"></canvas><div class="psBtns">
       <button class="fcb" id="psPlaces" title="NWAOS places">🔖</button><button class="fcb" id="psCol" title="A color">🎨</button>
@@ -1382,7 +1382,7 @@ function fcProjectSheet(isNew) {
     const pr = blankProject(D.name.trim() || 'My NWAOS Episode', D.size); pr.fps = D.fps; pr.bg = { ...D.bg }; run(() => openProject(pr).then(saveNow)); }; return; }
   save.onclick = () => run(async () => {
     const bgChanged = !sameBg(D.bg, P.bg);
-    P.name = (D.name.trim() || 'My NWAOS Episode').slice(0, 40); $('#projName').textContent = P.name;
+    P.name = (D.name.trim() || 'My NWAOS Episode').slice(0, 200); $('#projName').textContent = P.name;
     P.fps = D.fps; $('#fpsNum').textContent = P.fps;
     if (bgChanged) { P.bg = D.bg; await loadBg(); staleAll(true); }
     b.close(); renderTimeline(); draw(); await saveNow(); toast('✓ Saved');
