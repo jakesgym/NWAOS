@@ -232,7 +232,7 @@ textarea{min-height:110px;resize:vertical}
 .poll-options.many .vote-card{padding:6px}
 .poll-options.many .vote-card img{width:100%;height:auto;aspect-ratio:1;object-fit:contain}
 .poll-options.many .vote-card .name{font-size:.72rem;line-height:1.15}
-.vote-who{max-height:340px;overflow:auto;font-size:.92rem}.vote-who div{padding:3px 0;border-bottom:1px dashed #ccc}
+.vote-who{max-height:340px;overflow:auto;font-size:.92rem}.vote-req{background:#fff3c4;border-radius:8px;padding:6px 8px!important;margin-bottom:4px}.vote-who div{padding:3px 0;border-bottom:1px dashed #ccc}
 .vote-card{
   text-align:center;cursor:pointer;padding:16px 12px;
   background:#fff;border:3px solid var(--ink);border-radius:var(--sketch);box-shadow:var(--shadow);
@@ -573,6 +573,7 @@ dialog.wide{width:min(94vw,620px)}
 .badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
 .badge-card{margin:0;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px;text-align:center}
 .badge-card img{height:64px;width:100%;object-fit:contain}
+.badge-card .badge-also{display:flex;gap:3px;justify-content:center;margin:4px 0}.badge-card .badge-also img{width:26px;height:26px;border-radius:5px;border:1px solid var(--ink);object-fit:cover}
 .badge-card figcaption strong{display:block;font-size:.75rem}
 .badge-card figcaption small{display:block;font-size:.65rem;color:var(--muted);margin-top:2px}
 .badge-card.locked img{filter:grayscale(1) opacity(.35)}
@@ -1807,12 +1808,12 @@ let ME = null;   // { uid, username, status, admin } when logged in
 const emailFor = name => name.trim().toLowerCase() + '@' + CONFIG.accountDomain;
 
 // Game progress saves to your account when you're logged in
-const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent', 'pins', 'emmett', 'homepref', 'fixes'];
+const SAVE_KEYS = ['ttt_progress', 'found', 'pokes', 'foundAll', 'xmasPresent', 'pins', 'emmett', 'homepref', 'fixes', 'voteReq'];
 const rawSet = store.set.bind(store);
 store.set = (k, v) => { const ok = rawSet(k, v); if (ME && SAVE_KEYS.includes(k)) scheduleSave(); return ok; };
 let saveTimer;
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(pushSave, 1200); }
-function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false), pins: store.get('pins', []), emmett: store.get('emmett', null) , homepref: store.get('homepref', null), fixes: store.get('fixes', []) }; }
+function localSave() { return { ttt_progress: store.get('ttt_progress', {}), found: store.get('found', []), pokes: store.get('pokes', 0), foundAll: !!store.get('foundAll', false), xmasPresent: !!store.get('xmasPresent', false), pins: store.get('pins', []), emmett: store.get('emmett', null) , homepref: store.get('homepref', null), fixes: store.get('fixes', []), voteReq: store.get('voteReq', null) }; }
 // Saved games on this device belong to ONE account (nwaos_saveOwner = its uid). Another account never gets them,
 // so the creator's games and DefinitelyNotAdmin273's (or Bob's and WimpyBob's) can never mix.
 const saveOwner = () => store.get('saveOwner', '');
@@ -1837,7 +1838,8 @@ function mergeSave(a = {}, b = {}) {
     pins: Array.isArray(b.pins) && b.pins.length ? b.pins : Array.isArray(a.pins) ? a.pins : [],   // games pinned to the home page
     homepref: ((b.homepref && b.homepref.t) || 0) >= ((a.homepref && a.homepref.t) || 0) ? (b.homepref || a.homepref || null) : a.homepref,   // NWAOS as your home page (the newest choice wins)
     emmett: ((b.emmett && b.emmett.t) || 0) >= ((a.emmett && a.emmett.t) || 0) ? (b.emmett || a.emmett || null) : a.emmett,
-    fixes: [...new Set([...(a.fixes || []), ...(b.fixes || [])])],   // one-time repairs already done to this account   // Emmett Disguised settings (the newest wins)
+    fixes: [...new Set([...(a.fixes || []), ...(b.fixes || [])])],
+    voteReq: ((b.voteReq && b.voteReq.t) || 0) >= ((a.voteReq && a.voteReq.t) || 0) ? (b.voteReq || a.voteReq || null) : a.voteReq,   // 'can I change my vote?'   // one-time repairs already done to this account   // Emmett Disguised settings (the newest wins)
   };
 }
 function refreshGames() {
@@ -2321,6 +2323,7 @@ function pollData() {
     offline: DB.poll.offline || {},
     log:     DB.poll.log || [],
     myVote:  ME && DB.votes[ME.uid] ? DB.votes[ME.uid].choice : null,
+    answered: DB.poll.answered || {},   // change-my-vote requests PuppetMaster8 answered: uid -> { t, ok }
     closed:  !!DB.poll.closed,
   };
 }
@@ -2373,8 +2376,15 @@ function renderPoll() {
     </button>`).join('');
 
   if (preLaunch) $('#voteMsg').textContent = '';
-  else if (d.closed) $('#voteMsg').innerHTML = '<span class="poll-closed">VOTING IS CLOSED</span>';
-  else if (d.myVote) flash($('#voteMsg'), 'Thanks for voting! Check back for the results in the next episode.');
+  else if (d.closed) $('#voteMsg').innerHTML = '<span class="poll-closed">VOTING IS CLOSED</span><br>The results come out in NWAOS 6B!';
+  else if (d.myVote) {
+    const req = store.get('voteReq', null), ans = ME && d.answered[ME.uid];
+    const asked = req && req.poll === P.id && !(ans && ans.t >= req.t);
+    $('#voteMsg').innerHTML = 'Thanks for voting! The results come out in NWAOS 6B.' +
+      (asked ? '<br><span class="hand">🙋 You asked PuppetMaster8 to change your vote. Waiting for an answer...</span>'
+        : (ans && !ans.ok && req && ans.t >= req.t ? '<br><span class="hand">PuppetMaster8 said no to changing your vote.</span> ' : '<br>') +
+          '<button type="button" class="btn small white" id="askChangeVote">🙋 ASK TO CHANGE MY VOTE</button>');
+  }
   else if (cantVote()) $('#voteMsg').textContent = "🎭 Alt accounts can't vote, but you can still see the results!";
   else $('#voteMsg').textContent = '';
 
@@ -2392,12 +2402,17 @@ function renderPoll() {
   const offTotal = Object.values(d.offline).reduce((a, b) => a + b, 0);
   $('#pollTotal').textContent = `${sum} total votes` + (offTotal ? ` (includes ${offTotal} offline/external)` : '');
   $('#homePoll').textContent = preLaunch ? 'Voting opens when NWAOS 6 is out!'
-    : d.closed ? 'Voting is closed — results soon!' : P.options.length > 4 ? 'Vote for your favorite characters!' : `${P.options.map(o => o.name).join(' vs ')} — go vote!`;
+    : d.closed ? 'Voting is closed. The results come out in NWAOS 6B!' : P.options.length > 4 ? 'Vote for your favorite characters!' : `${P.options.map(o => o.name).join(' vs ')} — go vote!`;
 
   if (isCreator()) {
     const nameOf = uid => ((DB.users.find(u => u.id === uid) || {}).username) || ((DB.profiles[uid] || {}).username) || 'someone (' + uid.slice(0, 6) + ')';
     const list = Object.entries(DB.votes).sort((a, b) => (b[1].time || 0) - (a[1].time || 0));
-    $('#voteWho').innerHTML = list.length ? list.map(([uid, v]) => `<div><strong>${esc(nameOf(uid))}</strong> voted for <strong>${esc((P.options.find(o => o.id === v.choice) || { name: v.choice }).name)}</strong>${v.time ? ' · ' + new Date(v.time).toLocaleString() : ''}</div>`).join('') : 'No votes yet.';
+    const optName = id => (P.options.find(o => o.id === id) || { name: id }).name;
+    const reqs = DB.users.filter(u => u.save && u.save.voteReq && u.save.voteReq.poll === P.id && DB.votes[u.id] && !((d.answered[u.id] || {}).t >= u.save.voteReq.t));
+    $('#voteWho').innerHTML = reqs.map(u => `<div class="vote-req">🙋 <strong>${esc(u.username)}</strong> wants to change their vote (now <strong>${esc(optName(DB.votes[u.id].choice))}</strong>)
+        <button type="button" class="btn small green" data-vote-ok="${u.id}">LET THEM CHANGE</button> <button type="button" class="btn small white" data-vote-no="${u.id}">NO</button></div>`).join('') +
+      (list.length ? list.map(([uid, v]) => `<div><strong>${esc(nameOf(uid))}</strong> voted for <strong>${esc(optName(v.choice))}</strong>${v.time ? ' · ' + new Date(v.time).toLocaleString() : ''}
+        <button type="button" class="linkish" data-vote-del="${uid}" title="Delete this vote (they can vote again)">🗑</button></div>`).join('') : 'No votes yet.');
   }
   $('#offlineWho').innerHTML = P.options.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
   $('#offlineLog').innerHTML = d.log.length
@@ -2413,6 +2428,26 @@ $('#pollOptions').addEventListener('click', e => {
   if (cantVote()) return toast("Alt accounts can't vote.");
   pollDoc().collection('votes').doc(ME.uid).set({ choice: b.dataset.vote, time: Date.now() })
     .catch(() => toast('Couldn\'t save your vote. Try again!'));
+});
+// a voter asks PuppetMaster8 to change their vote
+document.addEventListener('click', e => {
+  if (!e.target.closest('#askChangeVote') || !ME) return;
+  store.set('voteReq', { poll: P.id, t: Date.now() });
+  toast('🙋 Sent! PuppetMaster8 will see your question.'); renderPoll();
+});
+// PuppetMaster8: delete one vote, or answer a change request
+$('#voteWho').addEventListener('click', async e => {
+  if (!isCreator()) return;
+  const del = e.target.closest('[data-vote-del]'), ok = e.target.closest('[data-vote-ok]'), no = e.target.closest('[data-vote-no]');
+  const uid = (del || ok || no || {}).dataset; if (!uid) return;
+  const id = uid.voteDel || uid.voteOk || uid.voteNo;
+  const name = ((DB.users.find(u => u.id === id) || {}).username) || 'this person';
+  if (del && !(await ask(`Delete ${name}'s vote? They'll be able to vote again.`))) return;
+  try {
+    if (del || ok) await pollDoc().collection('votes').doc(id).delete();
+    if (ok || no) await pollDoc().set({ answered: { [id]: { t: Date.now(), ok: !!ok } } }, { merge: true });
+    toast(del ? 'Vote deleted.' : ok ? `${name} can vote again!` : `Told ${name} no.`);
+  } catch (err) { toast('Couldn\'t do that.'); }
 });
 $('#offlineForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -4812,8 +4847,11 @@ const BADGES = [
   { id: 'beloved-animator',   name: 'Beloved Animator',  how: 'Get 50 heart balloons on all your published animations together' },
   { id: 'vote-master',        name: 'Vote Master',       how: 'Get 10 votes on one vote under your animation (or get it from the creator)', creatorGives: true },
   // voice actor badges: the voice actor (and the creator) has it, and can give it to as many people as they want
-  { id: 'gd-voice',           name: 'Voice of Cube Man',    how: 'Given by the voice of Cube Man', owner: 'KdFwcEPy3RadC3UzGCALIWHLUP53' },
-  { id: 'p2763-voice',        name: 'Voice of Piece 2763',  how: 'Given by the voice of Piece 2763', owner: 'Jw8Q90FYWfWETAzSNZtvkHYNrya2' },
+  // `also`: the other characters the same voice actor plays, shown beside the badge
+  { id: 'gd-voice',           name: 'Voice of Cube Man',    how: 'Given by the voice of Cube Man', owner: 'KdFwcEPy3RadC3UzGCALIWHLUP53', also: ['bob', 'yahoo', 'hazmat-mask'] },
+  { id: 'p2763-voice',        name: 'Voice of Piece 2763',  how: 'Given by the voice of Piece 2763', owner: 'Jw8Q90FYWfWETAzSNZtvkHYNrya2', also: ['radioactive-symbol', 'eye-ball'] },
+  // gaintcoconut1235 and coociemonster992 are the same person (PuppetMaster8 gave it to both, Dec 25)
+  { id: 'rock-voice',         name: 'Voice of Weird Green Rock', how: 'Given by the voice of Weird Green Rock', owner: 'N99i05HNtSRNY9kIa4NCbnxCgku1', givers: ['BkN4L2Zmlvg631W6XQrqEAM57uO2'] },
 ];
 const PFPS = [
   { id: 'shaded-spikester', name: 'Shaded Spikester' }, { id: 'spikester', name: 'Spikester' },
@@ -4828,6 +4866,7 @@ const PFPS = [
   { id: 'super-powers', name: 'Super Powers', badge: 'powered-up' },
   { id: 'gd-voice', name: 'Cube Man (voice actor)', badge: 'gd-voice' },
   { id: 'p2763-voice', name: 'Piece 2763 (voice actor)', badge: 'p2763-voice' },
+  { id: 'rock-voice', name: 'Weird Green Rock (voice actor)', badge: 'rock-voice' },
   // unlocks with the SEP Foundation badge (talk to Spikester in SEP Foundation). 
   { id: 'sep-foundation', name: 'SEP Foundation', badge: 'sep-foundation' },
   { id: 'lava-ball', name: 'Lava Ball', badge: 'lava-first-win' },
@@ -5101,7 +5140,7 @@ function openProfile(uid) {
   $('#profCreator').hidden = !isCreatorName(name);
   const list = own ? BADGES.filter(b => !b.secret || got.includes(b.id)) : BADGES.filter(b => got.includes(b.id));
   $('#profBadges').innerHTML = list.length ? list.map(b => `<figure class="badge-card ${got.includes(b.id) ? '' : 'locked'}">
-      <img src="${badgeSrc(b.id)}" alt=""><figcaption><strong>${esc(b.name)}</strong>${own && !got.includes(b.id) ? `<small>${esc(b.how)}</small>` : ''}</figcaption></figure>`).join('')
+      <img src="${badgeSrc(b.id)}" alt="">${b.also ? `<span class="badge-also" title="Also the voice of these">${b.also.map(id => `<img src="images/vote6/${id}.jpg" alt="" title="${esc(((P.options || []).find(o => o.id === id) || { name: id }).name)}">`).join('')}</span>` : ''}<figcaption><strong>${esc(b.name)}</strong>${own && !got.includes(b.id) ? `<small>${esc(b.how)}</small>` : ''}</figcaption></figure>`).join('')
     : '<p class="form-note">No badges yet!</p>';
   renderProfileRanks(uid);
   renderGiveButtons(uid, own, name);

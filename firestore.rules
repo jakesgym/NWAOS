@@ -157,6 +157,7 @@ service cloud.firestore {
         && ((isMod() && (request.resource.data.badge != 'vote-master' || isAdmin()))   // Vote Master: only the creator gives it
             || (request.resource.data.badge == 'gd-voice' && request.auth.uid == 'KdFwcEPy3RadC3UzGCALIWHLUP53')
             || (request.resource.data.badge == 'p2763-voice' && request.auth.uid == 'Jw8Q90FYWfWETAzSNZtvkHYNrya2')
+            || (request.resource.data.badge == 'rock-voice' && request.auth.uid in ['N99i05HNtSRNY9kIa4NCbnxCgku1', 'BkN4L2Zmlvg631W6XQrqEAM57uO2'])
             || (request.resource.data.badge == 'piece2763-char' && request.auth.uid in ['Jw8Q90FYWfWETAzSNZtvkHYNrya2', 'KdFwcEPy3RadC3UzGCALIWHLUP53', 'N99i05HNtSRNY9kIa4NCbnxCgku1']));
       allow delete: if isMod() || (signedIn() && resource.data.by == request.auth.uid);
     }
