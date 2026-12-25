@@ -228,6 +228,11 @@ textarea{min-height:110px;resize:vertical}
 /* ---------- poll ---------- */
 .acct-note{display:block;flex-basis:100%;font-family:var(--hand,'Patrick Hand',cursive);font-size:1.05rem;background:color-mix(in srgb,var(--yellow) 35%,transparent);border-radius:8px;padding:4px 10px;margin:4px 0;overflow-wrap:anywhere}
 .poll-options{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin:18px 0}
+.poll-options.many{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.poll-options.many .vote-card{padding:6px}
+.poll-options.many .vote-card img{width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.poll-options.many .vote-card .name{font-size:.72rem;line-height:1.15}
+.vote-who{max-height:340px;overflow:auto;font-size:.92rem}.vote-who div{padding:3px 0;border-bottom:1px dashed #ccc}
 .vote-card{
   text-align:center;cursor:pointer;padding:16px 12px;
   background:#fff;border:3px solid var(--ink);border-radius:var(--sketch);box-shadow:var(--shadow);
@@ -1045,6 +1050,12 @@ body.ttt-full{overflow:hidden}
     </div>
 
     <div class="box admin-panel creator-only">
+      <h3>WHO VOTED</h3>
+      <p class="form-note">Only you can see this. Newest first.</p>
+      <div class="vote-who" id="voteWho"></div>
+    </div>
+
+    <div class="box admin-panel creator-only">
       <h3>ADD OFFLINE / EXTERNAL VOTES</h3>
       <p class="form-note">For votes from YouTube comments, Discord, school, etc. Use negative numbers to fix mistakes.</p>
       <form id="offlineForm">
@@ -1451,6 +1462,8 @@ const CONFIG = {
     { num: 3, title: 'The Pool',                  youtubeId: 'eC8_-KiJAMs', thumb: 'images/ep3-the-pool.jpg',          length: '', desc: 'Where am I?' },
     { num: 4, title: 'To The Top',                youtubeId: 'tfZxPC38oF0', thumb: 'images/ep4-to-the-top.jpg',        length: '', desc: 'How high is it?' },
     { num: 5, title: 'Can You Find All The Gems', youtubeId: 'H6UU-ikH-MA', thumb: 'images/ep5-find-all-the-gems.jpg', length: '', desc: "Don't press it." },
+    // NWAOS 6A: played from the website (videos/nwaos-6a.mp4) until it's on YouTube. Then put its ID in youtubeId and take out video.
+    { num: '6A', title: 'Bring Them Back', youtubeId: '', video: 'videos/nwaos-6a.mp4', thumb: 'images/ep6a-bring-them-back.jpg', length: '8:18', desc: 'Out on Christmas Day! Then go vote for your favorite characters.' },
   ],
 
   // Marathon: PuppetMaster8's full marathon video (with bonus content!). Paste its YouTube ID here.
@@ -1470,15 +1483,64 @@ const CONFIG = {
   //   mode:   'eliminate' | 'save' | 'favorite'
   poll: {
     id: 'nwaos6-vote',
-    status: 'locked',
+    status: 'open',
     mode: 'favorite',
-    tag: 'for NWAOS 6',
+    tag: 'NWAOS 6A',
+    endsOn: '2027-01-11',   // voting ends January 10th: closes by itself at the start of this day
     lockedText: 'VOTING OPENS WHEN<br>NWAOS 6 COMES OUT!',
-    note: 'One vote per person!',
+    note: 'One vote per person! Voting ends January 10th. (You also get one vote in real life.)',
+    // every character from the vote screen at the end of NWAOS 6A (pictures cut from that frame)
     options: [
-      { id: 'piece2',  name: 'Piece 2',     color: '#1e88ff', img: 'images/vote-piece2.jpg' },
-      { id: 'snail',   name: 'Giant Snail', color: '#8a6a3d', img: 'images/vote-snail.jpg' },
-      { id: 'sweater', name: 'Sweater',     color: '#222222', img: 'images/vote-sweater.jpg' },
+      { id: 'spikester', name: 'Spikester', color: '#1e88ff', img: 'images/vote6/spikester.jpg' },
+      { id: 'sweater', name: 'Sweater', color: '#0b7c7f', img: 'images/vote6/sweater.jpg' },
+      { id: 'giant-snail', name: 'Giant Snail', color: '#e0a800', img: 'images/vote6/giant-snail.jpg' },
+      { id: 'bba', name: 'BBA', color: '#e2453c', img: 'images/vote6/bba.jpg' },
+      { id: 'piece1', name: 'Piece 1', color: '#7a4fc9', img: 'images/vote6/piece1.jpg' },
+      { id: 'piece2', name: 'Piece 2', color: '#2a9d4b', img: 'images/vote6/piece2.jpg' },
+      { id: 'heart-balloon', name: 'Heart Balloon', color: '#8a6a3d', img: 'images/vote6/heart-balloon.jpg' },
+      { id: 'floating-text', name: 'Floating Text', color: '#ff7a1a', img: 'images/vote6/floating-text.jpg' },
+      { id: 'cyfatg-paper', name: 'CYFATG Paper', color: '#1e88ff', img: 'images/vote6/cyfatg-paper.jpg' },
+      { id: 'cube-man', name: 'Cube Man', color: '#0b7c7f', img: 'images/vote6/cube-man.jpg' },
+      { id: 'toilet-man', name: 'Toilet Man', color: '#e0a800', img: 'images/vote6/toilet-man.jpg' },
+      { id: 'robot-cube-thing', name: 'Robot Cube Thing', color: '#e2453c', img: 'images/vote6/robot-cube-thing.jpg' },
+      { id: 'cloudini', name: 'Cloudini', color: '#7a4fc9', img: 'images/vote6/cloudini.jpg' },
+      { id: 'piece2763', name: 'Piece 2763', color: '#2a9d4b', img: 'images/vote6/piece2763.jpg' },
+      { id: 'mr-face-man', name: 'Mr Face Man Dude Guy Person', color: '#8a6a3d', img: 'images/vote6/mr-face-man.jpg' },
+      { id: 'person-guy', name: 'Person Guy Man Face Dude Mister', color: '#ff7a1a', img: 'images/vote6/person-guy.jpg' },
+      { id: 'radioactive-symbol', name: 'Radioactive Symbol', color: '#1e88ff', img: 'images/vote6/radioactive-symbol.jpg' },
+      { id: 'hazmat-mask', name: 'Hazmat Mask', color: '#0b7c7f', img: 'images/vote6/hazmat-mask.jpg' },
+      { id: 'weird-green-rock', name: 'Weird Green Rock', color: '#e0a800', img: 'images/vote6/weird-green-rock.jpg' },
+      { id: 'ball', name: 'Ball', color: '#e2453c', img: 'images/vote6/ball.jpg' },
+      { id: 'blue-robot-helper', name: 'Blue Robot Helper', color: '#7a4fc9', img: 'images/vote6/blue-robot-helper.jpg' },
+      { id: 'green-robot-helper', name: 'Green Robot Helper', color: '#2a9d4b', img: 'images/vote6/green-robot-helper.jpg' },
+      { id: 'giant-chicken', name: 'Giant Chicken', color: '#8a6a3d', img: 'images/vote6/giant-chicken.jpg' },
+      { id: 'puppetmaster8', name: 'PuppetMaster8', color: '#ff7a1a', img: 'images/pm8/puppetmaster8.png' },
+      { id: 'rubix-cube', name: 'Rubix Cube', color: '#1e88ff', img: 'images/vote6/rubix-cube.jpg' },
+      { id: 'dot', name: 'Dot', color: '#0b7c7f', img: 'images/vote6/dot.jpg' },
+      { id: 'yahoo', name: 'Yahoo', color: '#e0a800', img: 'images/vote6/yahoo.jpg' },
+      { id: 'bobobobobob', name: 'Bobobobobob', color: '#e2453c', img: 'images/vote6/bobobobobob.jpg' },
+      { id: '8-ball', name: '8 Ball', color: '#7a4fc9', img: 'images/vote6/8-ball.jpg' },
+      { id: 'glob', name: 'Glob', color: '#2a9d4b', img: 'images/vote6/glob.jpg' },
+      { id: 'moner', name: 'Moner', color: '#8a6a3d', img: 'images/vote6/moner.jpg' },
+      { id: 'glars', name: 'Glars', color: '#ff7a1a', img: 'images/vote6/glars.jpg' },
+      { id: 's', name: 'S', color: '#1e88ff', img: 'images/vote6/s.jpg' },
+      { id: '3dorm', name: '3DORM', color: '#0b7c7f', img: 'images/vote6/3dorm.jpg' },
+      { id: 'bill-cipher', name: 'Bill Cipher', color: '#e0a800', img: 'images/vote6/bill-cipher.jpg' },
+      { id: 'evil-mr-face-man', name: 'Evil Mr Face Man', color: '#e2453c', img: 'images/vote6/evil-mr-face-man.jpg' },
+      { id: 'that-weird-stick', name: 'That Weird Stick', color: '#7a4fc9', img: 'images/vote6/that-weird-stick.jpg' },
+      { id: 'wow', name: 'Wow', color: '#2a9d4b', img: 'images/vote6/wow.jpg' },
+      { id: 'eye-ball', name: 'Eye Ball', color: '#8a6a3d', img: 'images/vote6/eye-ball.jpg' },
+      { id: 'death-boi', name: 'Death Boi', color: '#ff7a1a', img: 'images/vote6/death-boi.jpg' },
+      { id: 'fly', name: 'Fly', color: '#1e88ff', img: 'images/vote6/fly.jpg' },
+      { id: 'mosai', name: 'Mosai', color: '#0b7c7f', img: 'images/vote6/mosai.jpg' },
+      { id: 'grajint', name: 'Grajint', color: '#e0a800', img: 'images/vote6/grajint.jpg' },
+      { id: 'ball2', name: 'Ball 2', color: '#e2453c', img: 'images/vote6/ball2.jpg' },
+      { id: 'me', name: 'Me', color: '#7a4fc9', img: 'images/vote6/me.jpg' },
+      { id: 'bob', name: 'Bob', color: '#2a9d4b', img: 'images/vote6/bob.jpg' },
+      { id: 'santas-claws', name: 'Santas Claws', color: '#8a6a3d', img: 'images/vote6/santas-claws.jpg' },
+      { id: 'this-guy', name: 'This Guy', color: '#ff7a1a', img: 'images/vote6/this-guy.jpg' },
+      { id: 'find-the-fire', name: 'Find The Fire', color: '#1e88ff', img: 'images/vote6/find-the-fire.jpg' },
+      { id: 'baby-giant-snail', name: 'Baby Giant Snail', color: '#0b7c7f', img: 'images/vote6/baby-giant-snail.jpg' },
     ],
   },
 
@@ -1686,7 +1748,7 @@ const CONFIG = {
 const POLL_QUESTIONS = {
   eliminate: 'Who should be ELIMINATED?',
   save:      'Who do YOU want to SAVE?',
-  favorite:  'Vote for your FAVORITE character!',
+  favorite:  'Vote for your favorite characters!',
 };
 
 /* =========================================================
@@ -2106,6 +2168,12 @@ function playerMessage(text) {
 function playEpisode(num) {
   const ep = CONFIG.episodes.find(e => String(e.num) === String(num));
   $$('.ep-card').forEach(c => c.classList.toggle('playing', c.dataset.num === String(num)));
+  if (!ep.youtubeId && ep.video) {   // a video file on the website itself
+    $('#player').innerHTML = `<video src="${esc(ep.video)}" controls autoplay playsinline preload="metadata" style="width:100%;height:100%;background:#000"></video>`;
+    $('#nowPlaying').textContent = 'NOW PLAYING: ' + ep.title;
+    $('#playerWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   if (!ep.youtubeId) return playerMessage(`${esc(ep.title).toUpperCase()}<br>COMING SOON!<br><small>(PuppetMaster8: add the YouTube ID in CONFIG)</small>`);
   embed(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(ep.youtubeId)}?autoplay=1&rel=0`, ep.title, ytWatch(ep.youtubeId));
 }
@@ -2133,7 +2201,7 @@ function renderEpisodes() {
         <span class="ep-num">${esc(ep.label || 'NWAOS ' + ep.num)}</span>
         <h3>${esc(ep.title).toUpperCase()}</h3>
         <p>${esc(ep.desc)}</p>
-        <button class="btn ${ep.youtubeId ? 'red' : 'white'}" data-play="${ep.num}">${ep.youtubeId ? '▶ WATCH' : '⏳ SOON'}</button>
+        <button class="btn ${ep.youtubeId || ep.video ? 'red' : 'white'}" data-play="${ep.num}">${ep.youtubeId || ep.video ? '▶ WATCH' : '⏳ SOON'}</button>
         ${ep.youtubeId ? `<a class="yt-link" href="${ytWatch(ep.youtubeId)}" target="_blank" rel="noopener">or watch on YouTube ↗</a>` : ''}
       </div>
     </article>`).join('');
@@ -2228,7 +2296,8 @@ $('#newsList').addEventListener('click', async e => {
    ========================================================= */
 const P = CONFIG.poll;
 // alt accounts can't vote: the ones PuppetMaster8 or Bob marked as alts, and the admins' own alts
-const cantVote = () => !!(ME && (ME.alt || ALT_NAMES.includes((ME.username || '').toLowerCase())));
+const NO_VOTE = ['coociemonster992', 'wimpybob'];   // accounts PuppetMaster8 says can't vote
+const cantVote = () => !!(ME && (ME.alt || ALT_NAMES.includes((ME.username || '').toLowerCase()) || NO_VOTE.includes((ME.username || '').toLowerCase())));
 const pollKey = k => `poll_${P.id}_${k}`;
 function pollData() {
   const online = {};
@@ -2246,6 +2315,7 @@ function renderPoll() {
   const d = pollData();
   const status = P.status || 'open';
   if (status === 'closed') d.closed = true;
+  if (P.endsOn) { const n = new Date(), today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; if (today >= P.endsOn) d.closed = true; }
   const preLaunch = status === 'locked';
   $('#vote-title').textContent = { eliminate: 'ELIMINATION VOTE', save: 'SAVE VOTE', favorite: 'FAN FAVORITE VOTE' }[P.mode] || 'VOTE';
   $('#pollTag').textContent = P.tag;
@@ -2267,6 +2337,7 @@ function renderPoll() {
   voteTab.innerHTML = preLaunch ? 'VOTE! <span class="soon-tag">WAIT FOR NWAOS 6!</span>' : 'VOTE!';
 
   const locked = preLaunch || d.myVote || d.closed || cantVote();
+  $('#pollOptions').classList.toggle('many', P.options.length > 6);
   $('#pollOptions').innerHTML = P.options.map(o => `
     <button class="vote-card ${d.myVote === o.id ? 'picked' : ''}" data-vote="${o.id}" ${locked ? 'disabled' : ''}
             aria-label="Vote for ${esc(o.name)}">
@@ -2295,8 +2366,13 @@ function renderPoll() {
   const offTotal = Object.values(d.offline).reduce((a, b) => a + b, 0);
   $('#pollTotal').textContent = `${sum} total votes` + (offTotal ? ` (includes ${offTotal} offline/external)` : '');
   $('#homePoll').textContent = preLaunch ? 'Voting opens when NWAOS 6 is out!'
-    : d.closed ? 'Voting is closed — results soon!' : `${P.options.map(o => o.name).join(' vs ')} — go vote!`;
+    : d.closed ? 'Voting is closed — results soon!' : P.options.length > 4 ? 'Vote for your favorite characters!' : `${P.options.map(o => o.name).join(' vs ')} — go vote!`;
 
+  if (isCreator()) {
+    const nameOf = uid => ((DB.users.find(u => u.id === uid) || {}).username) || ((DB.profiles[uid] || {}).username) || 'someone (' + uid.slice(0, 6) + ')';
+    const list = Object.entries(DB.votes).sort((a, b) => (b[1].time || 0) - (a[1].time || 0));
+    $('#voteWho').innerHTML = list.length ? list.map(([uid, v]) => `<div><strong>${esc(nameOf(uid))}</strong> voted for <strong>${esc((P.options.find(o => o.id === v.choice) || { name: v.choice }).name)}</strong>${v.time ? ' · ' + new Date(v.time).toLocaleString() : ''}</div>`).join('') : 'No votes yet.';
+  }
   $('#offlineWho').innerHTML = P.options.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
   $('#offlineLog').innerHTML = d.log.length
     ? '<p><strong>Offline vote log:</strong></p>' + d.log.slice(-10).reverse().map(l =>
