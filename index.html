@@ -336,6 +336,7 @@ body.is-admin .snail-toy .snail-set{display:flex !important}
 .char-desc{font-size:.92rem;margin:0 0 10px}
 .char-fun{background:#fff7a8;border:2px dashed var(--ink);border-radius:8px;padding:8px 10px;font-family:var(--font-hand);font-size:1.1rem;line-height:1.3;margin:0 0 10px}
 .char-fun::before{content:'★ fun fact: ';font-weight:700}
+.char-fun.tiny{font-size:.75rem;padding:3px 7px;display:inline-block}
 .char-quote{font-family:var(--font-hand);font-size:1.2rem;border-left:4px solid var(--ink);padding-left:10px;margin:0 0 10px}
 
 /* ---------- admin ---------- */
@@ -1534,14 +1535,14 @@ const CONFIG = {
       { id: 'rubix-cube', name: 'Rubix Cube', color: '#1e88ff', img: 'images/vote6/rubix-cube.jpg' },
       { id: 'dot', name: 'Dot', color: '#0b7c7f', img: 'images/vote6/dot.jpg' },
       { id: 'yahoo', name: 'Yahoo', color: '#e0a800', img: 'images/vote6/yahoo.jpg' },
-      { id: 'bobobobobob', name: 'Bobobobobob', color: '#e2453c', img: 'images/vote6/bobobobobob.jpg' },
-      { id: '8-ball', name: '8 Ball', color: '#7a4fc9', img: 'images/vote6/8-ball.jpg' },
+      { id: 'bobobobobob', name: 'Bobobobobobobob My Mom Was A Stutterer', color: '#e2453c', img: 'images/vote6/bobobobobob.jpg' },
+      { id: '8-ball', name: '5 Ball', color: '#7a4fc9', img: 'images/vote6/8-ball.jpg' },
       { id: 'glob', name: 'Glob', color: '#2a9d4b', img: 'images/vote6/glob.jpg' },
       { id: 'moner', name: 'Moner', color: '#8a6a3d', img: 'images/vote6/moner.jpg' },
       { id: 'glars', name: 'Glars', color: '#ff7a1a', img: 'images/vote6/glars.jpg' },
       { id: 's', name: 'S', color: '#1e88ff', img: 'images/vote6/s.jpg' },
       { id: '3dorm', name: '3DORM', color: '#0b7c7f', img: 'images/vote6/3dorm.jpg' },
-      { id: 'bill-cipher', name: 'Bill Cipher', color: '#e0a800', img: 'images/vote6/bill-cipher.jpg' },
+      { id: 'bill-cipher', name: 'Triangle Man', color: '#e0a800', img: 'images/vote6/bill-cipher.jpg' },
       { id: 'evil-mr-face-man', name: 'Evil Mr Face Man', color: '#e2453c', img: 'images/vote6/evil-mr-face-man.jpg' },
       { id: 'that-weird-stick', name: 'That Weird Stick', color: '#7a4fc9', img: 'images/vote6/that-weird-stick.jpg' },
       { id: 'wow', name: 'Wow', color: '#2a9d4b', img: 'images/vote6/wow.jpg' },
@@ -1579,116 +1580,282 @@ const CONFIG = {
     { id: 'contestants', title: 'CONTESTANTS', note: 'the ones competing (or trying to get back in)' },
     { id: 'hosts',       title: 'HOSTS & POTENTIAL DEBUTERS', note: 'running the show, or auditioning to join it' },
     { id: 'other',       title: 'OTHER CHARACTERS', note: 'never joined, but definitely showed up' },
+    { id: 'science',     title: 'THE SCIENCE PEOPLE', note: 'they all have the four-leaf mark' },
+    { id: 'stone',       title: 'THE STONE PILE', note: 'turned to stone in NWAOS 6A' },
+    { id: 'ballmovie',   title: 'FROM BALL THE MOVIE', note: 'the animation that started it all' },
+    { id: 'more',        title: 'EVEN MORE CHARACTERS', note: 'seen on the NWAOS 6A vote screen' },
   ],
   characters: [
-    { group: 'contestants', name: 'Giant Snail', img: 'images/giant-snail.png',
+    { group: 'contestants', name: 'Giant Snail', img: 'images/vote6/giant-snail.jpg',
       status: ['in', 'Still in the game'],
       facts: { 'Team': 'Team Grimm (until the merge in NWAOS 4)', 'Voice': "Doesn't talk", 'Limbs': 'None', 'Favorite food': 'Lettuce', 'Up for elimination': '2 times', 'Realistic look': 'Looks the same everywhere' },
       desc: "A giant snail with strange powers that nobody understands. Giant Snail can climb walls, and in NWAOS 2 was even seen flying! Giant Snail mysteriously disappeared between NWAOS 3 and NWAOS 4 (to have a baby: Baby Giant Snail!) and is in an alliance with Sweater.",
       fun: "Giant Snail's picture is PuppetMaster8's real pet snail, Spud!" },
 
-    { group: 'contestants', name: 'Sweater', img: 'images/characters/sweater.jpg',
+    { group: 'contestants', name: 'Sweater', img: 'images/vote6/sweater.jpg',
       status: ['in', 'Still in the game'],
       facts: { 'Team': 'Team Grimm (until the merge in NWAOS 4)', 'Voice': 'PuppetMaster8', 'Limbs': 'Arms and legs', 'Favorite food': 'Candy', 'Up for elimination': '2 times', 'Realistic look': 'Looks the same everywhere' },
       desc: "Very, very happy. Sweater is friends with Spikester, in an alliance with Giant Snail, and doesn't really have any enemies. Sweater also loves Win Tokens.",
       fun: "The design on Sweater comes from the Jackbox game TKO 2." },
 
-    { group: 'contestants', name: 'Piece 2', img: 'images/characters/piece2.jpg',
-      status: ['out', 'Eliminated in NWAOS 5 · up for rejoin'],
-      facts: { 'Team': 'Team Piece (until the merge in NWAOS 4)', 'Voice': 'PuppetMaster8', 'Limbs': 'Arms only', 'Favorite food': 'Candy', 'Up for elimination': '2 times', 'Realistic look': 'Turns BLUE' },
-      desc: "Fast-paced and really happy. Piece 2 is best friends with Piece 1, enemies with BBA, and really, really loves Win Tokens. Piece 2 turns blue in realistic dimensions, like high up the pole or in the PDOL.",
-      fun: "Piece 2 and Piece 1 fit together to make a square!" },
-
-    { group: 'contestants', name: 'Piece 1', img: 'images/characters/piece1.jpg',
-      status: ['in', 'Still in the game'],
-      facts: { 'Team': 'Team Piece (until the merge in NWAOS 4)', 'Voice': "Doesn't talk", 'Favorite food': 'Unknown', 'Up for elimination': 'NWAOS 2 and NWAOS 5', 'Realistic look': 'Turns RED' },
-      desc: "A total mystery. Piece 1 is almost always hanging out with Piece 2, but nobody really knows their personality. Piece 1 has weird powers, like randomly sinking into the ground or dropping down from the sky.",
-      fun: "Sometimes, for just ONE frame, Piece 1 gets drawn with a creepy giant mouth. Watch closely!" },
-
-    { group: 'contestants', name: 'BBA', aka: 'Ball But Alive', img: 'images/characters/bba.jpg',
-      status: ['out', 'Eliminated in NWAOS 3 · up for rejoin'],
-      facts: { 'Team': 'Team Piece', 'Voice': "Doesn't talk", 'Favorite food': 'Probably candy', 'Up for elimination': 'NWAOS 2', 'Realistic look': 'Stays white' },
-      desc: "BBA won NWAOS 1 and got the Win Token, then became enemies with Piece 1 and Piece 2 when they both tried to steal it, which is pretty funny since they were all on the same team. After getting eliminated, BBA became friends with Spikester.",
-      fun: "BBA is based on Ball from Ball the Movie, the animation PuppetMaster8 made before NWAOS that inspired the whole show." },
-
-    { group: 'contestants', name: 'Spikester', img: 'images/characters/spikester.jpg',
-      status: ['out', 'First one eliminated (NWAOS 2) · up for rejoin'],
+    { group: 'contestants', name: 'Spikester', img: 'images/vote6/spikester.jpg',
+      status: ['in', 'Rejoined in NWAOS 6A · still in the game'],
       facts: { 'Team': 'Team Grimm', 'Voice': 'PuppetMaster8 (a low voice)', 'Favorite food': 'Candy', 'Up for elimination': 'NWAOS 1', 'Realistic look': 'Brown handle, gray spike' },
-      desc: "Kind of grouchy, but nice on the inside. Spikester is friends with Sweater, even if they don't really admit it, and became friends with BBA after they both got eliminated. Spikester was the villain in Ball the Movie.",
+      desc: "Kind of grouchy, but nice on the inside. Spikester is friends with Sweater, even if they don't really admit it, and became friends with BBA after they both got eliminated. Spikester was the villain in Ball the Movie. Spikester was the first one eliminated, back in NWAOS 2... but in NWAOS 6A (Bring Them Back), Spikester rejoined the game! They're back in!",
       fun: "PuppetMaster8 dressed up as Spikester for Halloween!" },
 
-    { group: 'contestants', name: 'Heart Balloon', img: 'images/characters/heart-balloon.jpg',
+    { group: 'contestants', name: 'Heart Balloon', img: 'images/vote6/heart-balloon.jpg',
       status: ['out', 'Up for elimination right now'],
       facts: { 'Debut': 'NWAOS 3 (won the audition by a landslide)', 'Voice': 'PuppetMaster8 (deep, buff, tough and confident)', 'Power level': 'Overpowered' },
       desc: "Looks like a sweet, peaceful heart balloon... until they flex. Heart Balloon is the buffest contestant in the show. In NWAOS 4 they super-jumped straight to the top of the pole, and in NWAOS 5 they pressed a button they REALLY shouldn't have.",
       quote: "If you think this is hard, you should see my morning vaulting sessions." },
 
-    { group: 'hosts', name: 'Floating Text', img: 'images/characters/floating-text.jpg',
+    { group: 'contestants', name: 'Piece 1', img: 'images/vote6/piece1.jpg',
+      status: ['out', 'Eliminated in NWAOS 6A'],
+      facts: { 'Team': 'Team Piece (until the merge in NWAOS 4)', 'Voice': "Doesn't talk", 'Favorite food': 'Unknown', 'Up for elimination': 'NWAOS 2 and NWAOS 5', 'Realistic look': 'Turns RED' },
+      desc: "A total mystery. Piece 1 is almost always hanging out with Piece 2, but nobody really knows their personality. Piece 1 has weird powers, like randomly sinking into the ground or dropping down from the sky. Piece 1 got eliminated in NWAOS 6A.",
+      fun: "Sometimes, for just ONE frame, Piece 1 gets drawn with a creepy giant mouth. Watch closely!" },
+
+    { group: 'contestants', name: 'Piece 2', img: 'images/vote6/piece2.jpg',
+      status: ['out', 'Eliminated in NWAOS 5'],
+      facts: { 'Team': 'Team Piece (until the merge in NWAOS 4)', 'Voice': 'PuppetMaster8', 'Limbs': 'Arms only', 'Favorite food': 'Candy', 'Up for elimination': '2 times', 'Realistic look': 'Turns BLUE' },
+      desc: "Fast-paced and really happy. Piece 2 is best friends with Piece 1, enemies with BBA, and really, really loves Win Tokens. Piece 2 turns blue in realistic dimensions, like high up the pole or in the PDOL.",
+      fun: "Piece 2 and Piece 1 fit together to make a square!" },
+
+    { group: 'contestants', name: 'BBA', aka: 'Ball But Alive', img: 'images/vote6/bba.jpg',
+      status: ['out', 'Eliminated in NWAOS 3'],
+      facts: { 'Team': 'Team Piece', 'Voice': "Doesn't talk", 'Favorite food': 'Probably candy', 'Up for elimination': 'NWAOS 2', 'Realistic look': 'Stays white' },
+      desc: "BBA won NWAOS 1 and got the Win Token, then became enemies with Piece 1 and Piece 2 when they both tried to steal it, which is pretty funny since they were all on the same team. After getting eliminated, BBA became friends with Spikester.",
+      fun: "BBA is based on Ball from Ball the Movie, the animation PuppetMaster8 made before NWAOS that inspired the whole show." },
+
+    { group: 'hosts', name: 'Floating Text', img: 'images/vote6/floating-text.jpg',
       status: ['host', 'Host of NWAOS 1 to 4 · turned to stone'],
       facts: { 'Power level': 'Super powerful' },
       desc: "The mysterious host. Floating Text is just text that pops up out of nowhere, and nobody knows exactly how they work. They can teleport people, explode them and summon things, and in NWAOS 3 they revealed the PDOL (the Pocket Dimension of Losers). Then, in NWAOS 5, a mysterious robot turned Floating Text to stone." },
 
-    { group: 'hosts', name: 'CYFATG Paper', aka: 'Can You Find All The Gems Paper', img: 'images/characters/cyfatg-paper.jpg',
+    { group: 'hosts', name: 'CYFATG Paper', aka: 'Can You Find All The Gems Paper', img: 'images/vote6/cyfatg-paper.jpg',
       status: ['host', 'Host since NWAOS 5'],
       facts: { 'Audition': 'NWAOS 3 (didn\'t get in)', 'Voice': 'PuppetMaster8 (sleepy monotone)', 'Favorite food': 'Probably gems' },
       desc: "Talks in a monotone voice, like they never get enough sleep. CYFATG Paper auditioned to join in NWAOS 3 but didn't make it, so they just kind of sat around... until NWAOS 5, when they took over as host after Floating Text got turned to stone.",
       fun: "CYFATG Paper existed before NWAOS! PuppetMaster8 drew gems on a real paper that said \"Can you find all the gems?\" and hid them around the bathroom for people to find." },
 
-    { group: 'hosts', name: 'Cube Man', img: 'images/characters/gd.jpg',
+    { group: 'hosts', name: 'Cube Man', img: 'images/vote6/cube-man.jpg',
       status: ['other', 'Potential debuter · 0 votes'],
       facts: { 'Audition': 'NWAOS 3', 'Voice': 'PuppetMaster8\'s friend' },
       desc: "An average cube character. Cube Man just kind of slides along, goes through portals, and turns into things like a ball or a ship. Not a lot of personality. Cube Man got the fewest votes ever: zero, the only character with none.",
       fun: "Cube Man is one of PuppetMaster8's random characters from before Ball the Movie. PuppetMaster8 voiced Cube Man in Ball the Movie's end-credits scene." },
 
-    { group: 'hosts', name: 'Toilet Man', img: 'images/characters/skibidi.jpg',
+    { group: 'hosts', name: 'Toilet Man', img: 'images/vote6/toilet-man.jpg',
       status: ['other', 'Potential debuter · 1 vote'],
       facts: { 'Audition': 'NWAOS 3', 'Voice': 'Never talks' },
       desc: "A toilet with a head sticking out. Toilet Man auditioned to join in NWAOS 3, got 1 vote, and hasn't really been seen since.",
       fun: "PuppetMaster8 says Toilet Man is irritating to animate sometimes (but not that hard)." },
 
-    { group: 'other', name: 'Baby Giant Snail', img: 'images/characters/baby-giant-snail.png',
+    { group: 'other', name: 'Baby Giant Snail', img: 'images/vote6/baby-giant-snail.jpg',
       status: ['other', "Giant Snail's baby"],
       facts: { 'Seen in': 'NWAOS 5 (the very beginning)', 'Voice': "Doesn't talk", 'Favorite food': 'Lettuce (just like their parent)' },
       desc: "Giant Snail's baby! This solves the big mystery: Giant Snail disappeared between NWAOS 3 and NWAOS 4 to have Baby Giant Snail. They first show up at the very beginning of NWAOS 5, and sometimes ride around on Giant Snail's back." },
 
-    { group: 'other', name: 'Cloudini', img: 'images/characters/cloudini.jpg',
+    { group: 'other', name: 'Cloudini', img: 'images/vote6/cloudini.jpg',
       status: ['other', 'Background character'],
       facts: { 'Seen in': 'NWAOS 4', 'Voice': "Hasn't talked" },
       desc: "A background cloud. When the pole was rising in NWAOS 4, it smashed right through Cloudini, and part of them fell into the sun. Nobody even knew their name." },
 
-    { group: 'other', name: 'Piece 2763', img: 'images/characters/piece2763.jpg',
+    { group: 'other', name: 'Piece 2763', img: 'images/vote6/piece2763.jpg',
       status: ['other', 'Never joined'],
       facts: { 'Seen in': 'NWAOS 5', 'Voice': 'PuppetMaster8\'s brother (deep voice)', 'Made by': 'PuppetMaster8\'s brother' },
       desc: "\"The most powerful piece\" (it's a joke). Heart Balloon held Piece 2763 up to CYFATG Paper to ask if they were a gem, and they looked tiny. But in the end-credits scene with Sweater, they explain they're actually HUGE. Heart Balloon was just holding them far away from the camera." },
 
-    { group: 'other', name: 'Ball', img: 'images/characters/ball.jpg',
+    { group: 'other', name: 'Ball', img: 'images/vote6/ball.jpg',
       status: ['other', 'Never competed'],
       facts: { 'Seen in': 'NWAOS 2 and Ball the Movie', 'Voice': 'Never talks' },
       desc: "Just a ball. Ball never competed: in NWAOS 2 they were the prize for the safe players on Team Grim. They even got their own movie, Ball the Movie, where Spikester was the villain. Nobody knows if Ball is actually conscious.",
       fun: "Ball was the very first NWAOS character ever made!" },
 
-    { group: 'other', name: 'Find the Fire', img: 'images/characters/find-the-fire.jpg',
+    { group: 'other', name: 'Find the Fire', img: 'images/vote6/find-the-fire.jpg',
       status: ['other', 'Never joined'],
       facts: { 'Seen in': 'NWAOS 5', 'Voice': 'PuppetMaster8' },
       desc: "A silly paper character. When Heart Balloon held them up to CYFATG Paper, they yelled \"Brother, help!\" and CYFATG Paper just said \"That's not a gem.\" Find the Fire calls CYFATG Paper their brother, but nobody knows if they actually are. They also announced the vote in NWAOS 5's end credits.",
       fun: "Find the Fire is based on another one of the papers PuppetMaster8 hid in the bathroom." },
 
-    { group: 'other', name: 'Person Guy Dude Man Face Mister', img: 'images/characters/face-mister-v2.jpg',
+    { group: 'other', name: 'Person Guy Dude Man Face Mister', img: 'images/vote6/person-guy.jpg',
       status: ['other', 'Guardian of the pyramid'],
       facts: { 'Seen in': 'NWAOS 4 and 5', 'Voice': 'Never talks', 'Power level': 'Extraordinary' },
       desc: "A faceless stick man who guards the pyramid. They can shoot laser beams and are super powerful. Nobody knows if they'd win a fight against Floating Text. When you see them from a first-person view, they have a cool eye.",
       fun: "Their name is \"Mr. Face Man Dude Guy Person\" backwards! They're one of PuppetMaster8's very first animation characters." },
 
-    { group: 'other', name: 'Mr. Face Man Dude Guy Person', img: 'images/characters/mr-face-man.jpg',
+    { group: 'other', name: 'Mr. Face Man Dude Guy Person', img: 'images/vote6/mr-face-man.jpg',
       status: ['other', 'Never joined'],
       facts: { 'Seen in': 'NWAOS 5', 'Voice': 'Never talks', 'Power level': 'The most powerful of everyone' },
       desc: "A circle with eyes and a smile. Don't let that fool you: they're extremely powerful and can shoot laser beams. In the show, they only appear when Sweater holds them up to CYFATG Paper to see if they're a gem.",
       fun: "In an older animation of PuppetMaster8's, Mr. Face Man Dude Guy Person beat Person Guy Dude Man Face Mister." },
 
-    { group: 'other', name: 'Robot Cube Thing', img: 'images/characters/robot-v2.jpg',
-      status: ['other', 'Unknown'],
-      facts: { 'Seen in': 'NWAOS 5', 'Voice': 'A mysterious hum' },
-      desc: "A gray square with a power button on their back. When Heart Balloon turned them on in NWAOS 5, they floated up, turned around and showed a red square face that shoots lasers that turn things to stone. Humming \"must defeat Floating Text,\" they popped Heart Balloon and turned Floating Text to stone. Everything else about them is unknown." },
+    { group: 'other', name: 'Robot Cube Thing', img: 'images/vote6/robot-cube-thing.jpg',
+      status: ['other', 'Very powerful'],
+      facts: { 'Seen in': 'NWAOS 5', 'Voice': 'A mysterious hum', 'Power level': 'VERY powerful' },
+      desc: "A gray square with a power button on their back. When Heart Balloon turned them on in NWAOS 5, they floated up, turned around and showed a red square face that shoots lasers that turn things to stone. Humming \"must defeat Floating Text,\" they popped Heart Balloon and turned Floating Text to stone. Now it's been figured out that Robot Cube Thing got VERY powerful, and they can even create more robots, like Blue Robot Helper and Green Robot Helper." },
+
+    { group: 'other', name: 'Blue Robot Helper', img: 'images/vote6/blue-robot-helper.jpg',
+      status: ['other', 'Robot helper'],
+      facts: { 'Seen in': 'NWAOS 6A', 'Made by': 'Robot Cube Thing', 'Power level': 'Really powerful' },
+      desc: "One of the two most important robot helpers made by Robot Cube Thing. They do basically exactly what the robot does, and they get really powerful... but not powerful enough to make their own robots.",
+      fun: "There are other robot helpers too, but they only show up in the background." },
+
+    { group: 'other', name: 'Green Robot Helper', img: 'images/vote6/green-robot-helper.jpg',
+      status: ['other', 'Robot helper'],
+      facts: { 'Seen in': 'NWAOS 6A', 'Made by': 'Robot Cube Thing', 'Power level': 'Really powerful' },
+      desc: "The other one of the two most important robot helpers made by Robot Cube Thing. Just like Blue Robot Helper, they do basically exactly what the robot does and get really powerful, but they can't make robots of their own." },
+
+    { group: 'other', name: 'Giant Chicken', img: 'images/vote6/giant-chicken.jpg',
+      status: ['other', 'Never joined'],
+      facts: { 'Seen in': 'NWAOS 5 and Ball the Movie', 'Voice': 'Tregster' },
+      desc: "A giant chicken. In NWAOS 5, during the \"Is this a gem?\" scene, Giant Snail pulls up a chicken, and that's about all. In Ball the Movie, Ball bounces on them and they go \"Bok!\"" },
+
+    { group: 'science', name: 'Radioactive Symbol', img: 'images/vote6/radioactive-symbol.jpg',
+      status: ['other', 'Turned to stone in NWAOS 6A'],
+      facts: { 'Seen in': 'NWAOS 6A', 'Voice': 'The voice of Piece 2763' },
+      desc: "A science person. Radioactive Symbol talks about things but doesn't have much personality, and they're pretty funny (all the science people are funny). They have the science people's four-leaf mark, and they got turned to stone in NWAOS 6A." },
+
+    { group: 'science', name: 'Hazmat Mask', img: 'images/vote6/hazmat-mask.jpg',
+      status: ['other', 'Science person'],
+      facts: { 'Seen in': 'NWAOS 6A', 'Voice': 'Bob', 'Limbs': 'Legs only' },
+      desc: "A very silly science person. Hazmat Mask is the only character so far with only legs, and they have no eyes or mouth you can see. They talk by squishing and stretching.",
+      fun: "PuppetMaster8 laughed while recording Hazmat Mask's part, so it's in the bloopers at the end of NWAOS 6A!" },
+
+    { group: 'science', name: 'Weird Green Rock', img: 'images/vote6/weird-green-rock.jpg',
+      status: ['other', 'Science person'],
+      facts: { 'Seen in': 'NWAOS 6A', 'Voice': 'gaintcoconut1235' },
+      desc: "A science person who doesn't say much. Kind of silly, kind of weird, green, and a rock." },
+
+    { group: 'stone', name: 'Rubix Cube', img: 'images/vote6/rubix-cube.jpg',
+      status: ['other', 'Turned to stone in NWAOS 6A'],
+      facts: { 'Seen in': 'NWAOS 6A (in the stone pile)', 'Voice': "Doesn't talk" },
+      desc: "From a one-episode object show made by PuppetMaster8's cousin. They're gray because they got turned to stone, and their only appearance is in the stone pile. They don't do anything or talk." },
+
+    { group: 'stone', name: 'Dot', img: 'images/vote6/dot.jpg',
+      status: ['other', 'Turned to stone in NWAOS 6A'],
+      facts: { 'Seen in': 'NWAOS 6A (in the stone pile)' },
+      desc: "A dot, turned to stone in the pile. Dot is a cameo from Battle for Giant Chicken, another show PuppetMaster8 is planning." },
+
+    { group: 'stone', name: 'Yahoo', img: 'images/vote6/yahoo.jpg',
+      status: ['other', 'Turned to stone in NWAOS 6A'],
+      facts: { 'Seen in': 'NWAOS 6A (in the stone pile)', 'Made by': 'Bob' },
+      desc: "A zany burger made by Bob (Bob doesn't voice them yet). Yahoo got turned to stone and ended up in the pile." },
+
+    { group: 'stone', name: 'Bobobobobobobob My Mom Was A Stutterer', img: 'images/vote6/bobobobobob.jpg',
+      status: ['other', 'Turned to stone in NWAOS 6A'],
+      facts: { 'Seen in': 'One of PuppetMaster8\'s first animations with sound, then NWAOS 6A (in the stone pile)', 'Voice': 'A silly AI voice' },
+      desc: "A stickman from one of PuppetMaster8's first animations with sound, who said \"Hi, I am Bob Bob Bob... and my mom was a stutterer.\" Then they kind of vanished, until they showed up in NWAOS 6A, turned to stone in the pile.",
+      fun: "Their mom stuttered when she named them. That's why there are so many Bobs!" },
+
+    { group: 'stone', name: '5 Ball', img: 'images/vote6/8-ball.jpg',
+      status: ['other', 'Turned to stone in NWAOS 6A'],
+      facts: { 'Seen in': 'NWAOS 6A (in the stone pile)' },
+      desc: "From a scrapped object show PuppetMaster8 was going to make for fun, Battle for 5 Flying Fractured Fantastic Friends, which was all about the number 5. They got a new cameo in NWAOS 6A: turned to stone by the robot, in the pile." },
+
+    { group: 'ballmovie', name: 'Death Boi', img: 'images/vote6/death-boi.jpg',
+      status: ['other', 'Biggest villain of Ball the Movie'],
+      facts: { 'Seen in': 'Ball the Movie', 'Power': 'Soul power' },
+      desc: "The biggest villain of Ball the Movie. They can control souls and bring ghosts back to life, and they wanted to be mean to Ball. They got defeated and turned into a ghost. In the end-credits scene, the ghost wanders through a portal into Icy Boi, and that's where they become Death Boi.",
+      fun: "They had a different name in Ball the Movie, before they became Death Boi." },
+
+    { group: 'ballmovie', name: 'Evil Mr Face Man', img: 'images/vote6/evil-mr-face-man.jpg',
+      status: ['other', 'Villain'],
+      facts: { 'Seen in': 'Ball the Movie', 'Voice': "Doesn't talk" },
+      desc: "Kind of Mr. Face Man Dude Guy Person's evil twin: just a mean Mr. Face Man, and nowhere near as powerful. They were the first main villain of Ball the Movie, and Mr. Face Man Dude Guy Person ended up killing them." },
+
+    { group: 'ballmovie', name: 'Ball 2', img: 'images/vote6/ball2.jpg',
+      status: ['other', 'Never competed'],
+      facts: { 'Seen in': 'Ball the Movie and NWAOS 2' },
+      desc: "Another ball. In Ball the Movie, Ball 2 gets popped by a spike, so Ball destroys the spike, which turns out to be Spikester's sixth cousin seven times removed (that's why Spikester turned against Ball). Ball 2 came back as a ghost for a bit, then died... until Ball tricked the soul villain into bringing back Ball 2 and 3DORM. After that, Ball 2 didn't do much except be a prize in NWAOS 2.",
+      fun: "Ball 2 is definitely not going to do anything in NWAOS 6B." },
+
+    { group: 'ballmovie', name: 'That Weird Stick', img: 'images/vote6/that-weird-stick.jpg',
+      status: ['other', 'Never joined'],
+      facts: { 'Seen in': 'Ball the Movie', 'Voice': "Doesn't talk" },
+      desc: "In Ball the Movie, Ball flies through a portal, and a weird line knocks them out of some portals. Later, when Spikester is about to pop Ball, the stick falls, gets big, and smacks Spikester. There is definitely nothing weird about That Weird Stick. No secret lore at all." },
+
+    { group: 'ballmovie', name: 'Triangle Man', img: 'images/vote6/bill-cipher.jpg',
+      status: ['other', 'Never joined'],
+      facts: { 'Seen in': 'Ball the Movie', 'Voice': "Doesn't talk" },
+      desc: "Only seen in Ball the Movie, where they did some stuff. Triangle Man has satisfying blinking animations, doesn't talk, and is just silly. PuppetMaster8 doesn't really plan on using them much anymore." },
+
+    { group: 'ballmovie', name: 'Eye Ball', img: 'images/vote6/eye-ball.jpg',
+      status: ['other', 'Never joined'],
+      facts: { 'Seen in': 'Ball the Movie', 'Voice': 'Not voiced yet', 'Made by': 'The voice of Piece 2763' },
+      desc: "An eyeball that blinks. In Ball the Movie, Ball bounces on them so much that they explode!" },
+
+    { group: 'ballmovie', name: 'Moner', img: 'images/vote6/moner.jpg',
+      status: ['other', 'Never joined'],
+      facts: { 'Seen in': 'Ball the Movie', 'From': 'Creatchy Merge', 'Voice': 'PuppetMaster8' },
+      desc: "From Creatchy Merge. In Ball the Movie, Ball bounces on them and they say \"Moner.\" That's all. Nothing secret about them." },
+
+    { group: 'ballmovie', name: '3DORM', img: 'images/vote6/3dorm.jpg',
+      status: ['other', 'Never joined'],
+      facts: { 'Seen in': 'Ball the Movie', 'Voice': "Doesn't talk" },
+      desc: "One of PuppetMaster8's original main characters: a worm that looks like a 3D candy cane and can stretch and squiggle. Mosai and Grajint captured them back in the day. In Ball the Movie, Ball tricked the soul villain into bringing them back to life." },
+
+    { group: 'ballmovie', name: 'S', img: 'images/vote6/s.jpg',
+      status: ['other', 'Basically indestructible'],
+      facts: { 'Seen in': 'Ball the Movie', 'Voice': "Doesn't talk", 'Favorite food': 'EVERYTHING' },
+      desc: "One of PuppetMaster8's very first original characters: a face with no circle around it (kind of like Mr. Face Man, but different). S LOVES to eat, and eats everything they can see. They're basically indestructible: the only way to kill them is if they don't eat for years. Mosai and Grajint captured them back in the day.",
+      fun: "Lots of characters are named after the animation they were in. S's first animation was called \"IDK\" (they weren't really a character yet), and their next one, where they became a character, was called \"S\"." },
+
+    { group: 'ballmovie', name: 'Me', img: 'images/vote6/me.jpg', nogender: true,
+      status: ['other', 'The creator'],
+      facts: { 'Seen in': 'Ball the Movie' },
+      desc: "The creator of NWAOS. Appears in Ball the Movie." },
+
+    { group: 'more', name: 'Mosai', img: 'images/vote6/mosai.jpg',
+      status: ['other', 'Not very well known'],
+      facts: { 'Seen in': 'NWAOS 6A (first time their name was shown)', 'Voice': 'Talks by pushing out text' },
+      desc: "Text in mosaic letters. Mosai and Grajint are old lore from before the NWAOS episodes. Back then, they captured S, Mr. Face Man Dude Guy Person, Person Guy Dude Man Face Mister, Toilet Man, 3DORM and other important people and did tests on them. By Ball the Movie, that was all in the past." },
+
+    { group: 'more', name: 'Grajint', img: 'images/vote6/grajint.jpg',
+      status: ['other', 'Not very well known'],
+      facts: { 'Seen in': 'NWAOS 6A (first time their name was shown)', 'Voice': 'Talks by pushing out text' },
+      desc: "Text in gradient letters, and Mosai's partner. Together they captured S, Mr. Face Man Dude Guy Person, Person Guy Dude Man Face Mister, Toilet Man, 3DORM and others long before the NWAOS episodes, and did tests on them. They also made Wow." },
+
+    { group: 'more', name: 'Wow', img: 'images/vote6/wow.jpg',
+      status: ['other', 'Seen in about 3 frames'],
+      facts: { 'Seen in': 'The animation "Wow"', 'Made by': 'Mosai and Grajint', 'Voice': "Doesn't talk" },
+      desc: "A weird face abomination thingy. Their mouth opens and closes a ton, but they don't talk. Wow has only been seen in about 3 frames ever, plus the vote screen." },
+
+    { group: 'more', name: 'Glob', img: 'images/vote6/glob.jpg',
+      status: ['other', 'Has a secret'],
+      facts: { 'Seen in': 'Lots of animations', 'From': 'Creatchy Merge', 'Voice': 'PuppetMaster8 (they say "Glob")' },
+      desc: "Blue, cute, and Glob. Glob is from Creatchy Merge, and they're also in the SEP Foundation universe and a ton of other universes.",
+      fun: "Glob has a secret that's important in NWAOS..." },
+
+    { group: 'more', name: 'Glars', img: 'images/vote6/glars.jpg',
+      status: ['other', "Hasn't appeared yet"],
+      facts: { 'From': 'Creatchy Merge' },
+      desc: "From Creatchy Merge. Glars hasn't actually appeared in anything yet: they're on the vote screen because Glob and Moner are." },
+
+    { group: 'more', name: 'Fly', img: 'images/vote6/fly.jpg',
+      status: ['other', 'Never joined'],
+      facts: { 'Seen in': 'The animation "Hello"', 'Voice': 'Not voice acted' },
+      desc: "A fly. They've only appeared in the animation \"Hello,\" and on the NWAOS 6A vote screen." },
+
+    { group: 'more', name: 'PuppetMaster8', img: 'images/pm8/puppetmaster8.png',
+      status: ['other', 'Mascot'],
+      facts: { 'Seen in': "Ball the Movie (after the credits)", 'Voice': 'PuppetMaster8' },
+      desc: "PuppetMaster8's mascot. They pop up at the very end of Ball the Movie, after the credits, and say \"Hello.\" They're just kind of there." },
+
+    { group: 'more', name: 'Bob', img: 'images/vote6/bob.jpg', nogender: true,
+      status: ['other', 'Eaten by Piece 1'],
+      facts: { 'Seen in': 'No Way A Christmas Special', 'Voice': 'Bob' },
+      desc: "Bob is Bob. In the Christmas special, Bob was a present, and Piece 1 ate them (off screen) while they begged for mercy." },
+
+    { group: 'more', name: 'Santas Claws', img: 'images/vote6/santas-claws.jpg',
+      status: ['other', "That world's Santa"],
+      facts: { 'Seen in': 'No Way A Christmas Special (mentioned)' },
+      desc: "Not Santa Claus: Santa's Claws, the claws of Santa! Red, white and green claws that deliver presents. They're basically that world's Santa Claus. You don't want to know what happens if you're on their naughty list." },
+
+    { group: 'more', name: 'This Guy', img: 'images/vote6/this-guy.jpg', nofacts: true, tiny: true,
+      status: ['other', 'Only seen on the voting screen'],
+      desc: "This guy.",
+      fun: "This is the design of Emmett." },
   ],
 
   // Faded NWAOS scenes behind each page (files in images/bg). Remove a line for plain paper.
@@ -1735,12 +1902,24 @@ const CONFIG = {
 
   // Character emojis: type :code: in a theory or news post (or use the emoji button).
   emojis: {
-    snail: 'images/find/giant-snail.png', baby: 'images/find/baby-giant-snail.png', sweater: 'images/find/sweater.png',
-    piece1: 'images/find/piece1.png', piece2: 'images/find/piece2.png', bba: 'images/find/bba.png',
-    spikester: 'images/find/spikester.png', heart: 'images/find/heart-balloon.png', paper: 'images/find/cyfatg-paper.png',
-    text: 'images/find/floating-text.png', gd: 'images/find/gd.png', skibidi: 'images/find/skibidi.png',
-    cloudini: 'images/find/cloudini.png', '2763': 'images/find/piece2763.png', fire: 'images/find/find-the-fire.png',
-    facemister: 'images/find/face-mister-v2.png', faceman: 'images/find/mr-face-man-v2.png', robot: 'images/find/robot-v2.png',
+    snail: 'images/vote6/giant-snail.jpg', baby: 'images/vote6/baby-giant-snail.jpg', sweater: 'images/vote6/sweater.jpg',
+    piece1: 'images/vote6/piece1.jpg', piece2: 'images/vote6/piece2.jpg', bba: 'images/vote6/bba.jpg',
+    spikester: 'images/vote6/spikester.jpg', heart: 'images/vote6/heart-balloon.jpg', paper: 'images/vote6/cyfatg-paper.jpg',
+    text: 'images/vote6/floating-text.jpg', gd: 'images/vote6/cube-man.jpg', skibidi: 'images/vote6/toilet-man.jpg',
+    cloudini: 'images/vote6/cloudini.jpg', '2763': 'images/vote6/piece2763.jpg', fire: 'images/vote6/find-the-fire.jpg',
+    facemister: 'images/vote6/person-guy.jpg', faceman: 'images/vote6/mr-face-man.jpg', robot: 'images/vote6/robot-cube-thing.jpg',
+    ball: 'images/vote6/ball.jpg', bluebot: 'images/vote6/blue-robot-helper.jpg', greenbot: 'images/vote6/green-robot-helper.jpg',
+    chicken: 'images/vote6/giant-chicken.jpg', radio: 'images/vote6/radioactive-symbol.jpg', hazmat: 'images/vote6/hazmat-mask.jpg',
+    rock: 'images/vote6/weird-green-rock.jpg', rubix: 'images/vote6/rubix-cube.jpg', dot: 'images/vote6/dot.jpg',
+    yahoo: 'images/vote6/yahoo.jpg', bobob: 'images/vote6/bobobobobob.jpg', '5ball': 'images/vote6/8-ball.jpg',
+    deathboi: 'images/vote6/death-boi.jpg', evilface: 'images/vote6/evil-mr-face-man.jpg', ball2: 'images/vote6/ball2.jpg',
+    stick: 'images/vote6/that-weird-stick.jpg', triangle: 'images/vote6/bill-cipher.jpg', eyeball: 'images/vote6/eye-ball.jpg',
+    moner: 'images/vote6/moner.jpg', '3dorm': 'images/vote6/3dorm.jpg', s: 'images/vote6/s.jpg',
+    me: 'images/vote6/me.jpg', mosai: 'images/vote6/mosai.jpg', grajint: 'images/vote6/grajint.jpg',
+    wow: 'images/vote6/wow.jpg', glob: 'images/vote6/glob.jpg', glars: 'images/vote6/glars.jpg',
+    fly: 'images/vote6/fly.jpg', bob: 'images/vote6/bob.jpg', claws: 'images/vote6/santas-claws.jpg',
+    thisguy: 'images/vote6/this-guy.jpg',
+    pm8: 'images/pm8/puppetmaster8.png',
   },
 
   // ★ CHRISTMAS SPECIAL ★  Everything Christmas switches on by itself on `start`
@@ -2756,19 +2935,18 @@ function renderCharacters() {
     if (!chars.length) return '';
     return `<div class="char-group"><h3>${esc(g.title)}</h3><span class="hand muted">${esc(g.note)}</span></div>
       <div class="char-grid">${chars.map(c => {
-        const facts = { 'Gender': 'None', ...(c.facts || {}) };
+        const facts = c.nofacts ? {} : { ...(c.nogender ? {} : { 'Gender': 'None' }), ...(c.facts || {}) };
         return `<article class="box char-card">
           <div class="char-pic">${!c.img ? '<span class="mystery">?</span>'
-            : XMAS ? hatted(`<img class="cut" src="${esc((CONFIG.findGame.find(f => f.name === c.name) || {}).id ? (CONFIG.findGame.find(f => f.name === c.name).img || 'images/find/' + CONFIG.findGame.find(f => f.name === c.name).id + '.png') : c.img)}" alt="${esc(c.name)}">`)
             : `<img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">`}</div>
           <div class="char-body">
             <h4>${esc(c.name).toUpperCase()}</h4>
             ${c.aka ? `<p class="char-aka">aka ${esc(c.aka)}</p>` : ''}
             ${c.status ? `<span class="badge ${esc(c.status[0])} char-status">${esc(c.status[1]).toUpperCase()}</span>` : ''}
-            <dl class="facts">${Object.entries(facts).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+            ${c.nofacts ? '' : `<dl class="facts">`}${Object.entries(facts).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}${c.nofacts ? '' : '</dl>'}
             <p class="char-desc">${esc(c.desc || '')}</p>
             ${c.quote ? `<p class="char-quote">"${esc(c.quote)}"</p>` : ''}
-            ${c.fun ? `<p class="char-fun">${esc(c.fun)}</p>` : ''}
+            ${c.fun ? `<p class="char-fun${c.tiny ? ' tiny' : ''}">${esc(c.fun)}</p>` : ''}
           </div>
         </article>`;
       }).join('')}</div>`;
