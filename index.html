@@ -370,6 +370,18 @@ footer .linkish{background:none;border:0;color:#aaa;font:inherit;font-size:.8rem
 #hub{--t1:#0b7c7f;--t2:#075456;--t3:#14a3a6;--t4:#7fd8d4;--y1:#ffd400;--y2:#fff08a;--y3:#e0a800;--px:'Press Start 2P',monospace}
 body.on-hub{background:#0b7c7f!important}
 body.on-hub .site-header,body.on-hub #scene,body.on-hub footer{display:none}
+/* the fan favorite vote: black background, like the vote screen in NWAOS 6A */
+body.on-vote{background:#000!important}
+body.on-vote #scene,body.on-vote .snow{display:none}
+body.on-vote #pollTag{color:#fff}
+.vote-countdown{font-family:'Orbitron',system-ui,sans-serif;font-weight:900;font-size:clamp(1.1rem,3.4vw,1.8rem);text-align:center;margin:0 0 14px;color:var(--ink)}
+body.on-vote .vote-countdown{color:#fff}
+body.on-vote #vote .box{--fill:#000;--line:#bbb;color:#fff}
+body.on-vote #vote .form-note,body.on-vote #pollNote{color:#ccc}
+body.on-vote .vote-card{--fill:#111;--line:#bbb;color:#fff;box-shadow:4px 4px 0 #444}
+body.on-vote .vote-card .name{color:#fff}
+body.on-vote .vote-card.picked{--fill:#2a2a00;--line:var(--yellow)}
+body.on-vote .bar-track{background:#333}
 body.on-hub main{max-width:none;padding:0;margin:0}
 #hub.active{display:block}
 .pm8{min-height:100vh;background:var(--t1);color:var(--y1);font-family:'Space Mono',monospace;padding:18px 16px 40px;
@@ -1034,6 +1046,7 @@ body.ttt-full{overflow:hidden}
       <h2 id="vote-title">ELIMINATION VOTE</h2>
       <span class="hand" id="pollTag"></span>
     </div>
+    <p class="vote-countdown" id="voteCountdown" hidden></p>
 
     <div class="box">
       <div class="locked-banner" id="lockedBanner" hidden></div>
@@ -1510,7 +1523,9 @@ const CONFIG = {
       { id: 'radioactive-symbol', name: 'Radioactive Symbol', color: '#1e88ff', img: 'images/vote6/radioactive-symbol.jpg' },
       { id: 'hazmat-mask', name: 'Hazmat Mask', color: '#0b7c7f', img: 'images/vote6/hazmat-mask.jpg' },
       { id: 'weird-green-rock', name: 'Weird Green Rock', color: '#e0a800', img: 'images/vote6/weird-green-rock.jpg' },
+      { id: 'find-the-fire', name: 'Find The Fire', color: '#1e88ff', img: 'images/vote6/find-the-fire.jpg' },
       { id: 'ball', name: 'Ball', color: '#e2453c', img: 'images/vote6/ball.jpg' },
+      { id: 'baby-giant-snail', name: 'Baby Giant Snail', color: '#0b7c7f', img: 'images/vote6/baby-giant-snail.jpg' },
       { id: 'blue-robot-helper', name: 'Blue Robot Helper', color: '#7a4fc9', img: 'images/vote6/blue-robot-helper.jpg' },
       { id: 'green-robot-helper', name: 'Green Robot Helper', color: '#2a9d4b', img: 'images/vote6/green-robot-helper.jpg' },
       { id: 'giant-chicken', name: 'Giant Chicken', color: '#8a6a3d', img: 'images/vote6/giant-chicken.jpg' },
@@ -1539,8 +1554,6 @@ const CONFIG = {
       { id: 'bob', name: 'Bob', color: '#2a9d4b', img: 'images/vote6/bob.jpg' },
       { id: 'santas-claws', name: 'Santas Claws', color: '#8a6a3d', img: 'images/vote6/santas-claws.jpg' },
       { id: 'this-guy', name: 'This Guy', color: '#ff7a1a', img: 'images/vote6/this-guy.jpg' },
-      { id: 'find-the-fire', name: 'Find The Fire', color: '#1e88ff', img: 'images/vote6/find-the-fire.jpg' },
-      { id: 'baby-giant-snail', name: 'Baby Giant Snail', color: '#0b7c7f', img: 'images/vote6/baby-giant-snail.jpg' },
     ],
   },
 
@@ -2129,6 +2142,7 @@ function showPage(name) {
   $('#nav').classList.remove('open');
   $('#menuBtn').setAttribute('aria-expanded', 'false');
   document.body.classList.toggle('on-hub', name === 'hub');
+  document.body.classList.toggle('on-vote', name === 'vote');
   if (!showPage.title) showPage.title = document.title;
   document.title = name === 'hub' ? "PuppetMaster8's Official Website" : showPage.title;
   if (name === 'hub') { if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
@@ -2311,6 +2325,17 @@ function pollData() {
   };
 }
 const pollDoc = () => db.collection('polls').doc(String(P.id));
+// how long until the vote ends (at the start of P.endsOn, in the visitor's own time zone)
+function voteCountdown() {
+  const el = $('#voteCountdown'); if (!el) return;
+  if (!P.endsOn || P.status !== 'open') { el.hidden = true; return; }
+  const [y, m, d] = P.endsOn.split('-').map(Number), left = new Date(y, m - 1, d) - Date.now();
+  el.hidden = false;
+  if (left <= 0 || pollData().closed) { el.textContent = 'VOTING HAS ENDED'; return; }
+  const days = Math.floor(left / 864e5), hrs = Math.floor(left % 864e5 / 36e5), mins = Math.floor(left % 36e5 / 6e4);
+  el.textContent = '⏳ VOTING ENDS IN ' + (days ? days + (days === 1 ? ' DAY, ' : ' DAYS, ') : '') + hrs + (hrs === 1 ? ' HOUR' : ' HOURS') + (days ? '' : ', ' + mins + (mins === 1 ? ' MINUTE' : ' MINUTES'));
+}
+setInterval(voteCountdown, 30000);
 function renderPoll() {
   const d = pollData();
   const status = P.status || 'open';
@@ -2324,7 +2349,8 @@ function renderPoll() {
   $('#togglePollBtn').textContent = d.closed ? 'REOPEN POLL' : 'CLOSE POLL';
   $('#lockedBanner').hidden = !preLaunch;
   $('#lockedBanner').innerHTML = preLaunch ? '🔒 ' + P.lockedText : '';
-  $('#resultsBox').hidden = preLaunch;
+  $('#resultsBox').hidden = preLaunch || !isAdmin();   // only PuppetMaster8 and Bob see how many votes each character has
+  voteCountdown();
   $('#pollOptions').classList.toggle('locked', preLaunch);
   $('#homePollTitle').textContent = preLaunch ? 'VOTING COMING SOON' : d.closed ? 'VOTING CLOSED' : 'VOTING IS OPEN!';
   $('#homePollBtn').textContent = preLaunch ? 'MEET THE CHARACTERS →' : 'CAST YOUR VOTE →';
