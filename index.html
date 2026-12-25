@@ -2349,7 +2349,7 @@ function renderPoll() {
   $('#togglePollBtn').textContent = d.closed ? 'REOPEN POLL' : 'CLOSE POLL';
   $('#lockedBanner').hidden = !preLaunch;
   $('#lockedBanner').innerHTML = preLaunch ? '🔒 ' + P.lockedText : '';
-  $('#resultsBox').hidden = preLaunch || !isAdmin();   // only PuppetMaster8 and Bob see how many votes each character has
+  $('#resultsBox').hidden = preLaunch || !isCreator();   // only PuppetMaster8 sees how many votes each character has (not Bob)
   voteCountdown();
   $('#pollOptions').classList.toggle('locked', preLaunch);
   $('#homePollTitle').textContent = preLaunch ? 'VOTING COMING SOON' : d.closed ? 'VOTING CLOSED' : 'VOTING IS OPEN!';
